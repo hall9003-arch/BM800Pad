@@ -18,10 +18,9 @@
 // USB handlers, Run and the Circle device members) come from it and
 // viceapp.h; the rest is BMA800XL's.
 //
-// The Circle kernel for BMA800XL: brings up the hardware, then runs the
-// atari800 emulator on core 1 while core 0 services USB. The Pi Zero has
-// one core: the emulator runs on it, and USB is serviced by a task between
-// frames (as in BMC64's Pi Zero build).
+// The Circle kernel for BMA800XL (Raspberry Pi 5): brings up the hardware,
+// then runs the atari800 emulator on core 1 while core 0 services USB and
+// cores 2 and 3 assist with video scaling/CRT rendering.
 //
 
 #ifndef BMA800XL_KERNEL_H_
@@ -57,27 +56,18 @@
 #include "logging.h"
 #include "options.h"
 
-// The Pi 2 and 3 show the picture and play sound through the VideoCore
-// (dispmanx and VCHIQ, from BMC64); the Pi 4 and 5 through Circle's
-// framebuffer and HDMI sound drivers (src/av/).
-#if RASPPI >= 4
+// Display and sound through Circle's framebuffer, Pi 5 HVS/KMS, V3D 7.1 GPU
+// and HDMI sound drivers (src/av/, src/kms/pi5/, src/v3d/).
 #include "av/sound.h"
 #include "av/video.h"
 #include "v3d/crt.h"
-#else
-#include <vc4/vchiq/vchiqdevice.h>
-
-#include "fbl.h"
-#include "vchiqsound.h"
-#endif
 
 #define MAX_KEYBOARDS 4
 #define MAX_MICE 4
 
 enum TShutdownMode { ShutdownNone, ShutdownHalt, ShutdownReboot };
 
-#ifdef ARM_ALLOW_MULTI_CORE
-// Runs the emulator on core 1. Cores 2 and 3 are left idle.
+// Runs the emulator on core 1; cores 2 and 3 help draw filtered frames.
 class CEmulatorCore : public CMultiCoreSupport {
 public:
   CEmulatorCore(CMemorySystem *pMemorySystem);
@@ -87,16 +77,6 @@ public:
 private:
   volatile bool m_bLaunch;
 };
-#else
-// One core: looks after USB devices coming and going, run by the scheduler
-// whenever the emulator yields (once a frame).
-// Based on BMC64's USBPlugAndPlayTask (src/kernel.cpp).
-class CUSBPlugAndPlayTask : public CTask {
-public:
-  CUSBPlugAndPlayTask(void) { SetName("usbpnp"); }
-  void Run(void) override;
-};
-#endif
 
 class CKernel {
 public:
@@ -188,9 +168,6 @@ private:
   // Sets the ARM's clock to its maximum when cmdline.txt has fast=true
   // otherwise bare metal runs at the minimum (Circle's doc/realtime.txt).
   CCPUThrottle mCPUThrottle;
-#if RASPPI <= 3
-  CVCHIQDevice mVCHIQ;
-#endif
   CEMMCDevice mEMMC;
   FATFS mFileSystem;
   // The USB sticks (umsd1..umsd3) as the FatFs volumes "USB:", "USB2:" and
@@ -200,23 +177,13 @@ private:
   FATFS mUSBFileSystem[HOST_USB_STICKS];
   CUSBHCIDevice mUSBHCI;
   CConsole mConsole;
-#ifdef ARM_ALLOW_MULTI_CORE
   CEmulatorCore mEmulatorCore;
-#endif
 
-#if RASPPI >= 4
   Pi4Video mVideo;
   Pi4Sound mPi4Sound;
   v3d::Gpu mGpu;
   v3d::Renderer mRenderer;
   v3d::Crt mCrt;
-#else
-  FrameBufferLayer mFrameBuffer;
-  VchiqSound *mSound;
-  int mSoundChannels;
-  int mVolume;
-  TVCHIQSoundDestination mAudioOut;
-#endif
 
   // Keyboards. Each reports its own set of pressed keys; the emulator sees
   // the union of all of them.

@@ -168,7 +168,6 @@ private:
   unsigned m_nIndirectUsed;
   uint8_t *m_pTileAlloc, *m_pTileState;
   unsigned m_nTileAllocBytes;
-  float *m_pDefaults;
   Loaded m_Loaded[MaxPrograms];
   unsigned m_nLoaded;
 };

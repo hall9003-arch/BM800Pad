@@ -65,11 +65,17 @@ pass() { echo "PASS  $1"; }
 fail() { echo "FAIL  $1: $2"; FAILED=$((FAILED + 1)); }
 
 # run NAME REFRESH CMDLINE SCRIPT: runs the simulator in out/NAME.
+# Existing 50 Hz screenshot tests use PAL reference images in expected/,
+# so tv=pal is supplied when REFRESH is 50 and CMDLINE does not specify tv=.
 run() {
     local name=$1 refresh=$2 cmdline=$3 script=$4
+    local tv=""
+    if [ "$refresh" = "50" ] && [[ " $cmdline " != *" tv="* ]]; then
+        tv="tv=pal"
+    fi
     mkdir -p "$OUT/$name"
     (cd "$OUT/$name" && printf "$script" | BMA_REFRESH=$refresh \
-        BMA_CMDLINE="root=. $cmdline" timeout 600 "$SIM" > log.txt 2>&1)
+        BMA_CMDLINE="root=. $tv $cmdline" timeout 600 "$SIM" > log.txt 2>&1)
 }
 
 # check_image NAME FILE: compares out/NAME/FILE.ppm with expected/NAME-FILE.png
@@ -263,7 +269,7 @@ echo "Wi-Fi scan"
 # back with the password next, which is typed there.
 mkdir -p "$OUT/wifiscan"
 (cd "$OUT/wifiscan" && printf '150 key 0x3a 1\n152 key 0x3a 0\n170 key 0x52 1\n172 key 0x52 0\n180 key 0x28 1\n182 key 0x28 0\n200 key 0x51 1\n202 key 0x51 0\n210 key 0x28 1\n212 key 0x28 0\n240 shot list.ppm\n250 key 0x28 1\n252 key 0x28 0\n280 shot network.ppm\n290 key 0x28 1\n292 key 0x28 0\n310 type secret123\\n\n370 quit\n' \
-    | BMA_WIFI=1 BMA_REFRESH=50 BMA_CMDLINE="root=." timeout 600 "$SIM" > log.txt 2>&1)
+    | BMA_WIFI=1 BMA_REFRESH=50 BMA_CMDLINE="root=. tv=pal" timeout 600 "$SIM" > log.txt 2>&1)
 check_image wifiscan list
 check_image wifiscan network
 if grep -q 'ssid="StdWiFiPoint"' "$OUT/wifiscan/wpa_supplicant.conf" 2>/dev/null \
@@ -279,7 +285,7 @@ fi
 # after "Kåffé", Backspace leaves "KåffØst".
 mkdir -p "$OUT/wifiutf8"
 (cd "$OUT/wifiutf8" && printf '150 key 0x3a 1\n152 key 0x3a 0\n170 key 0x52 1\n172 key 0x52 0\n180 key 0x28 1\n182 key 0x28 0\n200 key 0x51 1\n202 key 0x51 0\n210 key 0x28 1\n212 key 0x28 0\n240 key 0x51 1\n242 key 0x51 0\n250 shot list.ppm\n260 key 0x28 1\n262 key 0x28 0\n290 shot network.ppm\n300 key 0x51 1\n302 key 0x51 0\n310 key 0x28 1\n312 key 0x28 0\n320 key 0x50 1\n322 key 0x50 0\n328 key 0x50 1\n330 key 0x50 0\n336 key 0x50 1\n338 key 0x50 0\n380 shot edit.ppm\n390 key 0x2a 1\n392 key 0x2a 0\n400 shot edited.ppm\n410 key 0x28 1\n412 key 0x28 0\n440 quit\n' \
-    | BMA_WIFI=1 BMA_REFRESH=50 BMA_CMDLINE="root=." timeout 600 "$SIM" > log.txt 2>&1)
+    | BMA_WIFI=1 BMA_REFRESH=50 BMA_CMDLINE="root=. tv=pal" timeout 600 "$SIM" > log.txt 2>&1)
 check_image wifiutf8 list
 check_image wifiutf8 network
 check_image wifiutf8 edit
@@ -486,7 +492,7 @@ echo "A sound buffer shorter than the board's shortest"
 # down from Emulator Menu), Buffer (one down), then one down from 40 ms.
 mkdir -p "$OUT/soundmin"
 (cd "$OUT/soundmin" && printf '150 key 0x3a 1\n152 key 0x3a 0\n170 key 0x51 1\n172 key 0x51 0\n180 key 0x51 1\n182 key 0x51 0\n190 key 0x51 1\n192 key 0x51 0\n210 key 0x28 1\n212 key 0x28 0\n230 key 0x51 1\n232 key 0x51 0\n240 key 0x28 1\n242 key 0x28 0\n260 key 0x51 1\n262 key 0x51 0\n270 key 0x28 1\n272 key 0x28 0\n290 quit\n' \
-    | BMA_SOUND_MIN_MS=40 BMA_REFRESH=50 BMA_CMDLINE="root=. audio_buffer_ms=20" timeout 600 "$SIM" > log.txt 2>&1)
+    | BMA_SOUND_MIN_MS=40 BMA_REFRESH=50 BMA_CMDLINE="root=. tv=pal audio_buffer_ms=20" timeout 600 "$SIM" > log.txt 2>&1)
 check_log soundmin "Sound buffer 20 ms is too short on this Pi; using 40 ms" "the short buffer is logged"
 check_log soundmin "sound open: [0-9] channel\(s\), 1764 frames" "the sound opens at 40 ms"
 if grep -q "^audio_buffer_ms=60" "$OUT/soundmin/bma800xl.cfg" 2>/dev/null; then
@@ -708,6 +714,16 @@ check_log menureset "Web UI: cold start" "cold start leaves the menu and runs"
 run menureboot 50 "" '150 key 0x3a 1\n152 key 0x3a 0\n200 webui reboot\n1000 quit\n'
 check_log menureboot "reboot requested at frame 2[0-9]{2}$" "reboot happens with the menu open"
 
+echo "Default video system is NTSC on a 60 Hz display"
+run default_ntsc 60 "" '150 shot boot.ppm\n600 audio\n601 quit\n'
+check_log default_ntsc "Atari 59.92 Hz, synchronised to display" "defaults to NTSC locked to a 60 Hz display"
+check_audio default_ntsc
+if grep -q "^DEFAULT_TV_MODE=NTSC" "$OUT/default_ntsc/atari800.cfg" 2>/dev/null; then
+    pass "default_ntsc: NTSC saved as default in atari800.cfg"
+else
+    fail "default_ntsc" "DEFAULT_TV_MODE=NTSC not written to atari800.cfg"
+fi
+
 echo "NTSC on a 60 Hz display"
 run ntsc 60 "tv=ntsc" '150 shot boot.ppm\n3000 audio\n3001 quit\n'
 check_log ntsc "Atari 59.92 Hz, synchronised to display" "NTSC locked to a 60 Hz display"
@@ -797,7 +813,7 @@ check_log usbtwo2 "usb2/ removed: D1: ejected" "pulling out the second stick eje
 mkdir -p "$OUT/usbfiles/usb"
 cp "$OUT/usbeject/usb/blank.atr" "$OUT/usbfiles/usb/"
 (cd "$OUT/usbfiles" && printf '150 key 0xe2 1\n152 key 0x07 1\n154 key 0x07 0\n156 key 0xe2 0\n190 key 0x28 1\n192 key 0x28 0\n220 shot root.ppm\n230 key 0x28 1\n232 key 0x28 0\n260 shot drives.ppm\n270 key 0x51 1\n272 key 0x51 0\n280 key 0x28 1\n282 key 0x28 0\n310 shot usb.ppm\n320 quit\n' \
-    | BMA_USB=1 BMA_REFRESH=50 BMA_CMDLINE="root=." timeout 600 "$SIM" > log.txt 2>&1)
+    | BMA_USB=1 BMA_REFRESH=50 BMA_CMDLINE="root=. tv=pal" timeout 600 "$SIM" > log.txt 2>&1)
 check_image usbfiles root
 check_image usbfiles drives
 check_image usbfiles usb

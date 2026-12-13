@@ -239,19 +239,12 @@ unsigned host_modem_receive(uint8_t *data, unsigned size);
 const char *host_model_name(void);
 /* The display's size in pixels. */
 void host_display_size(int *width, int *height);
-/* Asks for the display to refresh at FPS frames a second, where the host
-   can set the video mode (the Pi 4 and 5 with video_driver=kms). Returns
-   TRUE if the mode was changed; the refresh rate should then be measured
-   again. On the Pi 5 the "resolution" setting (auto, 1920x1080 or
+/* Asks for the display to refresh at FPS frames a second (with
+   video_driver=kms). Returns TRUE if the mode was changed; the refresh rate
+   should then be measured again. The "resolution" setting (auto, 1920x1080 or
    1280x720) also chooses the mode's size. */
 int host_display_match_rate(double fps);
-#if defined(RASPPI) && RASPPI == 1
-/* Poll for the measured refresh rate; returns zero until ready.
-   Pass zero to cancel a measurement in progress. */
-double host_display_vblank_rate(double estimate);
-#endif
-/* TRUE if the "resolution" setting applies (the Pi 5 with
-   video_driver=kms). */
+/* TRUE if the "resolution" setting applies (with video_driver=kms). */
 int host_display_resolution_choice(void);
 /* Writes a line of text to the log. */
 void host_log(const char *message);

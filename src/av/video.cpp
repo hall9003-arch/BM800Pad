@@ -197,9 +197,7 @@ bool Pi4Video::Initialize(bool crt, bool smooth, bool curvature, Driver driver) 
   // which stays as the fall back if it can't.
   if (driver != Driver::Firmware) {
     m_pKms = new kms::Display;
-#if RASPPI >= 5
     m_pKms->SetFramebuffer(Page(0), (size_t)m_nPages * m_nHeight * m_nPitch, m_nPitch);
-#endif
     if (!m_pKms->Attach()) {
       delete m_pKms;
       m_pKms = 0;
@@ -552,7 +550,6 @@ bool Pi4Video::MatchRate(double fps, unsigned audio_fs, unsigned lines) {
   if (m_pKms == 0 || m_Driver != Driver::Kms) {
     return false;
   }
-#if RASPPI >= 5
   unsigned width = m_pKms->Width(), height = m_pKms->Height();
   bool changed = m_pKms->MatchRate(fps, audio_fs, lines);
   if (m_pKms->Width() != width || m_pKms->Height() != height) {
@@ -560,18 +557,10 @@ bool Pi4Video::MatchRate(double fps, unsigned audio_fs, unsigned lines) {
     m_bKmsResize = true;
   }
   return changed;
-#else
-  (void)lines;
-  return m_pKms->MatchRate(fps, audio_fs);
-#endif
 }
 
 bool Pi4Video::ResolutionChoice(void) const {
-#if RASPPI >= 5
   return m_pKms != 0 && m_Driver == Driver::Kms;
-#else
-  return false;
-#endif
 }
 
 void Pi4Video::Blank(void) {
@@ -726,14 +715,9 @@ void Pi4Video::ConfigureGpu(void) {
   }
   bool ok;
   if (m_pKms != 0) {
-#if RASPPI >= 5
     ok = m_pKms->BuffersBelow(v3d::Gpu::MappedBytes) &&
          m_pGpu->Configure((unsigned)m_nSourceWidth, m_nViewX, m_nViewY, m_nViewW, m_nViewH,
                            m_nKmsSrcW, m_nKmsSrcH);
-#else
-    ok = m_pGpu->Configure((unsigned)m_nSourceWidth, m_nViewX, m_nViewY, m_nViewW, m_nViewH,
-                           m_nKmsSrcW, m_nKmsSrcH);
-#endif
   } else {
     ok = v3d::Gpu::Reachable(Page(0), (size_t)m_nPages * m_nHeight * m_nPitch) &&
          m_pGpu->Configure((unsigned)m_nSourceWidth, m_nViewX, m_nViewY, m_nViewW, m_nViewH,

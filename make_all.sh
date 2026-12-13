@@ -23,22 +23,14 @@
 # boards, its patches and the atari800 library.
 #
 # Builds the third party libraries (circle-stdlib: Circle and newlib, and the
-# Circle addons) and then the BMA800XL kernel for one board:
+# Circle addons) and then the BMA800XL kernel for the Raspberry Pi 5
+# (kernel_2712.img, 64-bit; see docs/PI5.md):
 #
-#   ./make_all.sh [pi0|pi2|pi3|pi4|pi5] [--skip-patches]
-#
-#   pi3 (default)  kernel8-32.img: Pi 3 and Pi Zero 2 W
-#   pi2            kernel7.img: Pi 2
-#   pi0            kernel.img: Pi Zero and Zero W (one core)
-#   pi4            kernel8-rpi4.img: Pi 4 B and Pi 400, 64-bit, with
-#                  armstub8-rpi4.bin (see docs/PI4.md)
-#   pi5            kernel_2712.img: Pi 5, Pi 500 and Pi 500+, 64-bit (see
-#                  docs/PI5.md)
+#   ./make_all.sh [pi5] [--skip-patches]
 #
 # --skip-patches leaves Circle and atari800 as they are instead of resetting
 # them and applying src/patches/ again.
-# Run clean_all.sh first for a completely fresh build, and before building
-# for a different board: the libraries are built for one board at a time.
+# Run clean_all.sh first for a completely fresh build.
 #
 
 set -e
@@ -47,42 +39,22 @@ SRC_DIR=$(cd "$(dirname "$0")" && pwd)
 CIRCLE_STDLIB=$SRC_DIR/third_party/circle-stdlib
 CIRCLE_HOME=$CIRCLE_STDLIB/libs/circle
 
-BOARD=""
 SKIP_PATCHES=0
 
 for arg in "$@"
 do
     case "$arg" in
-        pi0|pi2|pi3|pi4|pi5) BOARD=$arg ;;
+        pi5) ;;
         --skip-patches) SKIP_PATCHES=1 ;;
-        *) echo "Usage: $0 [pi0|pi2|pi3|pi4|pi5] [--skip-patches]" >&2; exit 1 ;;
+        *) echo "Usage: $0 [pi5] [--skip-patches] (Raspberry Pi 5 only)" >&2; exit 1 ;;
     esac
 done
-BOARD=${BOARD:-pi3}
-RASPI=${BOARD#pi}
-# The Pi Zero is Circle's (and the firmware's) Raspberry Pi 1.
-if [ "$RASPI" = "0" ]
-then
-    RASPI=1
-fi
-# The Pi 4 and 5 builds are 64-bit (AArch64). Circle names their kernels
-# kernel8-rpi4.img and kernel_2712.img (TARGET in Circle's Rules.mk for
-# RASPPI=4 and 5, AARCH=64).
-case "$RASPI" in
-    1) KERNEL=kernel.img ;;
-    2) KERNEL=kernel7.img ;;
-    3) KERNEL=kernel8-32.img ;;
-    4) KERNEL=kernel8-rpi4.img ;;
-    5) KERNEL=kernel_2712.img ;;
-esac
-if [ "$RASPI" -ge 4 ]
-then
-    export BMA800XL_AARCH=64
-    CONFIGURE_PREFIX=(-p aarch64-none-elf-)
-else
-    export BMA800XL_AARCH=32
-    CONFIGURE_PREFIX=()
-fi
+
+BOARD=pi5
+RASPI=5
+KERNEL=kernel_2712.img
+export BMA800XL_AARCH=64
+CONFIGURE_PREFIX=(-p aarch64-none-elf-)
 
 if [ ! -f "$SRC_DIR/sdcard/config.txt" ]
 then
@@ -124,10 +96,10 @@ then
     fi
 fi
 
-if [ ! -f "$CIRCLE_HOME/Rules.mk" ] || [ ! -f "$SRC_DIR/third_party/atari800/src/atari.c" ]
+if [ ! -f "$CIRCLE_HOME/Rules.mk" ] || [ ! -f "$SRC_DIR/third_party/atari800/src/atari.c" ] || [ ! -f "$SRC_DIR/third_party/libpng/png.h" ]
 then
     echo "Fetching submodules..."
-    git -C "$SRC_DIR" submodule update --init third_party/atari800 third_party/circle-stdlib
+    git -C "$SRC_DIR" submodule update --init third_party/atari800 third_party/circle-stdlib third_party/libpng
     git -C "$CIRCLE_STDLIB" submodule update --init libs/circle libs/circle-newlib
     git -C "$CIRCLE_HOME" submodule update --init addon/wlan/hostap
 fi
@@ -167,17 +139,7 @@ make -j"$(nproc)"
 echo "=============================================================="
 echo "BUILD ADDONS"
 echo "=============================================================="
-# The Pi 2 and 3 show the picture and play sound through the VideoCore
-# (VCHIQ: dispmanx and the audio service). The Pi 4 and 5 builds use
-# Circle's own framebuffer and HDMI sound drivers instead and don't need
-# those addons.
-if [ "$RASPI" -ge 4 ]
-then
-    ADDONS="fatfs wlan wlan/hostap/wpa_supplicant"
-else
-    ADDONS="fatfs linux vc4/vchiq vc4/interface/bcm_host vc4/interface/khronos
-            vc4/interface/vmcs_host vc4/interface/vcos wlan wlan/hostap/wpa_supplicant"
-fi
+ADDONS="fatfs wlan wlan/hostap/wpa_supplicant"
 for addon in $ADDONS
 do
     if [ "$addon" = "wlan/hostap/wpa_supplicant" ]
@@ -187,17 +149,6 @@ do
         make -C "$CIRCLE_HOME/addon/$addon" -j"$(nproc)"
     fi
 done
-
-if [ "$RASPI" = "4" ]
-then
-    # The ARM stub the Pi 4's firmware starts the 64-bit kernel with; built
-    # from Circle's source (see Circle's boot/README, "FIQ support on
-    # Raspberry Pi 4, 400, CM4").
-    echo "=============================================================="
-    echo "BUILD ARMSTUB"
-    echo "=============================================================="
-    make -C "$CIRCLE_HOME/boot" armstub64
-fi
 
 echo "=============================================================="
 echo "BUILD KERNEL"

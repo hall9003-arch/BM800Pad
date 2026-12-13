@@ -1,63 +1,26 @@
 #
-# BMA800XL - bare metal Atari 800XL emulator for the Raspberry Pi Zero, 2,
-# 3, 4 and 5
+# BMA800XL - bare metal Atari 800XL emulator for the Raspberry Pi 5
 #
-# Raspberry Pi firmware settings. Emulator options are in cmdline.txt.
+# Raspberry Pi 5 firmware settings. Emulator options are in cmdline.txt.
 #
 
-# BMA800XL runs in 32 bit mode on the Pi Zero, 2 and 3, and in 64 bit mode
-# on the Pi 4 and 5, with a kernel for each board.
-arm_64bit=0
-# [pi0] also matches the Zero 2 W, which [pi02] then sets to the Pi 3's.
-[pi0]
-kernel=kernel.img
-[pi2]
-kernel=kernel7.img
-[pi3]
-kernel=kernel8-32.img
-[pi02]
-kernel=kernel8-32.img
-# The Pi 4 B and Pi 400 (both match [pi4]). As in Circle's boot/config64.txt:
-# 64 bit mode, the kernel loaded at 0x80000, and Circle's ARM stub.
-[pi4]
-arm_64bit=1
-kernel_address=0x80000
-kernel=kernel8-rpi4.img
-armstub=armstub8-rpi4.bin
-# The Pi 5, Pi 500 and Pi 500+ (all match [pi5]). As in Circle's
-# boot/config64.txt; the Pi 5 needs no ARM stub. Its firmware sets the
-# framebuffer's depth from here rather than as asked: 32 bit.
-[pi5]
+# Raspberry Pi 5, Pi 500 and Pi 500+ (64-bit mode, kernel loaded at 0x80000).
+# The Pi 5 needs no ARM stub; its firmware sets the framebuffer depth from here.
 arm_64bit=1
 kernel_address=0x80000
 kernel=kernel_2712.img
 framebuffer_depth=32
 framebuffer_ignore_alpha=1
-[all]
 
-# Video: 1280x720 at 50 Hz, the right rate for a PAL Atari (the default).
-# For an NTSC Atari use 60 Hz instead: hdmi_mode=4 (here and for HDMI1 below)
-# The emulator's frames are locked to the display when its refresh rate
-# matches the Atari's, which gives perfectly smooth scrolling. On the Pi 4,
-# Pi 400 and Pi 5 BMA800XL sets the exact rate itself, PAL or NTSC;
-# hdmi_mode only chooses the resolution on the Pi 4 (the Pi 5's firmware
-# uses the display's preferred one).
+# Video: NTSC (60 Hz) is the default.
+# On the Pi 5, BMA800XL's direct display driver (video_driver=kms) sets the
+# display to the Atari's exact refresh rate (59.92 Hz for NTSC, 49.86 Hz for
+# PAL) and ignores hdmi_mode; use the Resolution setting in the Video menu
+# (or resolution= in cmdline.txt) to choose 1080p or 720p.
+# These fallback settings prefer 60 Hz for NTSC.
 disable_overscan=1
 hdmi_group=1
-hdmi_mode=19
-
-# The same for the Pi 4's second HDMI port (HDMI1), which the lines above
-# don't cover.
-[pi4]
-hdmi_group:1=1
-hdmi_mode:1=19
-[all]
-
-# Other useful modes (hdmi_group=1):
-#   hdmi_mode=19  720p  50 Hz        hdmi_mode=4   720p  60 Hz
-#   hdmi_mode=31  1080p 50 Hz        hdmi_mode=16  1080p 60 Hz
-# The CRT shader looks best at 1080p, especially with curvature; sharp
-# pixels then have black bars above and below.
+hdmi_mode=4
 
 # Uncomment if you get no picture
 #hdmi_safe=1
@@ -66,15 +29,8 @@ hdmi_mode:1=19
 # some monitors
 #hdmi_drive=2
 
-# Uncomment to boost the HDMI signal if you get interference
-#config_hdmi_boost=4
-
-# Composite video (the 3.5mm jack) instead of HDMI: sdtv_mode=2 is PAL,
-# sdtv_mode=0 is NTSC. Unplug HDMI to use it.
-sdtv_mode=2
-
-# Scaling filter: 8 = sharp pixels, 2 = soft, 6 = softer (default)
-#scaling_kernel=8
+# Composite video (if configured): sdtv_mode=0 is NTSC (default), sdtv_mode=2 is PAL.
+sdtv_mode=0
 
 gpu_mem=64
 disable_splash=1

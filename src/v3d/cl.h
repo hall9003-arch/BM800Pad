@@ -77,11 +77,9 @@
 
 namespace v3d {
 
-// Values of enumerated fields.
+// Values of enumerated fields (V3D 7.1 on Raspberry Pi 5).
 const unsigned InternalBpp32 = 0;
-const unsigned InternalType8 = 2;        // 8-bit unsigned normalised
 const unsigned InternalDepth24 = 1;
-const unsigned ClampNone = 0;
 const unsigned OutputRgba8 = 27;
 const unsigned MemoryRaster = 0;
 const unsigned BufferRt0 = 0;
@@ -95,7 +93,6 @@ const unsigned TextureRgba8 = 4;
 const unsigned SwizzleRed = 2, SwizzleGreen = 3, SwizzleBlue = 4, SwizzleAlpha = 5;
 const unsigned WrapClamp = 1;
 const unsigned FlagsZeroed = 1;          // Varying Flags Action
-#if RASPPI >= 5
 const unsigned TypeClamp8 = 8;           // Render Target Type Clamp: 8-bit
 const unsigned ZClipMinusOneToOne = 1;   // Z Clip Mode
 const unsigned Log2Tile64 = 3;           // 64 pixel tiles
@@ -103,10 +100,6 @@ const unsigned TileWidth = 64;
 
 // The clipper's XY scale is in 1/64 pixels.
 const float ClipperXyGranularity = 64.0f;
-#else
-// The clipper's XY scale is in 1/256 pixels.
-const float ClipperXyGranularity = 256.0f;
-#endif
 
 // Fields packed at their bit positions, for packets and for the records
 // that packets point to.
@@ -235,9 +228,7 @@ public:
     f.Set(0, 1, 1);
     f.Set(1, 1, 1);
     f.Set(12, 3, compare);
-#if RASPPI >= 5
     f.Set(22, 2, ZClipMinusOneToOne);
-#endif
     Emit(96, f, 3);
   }
 
@@ -307,15 +298,10 @@ public:
     Bits f;
     f.Set(2, 2, 0);
     f.Set(4, 2, 0);
-#if RASPPI >= 5
     (void)targets;
     (void)max_bpp;
     f.Set(8, 3, Log2Tile64);
     f.Set(11, 3, Log2Tile64);
-#else
-    f.Set(8, 4, targets - 1);
-    f.Set(12, 2, max_bpp);
-#endif
     f.Set(32, 16, width - 1);
     f.Set(48, 16, height - 1);
     Emit(120, f);
@@ -337,16 +323,9 @@ public:
 
   // On V3D 7.1 Clear Render Targets, which takes no fields.
   void ClearTileBuffers(bool render_targets, bool z_stencil) {
-#if RASPPI >= 5
     (void)render_targets;
     (void)z_stencil;
     Op(25);
-#else
-    Bits f;
-    f.Set(0, 1, render_targets);
-    f.Set(1, 1, z_stencil);
-    Emit(25, f);
-#endif
   }
 
   // Store Tile Buffer General: BUFFER to raster memory at ADDRESS, STRIDE
@@ -371,24 +350,18 @@ public:
     f.Set(4, 4, targets - 1);
     f.Set(8, 16, width);
     f.Set(24, 16, height);
-#if RASPPI >= 5
     (void)max_bpp;
     f.Set(52, 3, Log2Tile64);
     f.Set(55, 3, Log2Tile64);
-#else
-    f.Set(40, 2, max_bpp);
-#endif
     f.Set(46, 1, 1);                    // early Z disable
     f.Set(47, 4, InternalDepth24);
     Emit(121, f, 8);
   }
 
   // Render target 0, 32 bpp, 8-bit unsigned normalised, unclamped, cleared
-  // to CLEAR. V3D 4.2: Tile Rendering Mode Cfg (Clear Colors Part1), sub-id
-  // 3, and (Color), sub-id 1. V3D 7.1: (Render Target Part1), sub-id 2,
-  // at the start of the tile buffer, 64 pixels a row.
+  // to CLEAR. V3D 7.1: (Render Target Part1), sub-id 2, at the start of
+  // the tile buffer, 64 pixels a row.
   void RenderingModeRenderTarget0(uint32_t clear) {
-#if RASPPI >= 5
     Bits f;
     f.Set(0, 3, 2);
     f.Set(3, 3, 0);
@@ -398,33 +371,14 @@ public:
     f.Set(27, 5, TypeClamp8);
     f.Set(32, 32, clear);
     Emit(121, f, 8);
-#else
-    Bits c;
-    c.Set(0, 4, 3);
-    c.Set(4, 4, 0);
-    c.Set(8, 32, clear);
-    c.Set(40, 24, 0);
-    Emit(121, c, 8);
-    Bits f;
-    f.Set(0, 4, 1);
-    f.Set(4, 2, InternalBpp32);
-    f.Set(6, 4, InternalType8);
-    f.Set(10, 2, ClampNone);
-    Emit(121, f, 8);
-#endif
   }
 
-  // Tile Rendering Mode Cfg (ZS Clear Values): sub-id 2 on V3D 4.2, 1 on
-  // V3D 7.1.
+  // Tile Rendering Mode Cfg (ZS Clear Values): sub-id 1 on V3D 7.1.
   void RenderingModeZsClear(float z, unsigned stencil) {
     uint32_t zbits;
     memcpy(&zbits, &z, 4);
     Bits f;
-#if RASPPI >= 5
     f.Set(0, 4, 1);
-#else
-    f.Set(0, 4, 2);
-#endif
     f.Set(8, 8, stencil);
     f.Set(16, 32, zbits);
     Emit(121, f, 8);
@@ -492,16 +446,11 @@ private:
 };
 
 // Records that control lists point to.
-#if RASPPI >= 5
 const unsigned ShaderRecordBytes = 32;
-#else
-const unsigned ShaderRecordBytes = 36;
-#endif
 const unsigned AttributeRecordBytes = 16;
 const unsigned TextureStateBytes = 24;
 const unsigned SamplerStateBytes = 24;
 
-#if RASPPI >= 5
 // GL Shader State Record for PROGRAM: CODE and UNIFORMS are the addresses
 // for its fragment, vertex and coordinate shaders, in that order. DRAW_INDEX:
 // the layout with the draw index fields (Gpu::DrawIndexRecord()). There are
@@ -542,48 +491,6 @@ inline void PackShaderRecord(void *to, const Program &program, const uint32_t co
   }
   f.Write(to, ShaderRecordBytes);
 }
-#else
-// GL Shader State Record for PROGRAM: CODE and UNIFORMS are the addresses
-// for its fragment, vertex and coordinate shaders, in that order; DEFAULTS
-// the default attribute values.
-inline void PackShaderRecord(void *to, const Program &program, const uint32_t code[3],
-                             const uint32_t uniforms[3], uint32_t defaults) {
-  const Shader &vs = program.vs, &cs = program.cs;
-  Bits f;
-  f.Set(1, 1, 1);                       // clipping
-  f.Set(2, 1, cs.uses_vertex_id);
-  f.Set(3, 1, cs.uses_instance_id);
-  f.Set(5, 1, vs.uses_vertex_id);
-  f.Set(6, 1, vs.uses_instance_id);
-  f.Set(8, 1, program.writes_z);
-  f.Set(9, 1, program.disable_early_z);
-  f.Set(10, 1, cs.separate_segments);
-  f.Set(11, 1, vs.separate_segments);
-  f.Set(12, 1, program.uses_centre_w);
-  f.Set(17, 1, program.scoreboard_wait_on_first_switch);
-  f.Set(18, 1, !program.implicit_point_line_varyings);
-  f.Set(24, 8, program.varyings);
-  f.Set(32, 4, cs.vpm_output_size);
-  f.Set(36, 4, program.bin.ve);
-  f.Set(40, 4, cs.separate_segments ? cs.vpm_input_size : 1);
-  f.Set(44, 4, program.bin.as - 1);
-  f.Set(48, 4, vs.vpm_output_size);
-  f.Set(52, 4, program.render.ve);
-  f.Set(56, 4, vs.separate_segments ? vs.vpm_input_size : 1);
-  f.Set(60, 4, program.render.as - 1);
-  f.Set(64, 32, defaults);
-  const Shader *shaders[] = {&program.fs, &program.vs, &program.cs};
-  for (unsigned i = 0; i < 3; i++) {
-    unsigned at = 96 + i * 64;
-    f.Set(at, 32, code[i]);
-    f.Set(at, 1, shaders[i]->threads == 4);
-    f.Set(at + 1, 1, shaders[i]->single_segment);
-    f.Set(at + 2, 1, 1);                // propagate NaNs
-    f.Set(at + 32, 32, uniforms[i]);
-  }
-  f.Write(to, ShaderRecordBytes);
-}
-#endif
 
 // GL Shader State Attribute Record: 4 floats a vertex at ADDRESS, STRIDE
 // bytes apart. The coordinate shader must read at least one (GFXH-930).
@@ -606,12 +513,10 @@ inline void PackAttributeRecord(void *to, uint32_t address, const Program &progr
 inline void PackTextureState(void *to, uint32_t address, unsigned width, unsigned height) {
   Bits f;
   f.Set(0, 32, address);
-#if RASPPI >= 5
   f.Set(136, 1, 1);                     // chroma offset x
   f.Set(137, 1, 1);                     // chroma offset y
   f.Set(138, 26, address >> 6);         // Cb base
   f.Set(164, 26, address >> 6);         // Cr base
-#endif
   f.Set(58, 14, width);
   f.Set(72, 14, height);
   f.Set(86, 14, 1);                     // depth

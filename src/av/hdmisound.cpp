@@ -37,17 +37,16 @@ static const char From[] = "sndhdmi";
 
 namespace {
 
-// Per port: core, PHY, packet RAM, MAI (in "hd"), DMA requests (the Pi
+// Per port: core, packet RAM, MAI (in "hd"), DMA requests (the Pi
 // 5's change with its D0 stepping).
 struct PortAddresses {
-  uintptr core, phy, ram, mai;
+  uintptr core, ram, mai;
   unsigned dreq, dreq_d0;
 };
-#if RASPPI >= 5
 const PortAddresses Ports[2] = {
-    {ARM_IO_BASE + 0x701400, ARM_IO_BASE + 0x701D00, ARM_IO_BASE + 0x703800,
+    {ARM_IO_BASE + 0x701400, ARM_IO_BASE + 0x703800,
      ARM_IO_BASE + 0x720000 + 0x10, 10, 12},
-    {ARM_IO_BASE + 0x706400, ARM_IO_BASE + 0x706D00, ARM_IO_BASE + 0x708800,
+    {ARM_IO_BASE + 0x706400, ARM_IO_BASE + 0x708800,
      ARM_IO_BASE + 0x720000 + 0x30, 17, 13},
 };
 const uintptr DvpMiscConfig = ARM_IO_BASE + 0x700008;
@@ -62,35 +61,11 @@ const uintptr RamPacketStatus = 0xCC;
 const uintptr CrpConfig = 0xD0;
 const uintptr Cts0 = 0xD4, Cts1 = 0xD8;
 const uintptr Hotplug = 0x1C8;
-#else
-const PortAddresses Ports[2] = {
-    {ARM_IO_BASE + 0xF00700, ARM_IO_BASE + 0xF00F00, ARM_IO_BASE + 0xF01B00,
-     ARM_IO_BASE + 0xF20000 + 0x10, 10, 10},
-    {ARM_IO_BASE + 0xF05700, ARM_IO_BASE + 0xF05F00, ARM_IO_BASE + 0xF06B00,
-     ARM_IO_BASE + 0xF20000 + 0x30, 17, 17},
-};
-const uintptr DvpMiscConfig = ARM_IO_BASE + 0xF00008;
-
-// Core registers (from the port's core base), as Circle has them for the
-// Pi 4.
-const uintptr MaiChannelMap = 0x9C;
-const uintptr MaiConfig = 0xA0;
-const uintptr AudioPacketConfig = 0xB8;
-const uintptr RamPacketConfig = 0xBC;
-const uintptr RamPacketStatus = 0xC4;
-const uintptr CrpConfig = 0xC8;
-const uintptr Cts0 = 0xCC, Cts1 = 0xD0;
-const uintptr Hotplug = 0x1A8;
-#endif
 
 // The Pi 5's D0 stepping: other DMA requests, and the MAI threshold's
 // fields moved.
 bool SteppingD0(void) {
-#if RASPPI >= 5
   return CMachineInfo::Get()->GetSoCStepping() >= SoCSteppingD0;
-#else
-  return false;
-#endif
 }
 // MAI registers (from the port's MAI base).
 const uintptr MaiControl = 0x00;
@@ -98,9 +73,6 @@ const uintptr MaiThreshold = 0x04;
 const uintptr MaiFormat = 0x08;
 const uintptr MaiData = 0x0C;
 const uintptr MaiSampleRate = 0x10;
-// PHY.
-const uintptr PhyPowerDown = 0x04;
-const u32 PhyRngPowerDown = 1u << 4;
 // Packet RAM: the audio InfoFrame, slot 4.
 const uintptr RamPacketAudio = 4 * 0x24;
 const u32 AudioPacket = 1u << 4;
@@ -162,7 +134,6 @@ Pi4HdmiSound::Pi4HdmiSound(CInterruptSystem *pInterrupt, unsigned port,
       m_nChunkSize(nChunkSize), m_ulPixelClockRate(0), m_State(Created),
       m_pDMAChannel(new CDMAChannel(DMA_CHANNEL_LITE, pInterrupt)) {
   m_Core = Ports[m_nPort].core;
-  m_Phy = Ports[m_nPort].phy;
   m_Ram = Ports[m_nPort].ram;
   m_Mai = Ports[m_nPort].mai;
   m_pDMABuffer[0] = new u32[m_nChunkSize];
@@ -220,9 +191,6 @@ boolean Pi4HdmiSound::Start(void) {
   m_pDMAChannel->SetCompletionRoutine(DmaCompletionStub, this);
   m_pDMAChannel->Start();
 
-#if RASPPI == 4
-  write32(m_Phy + PhyPowerDown, read32(m_Phy + PhyPowerDown) & ~PhyRngPowerDown);
-#endif
   write32(m_Mai + MaiControl, IEC958_HW_CHANNELS << MaiChannelNumberShift |
                                   MaiWholeSample | MaiChannelAlign | MaiEnable);
   return TRUE;
@@ -278,9 +246,6 @@ void Pi4HdmiSound::RunHdmi(void) {
 
 void Pi4HdmiSound::StopHdmi(void) {
   write32(m_Mai + MaiControl, MaiDelayed | MaiErrorEmpty | MaiErrorFull);
-#if RASPPI == 4
-  write32(m_Phy + PhyPowerDown, read32(m_Phy + PhyPowerDown) | PhyRngPowerDown);
-#endif
 }
 
 void Pi4HdmiSound::ResetHdmi(void) {

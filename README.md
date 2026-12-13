@@ -1,6 +1,7 @@
-# BMA800XL
+# BM800Pad (BMA800XL for Raspberry Pi 5)
 
-BMA800XL is a bare metal Atari 800XL emulator for the Raspberry Pi Zero, 2, 3, 4 and 5. It runs
+BM800Pad is a bare metal Atari 800XL emulator for the Raspberry Pi 5 (Pi 5, Pi 500 and Pi 500+),
+based on [aminch/bma800xl](https://github.com/aminch/bma800xl) with NTSC set as the default. It runs
 the [atari800](https://github.com/atari800/atari800) emulator directly on the
 hardware, with no Linux underneath, using the same approach as
 [BMC64](https://github.com/randyrossi/bmc64) does for the Commodore 64.
@@ -32,22 +33,11 @@ See [third-party](docs/THIRD_PARTY.md) acknowledgements for details.
 
 ## Supported hardware
 
-Raspberry Pi 3 Model B, B+ and A+, and the Raspberry Pi Zero 2 W
-(`kernel8-32.img`), and the Raspberry Pi 2 Model B (`kernel7.img`). The card
-has a kernel for each and each Pi starts its own. Video and sound go out over
-HDMI; sound can also
-go to the 3.5mm jack.
-
-The Raspberry Pi 4 Model B and Pi 400 (`kernel8-rpi4.img`, 64-bit) are
-supported, with the display run at the Atari's exact refresh rate on either
-HDMI port, and sound over HDMI or the Pi 4 B's 3.5mm jack. See
-[docs/PI4.md](docs/PI4.md).
-
-The Raspberry Pi 5, Pi 500 and Pi 500+ (`kernel_2712.img`, 64-bit) are
-supported too. See [docs/PI5.md](docs/PI5.md).
-
-The Raspberry Pi Zero and Zero W (`kernel.img`) work like the Pi 2 and 3,
-with everything on their one core.
+Raspberry Pi 5, Pi 500 and Pi 500+ (`kernel_2712.img`, 64-bit). Support for
+earlier Raspberry Pi models has been removed. Video and sound go out over
+HDMI, with the display run at the Atari's exact refresh rate (59.92 Hz for
+NTSC, 49.86 Hz for PAL) and CRT/smooth scaling rendered by the V3D 7.1 GPU.
+See [docs/PI5.md](docs/PI5.md).
 
 ## Getting started
 
@@ -60,8 +50,8 @@ with everything on their one core.
    prompt. Press **F1** for the menu, then *Run Atari Program* or *Disk
    Management* to load something.
 
-The display is set to 720p at 50 Hz to suit a PAL Atari, which is the default.
-For an NTSC Atari, see the [User Guide](docs/USER_GUIDE.md#pal-and-ntsc).
+NTSC (60 Hz) is the default video system. For a PAL Atari, see the
+[User Guide](docs/USER_GUIDE.md#pal-and-ntsc).
 [docs/INSTALLATION.md](docs/INSTALLATION.md) has more on preparing the card,
 ROMs and upgrading. All the documents are listed in
 [docs/README.md](docs/README.md).
@@ -106,9 +96,8 @@ Over Ethernet or Wi-Fi (*Network* in the menu), BMA800XL offers:
 ./build_sdcard.sh
 ```
 
-builds everything (the kernels for both boards; `./build_sdcard.sh pi3` or
-`pi2` builds one) and stages the SD card files in `build/sdcard/`. See
-[docs/BUILDING.md](docs/BUILDING.md).
+builds `kernel_2712.img` for the Raspberry Pi 5 and stages the SD card files
+in `build/sdcard/`. See [docs/BUILDING.md](docs/BUILDING.md).
 
 ## Updating atari800
 
@@ -121,23 +110,21 @@ rebuilding. See [docs/UPDATING.md](docs/UPDATING.md).
 
 ```
 src/main.cpp, kernel.cpp   Circle kernel: USB, GPIO, SD card; runs atari800 on core 1
-src/fbl.cpp                Display (dispmanx layer, optional CRT shader), from BMC64
-src/vchiqsound*.cpp        Sound over HDMI or the headphone jack, from BMC64
 src/network.cpp, webui/    Ethernet / Wi-Fi and the web UI, from BMC64
-src/update/                The BMA800XL Updater, from BMC64
+src/update/                The BMA800XL Updater (disabled by default in updater.cfg)
 src/host.h                 What the kernel offers the emulator
 src/port/                  atari800's platform layer (PLATFORM_* functions),
                            its config.h and the list of atari800 sources
 third_party/atari800       atari800 (submodule)
 third_party/circle-stdlib  Circle and newlib (submodule)
-src/av/                   Shared Pi 4/5 video, ARM scaling / CRT shader and sound
-src/v3d/                  Shared Pi 4/5 GPU driver and CRT rendering
-src/kms/common/           Shared Pi 4/5 filter kernels and mode calculations
-src/kms/pi4/              Pi 4 direct display driver (docs/PI4.md)
-src/kms/pi5/              Pi 5 direct display driver (docs/PI5.md)
+src/av/                    Pi 5 video, ARM scaling / CRT fallback and HDMI sound
+src/v3d/                   Pi 5 V3D 7.1 GPU driver and CRT rendering
+src/kms/common/            Filter kernels and HDMI mode calculations
+src/kms/pi5/               Pi 5 direct display driver (docs/PI5.md)
+src/pi45/                  Pi 5 power button and active cooler fan control
 tools/hostsim              Runs the emulator port on a PC for testing
-tools/pi4scaler            Tests shared Pi 4/5 ARM scaling and CRT rendering on a PC
-tools/pi4kms               Tests Pi 4/5 display driver calculations on a PC
+tools/pi4scaler            Tests ARM scaling and CRT rendering on a PC
+tools/pi4kms               Tests Pi 5 display driver calculations on a PC
 ```
 
 ## Licence

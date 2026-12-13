@@ -1,10 +1,8 @@
 #
-# Makefile for the BMA800XL kernel image.
+# Makefile for the BMA800XL kernel image (Raspberry Pi 5 only).
 #
-# Run ./make_all.sh once first; it builds circle-stdlib and then this.
-# After that "make" rebuilds the kernel image for the board circle-stdlib is
-# built for: kernel7.img (Pi 2), kernel8-32.img (Pi 3), kernel8-rpi4.img
-# (Pi 4, 64-bit) or kernel_2712.img (Pi 5, 64-bit).
+# Run ./make_all.sh once first; it builds circle-stdlib and then kernel_2712.img.
+# After that "make" rebuilds kernel_2712.img.
 # ./build_sdcard.sh stages everything for the SD card in build/sdcard.
 #
 
@@ -15,10 +13,11 @@ $(error circle-stdlib is not configured. Run ./make_all.sh first)
 endif
 
 include third_party/circle-stdlib/Config.mk
-# RASPPI (the board) is in Circle's own Config.mk, which circle-stdlib's
-# configure writes and Circle's Rules.mk reads; it's needed here first to
-# pick the board's display and sound code.
 include $(CIRCLEHOME)/Config.mk
+
+ifneq ($(RASPPI),5)
+$(error This project supports Raspberry Pi 5 only (got RASPPI=$(RASPPI)). Run ./clean_all.sh && ./make_all.sh)
+endif
 
 BMA800XL_VERSION ?= $(shell tools/version.sh --semver)
 BMA800XL_GIT ?= $(shell tools/version.sh --git)
@@ -58,31 +57,17 @@ else
 OBJS += src/update/update_stub.o
 endif
 
-# Display and sound. The Pi 2 and 3 use the VideoCore through VCHIQ
-# (dispmanx, from BMC64); the Pi 4 and 5 use Circle's framebuffer and HDMI
-# sound drivers (src/av/, shared by both; see docs/PI4.md and docs/PI5.md).
-ifneq ($(filter 4 5,$(RASPPI)),)
+# Raspberry Pi 5 display, sound, direct HVS/KMS driver, V3D 7.1 GPU, and board/fan support.
 OBJS += src/av/video.o src/av/sound.o src/av/hdmisound.o src/av/scaler.o \
         src/kms/common/filter.o src/kms/common/modes.o \
-        src/v3d/gpu.o src/v3d/draw.o src/v3d/crt.o \
-        src/v3d/shaders.o
-# The direct display driver: the Pi 4's (src/kms/pi4/) or the Pi 5's
-# (src/kms/pi5/), with shared filter kernels and mode calculations.
-ifeq ($(RASPPI),4)
-OBJS += src/kms/pi4/dlist.o src/kms/pi4/hvs.o src/kms/pi4/display.o \
-        src/kms/pi4/phy.o src/kms/pi4/modeset.o
-else
-OBJS += src/kms/pi5/dlist.o src/kms/pi5/hvs.o src/kms/pi5/display.o \
+        src/kms/pi5/dlist.o src/kms/pi5/hvs.o src/kms/pi5/display.o \
         src/kms/pi5/phy.o src/kms/pi5/modeset.o \
+        src/v3d/gpu.o src/v3d/draw.o src/v3d/crt.o src/v3d/shaders.o \
         src/pi45/board.o src/pi45/fan.o
-endif
-# Smooth scaling and the CRT shader are drawn by the ARM: -O3 lets GCC turn
-# their per-pixel loops into NEON code (tools/pi4scaler tests the same).
+
+# Smooth scaling and the CRT shader fallback are drawn by the ARM: -O3 lets
+# GCC turn their per-pixel loops into NEON code (tools/pi4scaler tests the same).
 src/av/scaler.o: OPTIMIZE = -O3
-else
-OBJS += src/fbl.o src/crt_pi_idx.o src/crt_pi_rgb.o src/vchiqsound.o \
-        src/vchiqsoundbasedevice.o
-endif
 
 include $(CIRCLEHOME)/Rules.mk
 
@@ -145,18 +130,6 @@ check-submodule:
 
 $(TARGET).img: check-submodule $(A8_LIB)
 
-ifneq ($(filter 4 5,$(RASPPI)),)
-VIDEOCORE_LIBS :=
-else
-VIDEOCORE_LIBS := \
-	$(CIRCLEHOME)/addon/vc4/vchiq/libvchiq.a \
-	$(CIRCLEHOME)/addon/vc4/interface/bcm_host/libbcm_host.a \
-	$(CIRCLEHOME)/addon/vc4/interface/khronos/libkhrn_client.a \
-	$(CIRCLEHOME)/addon/vc4/interface/vmcs_host/libvmcs_host.a \
-	$(CIRCLEHOME)/addon/vc4/interface/vcos/libvcos.a \
-	$(CIRCLEHOME)/addon/linux/liblinuxemu.a
-endif
-
 LIBS := $(A8_LIB) \
 	third_party/circle-stdlib/src/circle-mbedtls/libcircle-mbedtls.a \
 	$(MBEDTLS_DIR)/library/libmbedtls.a $(MBEDTLS_DIR)/library/libmbedx509.a \
@@ -172,14 +145,12 @@ LIBS := $(A8_LIB) \
 	$(CIRCLEHOME)/lib/net/libnet.a \
 	$(CIRCLEHOME)/addon/wlan/hostap/wpa_supplicant/libwpa_supplicant.a \
 	$(CIRCLEHOME)/addon/wlan/libwlan.a \
-	$(VIDEOCORE_LIBS) \
 	$(CIRCLEHOME)/lib/sound/libsound.a \
 	$(CIRCLEHOME)/lib/sched/libsched.a \
 	$(CIRCLEHOME)/lib/libcircle.a
 
 EXTRACLEAN += $(OBJS) src/*.o src/port/*.d src/*.d src/webui/*.d src/sdcard/*.d \
               src/av/*.o src/av/*.d src/kms/common/*.o src/kms/common/*.d \
-              src/kms/pi4/*.o src/kms/pi4/*.d \
               src/kms/pi5/*.o src/kms/pi5/*.d src/v3d/*.o src/v3d/*.d \
               src/pi45/*.o src/pi45/*.d src/fujinet/*.d \
               $(UPDATER_OBJS) src/update/*.d src/update/update_stub.o third_party/zlib/*.d

@@ -62,38 +62,15 @@ static int s_device = 0;  // 0 off, 1 Ethernet, 2 Wi-Fi
 static int s_status = NETWORK_DISABLED;
 
 static bool HasOnboardWLAN(TMachineModel model) {
-  switch (model) {
-  case MachineModelZeroW:
-  case MachineModelZero2W:
-  case MachineModel3B:
-  case MachineModel3APlus:
-  case MachineModel3BPlus:
-  case MachineModel4B:
-  case MachineModel400:
-  case MachineModel5:
-  case MachineModel500:
-    return true;
-  default:
-    // The Pi 500+ is newer than Circle's list of models.
-    return RASPPI >= 5;
-  }
+  (void)model;
+  // All Raspberry Pi 5, Pi 500 and Pi 500+ models have onboard Wi-Fi.
+  return true;
 }
 
 static bool HasOnboardEthernet(TMachineModel model) {
-  switch (model) {
-  case MachineModel2B:
-  case MachineModel3B:
-  case MachineModel3BPlus:
-  // The Pi 4's Ethernet is in the SoC (Circle's CBcm54213Device), not on
-  // USB; the Pi 5's in its RP1 chip (CMACBDevice).
-  case MachineModel4B:
-  case MachineModel400:
-  case MachineModel5:
-  case MachineModel500:
-    return true;
-  default:
-    return RASPPI >= 5;
-  }
+  (void)model;
+  // All Raspberry Pi 5, Pi 500 and Pi 500+ models have onboard RP1 Ethernet.
+  return true;
 }
 
 static bool FileExists(const char *path) {
@@ -104,22 +81,11 @@ static bool FileExists(const char *path) {
 
 static bool HasWifiFirmware(void) {
   static const char *const files[] = {
-      "brcmfmac43430-sdio.bin",  "brcmfmac43430-sdio.txt",
-      "brcmfmac43430-sdio.clm_blob", "brcmfmac43436-sdio.bin",
-      "brcmfmac43436-sdio.txt",  "brcmfmac43436-sdio.clm_blob",
-      "brcmfmac43436s-sdio.bin", "brcmfmac43436s-sdio.txt",
-      "brcmfmac43455-sdio.bin",  "brcmfmac43455-sdio.clm_blob",
-      "brcmfmac43455-sdio.txt",
-      // The Pi 400 (Circle's addon/wlan/ether4330.c: chip 0x4345 rev 9).
-      "brcmfmac43456-sdio.bin",  "brcmfmac43456-sdio.txt",
-      "brcmfmac43456-sdio.clm_blob",
-#if RASPPI >= 5
       // The Pi 5, 500 and 500+ (Circle's addon/wlan/firmware/Makefile:
       // the 43455 files under the board's name).
       "brcmfmac43455-sdio.raspberrypi,5-model-b.bin",
       "brcmfmac43455-sdio.raspberrypi,5-model-b.txt",
       "brcmfmac43455-sdio.raspberrypi,5-model-b.clm_blob",
-#endif
   };
   for (unsigned i = 0; i < sizeof files / sizeof files[0]; i++) {
     char path[96];

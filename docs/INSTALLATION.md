@@ -2,21 +2,19 @@
 
 ## What you need
 
-- A Raspberry Pi 3 Model B, B+ or A+, a Raspberry Pi Zero 2 W, a
-  Raspberry Pi 2 Model B, or a Raspberry Pi Zero or Zero W
+- A Raspberry Pi 5, Raspberry Pi 500 or Raspberry Pi 500+
 - A microSD card (any size; BMA800XL itself needs only a few MB)
-- An HDMI display, ideally one that accepts 720p at 50 Hz
+- An HDMI display
 - A USB keyboard and/or USB gamepad
 
 ## Prepare the SD card
 
-1. Download `bma800xl-v<version>.zip` from the
-   [releases page](https://github.com/aminch/bma800xl/releases), or build
-   it yourself (see [BUILDING.md](BUILDING.md)) and use `build/sdcard/`.
+1. Build `build/sdcard/` yourself (see [BUILDING.md](BUILDING.md)) or download
+   the `bma800xl-rpi5-sdcard` artifact from GitHub Actions.
 2. Format the SD card as FAT32.
-3. Extract the zip to the root of the card, so that the kernels
-   (`kernel8-32.img`, `kernel7.img`) and `config.txt` are at the top level,
-   not in a folder.
+3. Copy the contents of `build/sdcard/` to the root of the card, so that
+   `kernel_2712.img`, the `bcm2712-*.dtb` files, `overlays/`, `firmware/`,
+   `config.txt`, and `cmdline.txt` are at the top level, not in a subfolder.
 4. Copy your Atari files to the card. The `disks`, `programs`, `carts` and
    `tapes` folders are there for them, but any folder works.
 5. Put the card in the Pi, connect the display and keyboard, and switch on.
@@ -57,8 +55,9 @@ Management*.
 
 USB keyboards and gamepads can be plugged in and out while it runs.
 
-The display is set to 720p at 50 Hz for a PAL Atari. If you get no picture,
-or you want an NTSC Atari, see
+NTSC (60 Hz) is the default video system, and the Raspberry Pi 5 display
+driver automatically locks the HDMI refresh rate to the Atari's frame rate.
+If you get no picture or want a PAL Atari, see
 [PAL and NTSC](USER_GUIDE.md#pal-and-ntsc) and
 [Troubleshooting](USER_GUIDE.md#troubleshooting) in the User Guide.
 
@@ -79,11 +78,8 @@ otherwise, and backs up the originals. See [UPDATER.md](UPDATER.md).
 Otherwise, copy the new release's files over the old ones, except for files
 you have changed: `config.txt` and `cmdline.txt` if you edited them. Your settings
 (`bma800xl.cfg`, `atari800.cfg`, `wpa_supplicant.conf`), ROMs and Atari
-files are not in the release zip and stay as they are. To move the card to
-a Pi 2, the `config.txt` must have the `[pi2]` section that picks
-`kernel7.img`; releases before Pi 2 support don't.
+files are not in the release zip and stay as they are.
 
-With networking on, a new kernel (`kernel8-32.img` for a Pi 3 or Zero 2 W,
-`kernel7.img` for a Pi 2, `kernel.img` for a Pi Zero or Zero W) can also be uploaded in the web UI's file manager
-and started with **Reboot**. Updates that change other files (the Pi
-firmware in the root or in `firmware/`) need the card in a computer.
+With networking on, a new kernel (`kernel_2712.img`) can also be uploaded in
+the web UI's file manager and started with **Reboot**. Updates that change
+other files (device trees or `firmware/`) need the card in a computer.

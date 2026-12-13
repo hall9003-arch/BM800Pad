@@ -260,16 +260,18 @@ Atari joystick connector (DB9): pin 1 up, 2 down, 3 left, 4 right, 6 fire,
 
 ## PAL and NTSC
 
-BMA800XL emulates a PAL Atari unless told otherwise, and `config.txt` sets the
-display to 50 Hz to match. When the display's refresh rate is within 2% of
-the Atari's, each Atari frame is shown on exactly one display refresh, which
-makes scrolling perfectly smooth.
+BMA800XL emulates an NTSC Atari by default, and on the Raspberry Pi 5 its
+direct display driver (`video_driver=kms`) automatically sets the display to
+the Atari's exact refresh rate (59.92 Hz for NTSC, 49.86 Hz for PAL). When
+the display's refresh rate is within 2% of the Atari's, each Atari frame is
+shown on exactly one display refresh, which makes scrolling perfectly smooth.
 
-For an NTSC Atari:
+For a PAL Atari:
 
-1. In `config.txt`, set `hdmi_mode=4` (720p at 60 Hz).
-2. In the Emulator Menu, *System Settings*, set the video system to NTSC and *Save
-   Configuration* (or put `tv=ntsc` in `cmdline.txt`).
+1. In the Emulator Menu, *System Settings*, set the video system to PAL and
+   *Save Configuration* (or put `tv=pal` in `cmdline.txt`).
+2. If you use `video_driver=firmware`, set `hdmi_mode=19` (720p at 50 Hz) in
+   `config.txt`.
 
 If the display and the Atari don't match (a PAL Atari on a 60 Hz display),
 the emulator still runs at the right speed but frames can't be locked to the

@@ -22,33 +22,22 @@
 # cache folder, and the 64-bit aarch64-none-elf toolchain for the Pi 4 and
 # Pi 5.
 #
-# Source this file to put the Arm GNU Toolchain used by BMA800XL on PATH.
+# Source this file to put the 64-bit Arm GNU Toolchain (aarch64-none-elf)
+# used by BMA800XL on PATH (Raspberry Pi 5 only).
 #
 #   source ./get_gnu_toolchain.sh
-#   BMA800XL_AARCH=64 source ./get_gnu_toolchain.sh   (64-bit, for the Pi 4)
 #
 # The pinned release is downloaded into ~/.cache/bma800xl/toolchains the
-# first time. A matching toolchain already on PATH, or in $ARM_HOME
-# ($AARCH64_HOME for 64-bit), is used as it is. Set
-# BMA800XL_ALLOW_ANY_TOOLCHAIN=1 to accept whatever arm-none-eabi-gcc (or
-# aarch64-none-elf-gcc) is on PATH when the pinned release cannot be
+# first time. A matching toolchain already on PATH, or in $AARCH64_HOME,
+# is used as it is. Set BMA800XL_ALLOW_ANY_TOOLCHAIN=1 to accept whatever
+# aarch64-none-elf-gcc is on PATH when the pinned release cannot be
 # downloaded.
-#
-# 32-bit kernels use the arm-none-eabi toolchain, 64-bit ones the
-# aarch64-none-elf toolchain Circle expects (PREFIX64 in Circle's Rules.mk).
-# Both come from the same Arm GNU Toolchain release.
 #
 
 TOOLCHAIN_VERSION=15.2.1
 TOOLCHAIN_RELEASE=15.2.rel1
-if [ "${BMA800XL_AARCH:-32}" = "64" ]
-then
-    TOOLCHAIN_TARGET=aarch64-none-elf
-    TOOLCHAIN_HOME_VAR=AARCH64_HOME
-else
-    TOOLCHAIN_TARGET=arm-none-eabi
-    TOOLCHAIN_HOME_VAR=ARM_HOME
-fi
+TOOLCHAIN_TARGET=aarch64-none-elf
+TOOLCHAIN_HOME_VAR=AARCH64_HOME
 TOOLCHAIN_NAME=arm-gnu-toolchain-${TOOLCHAIN_RELEASE}-x86_64-${TOOLCHAIN_TARGET}
 TOOLCHAIN_ARCHIVE=${TOOLCHAIN_NAME}.tar.xz
 TOOLCHAIN_URL=https://gitlab.arm.com/api/v4/projects/tooling%2Fgnu-toolchains-for-arm/packages/generic/gnu-toolchain/${TOOLCHAIN_RELEASE}/${TOOLCHAIN_ARCHIVE}

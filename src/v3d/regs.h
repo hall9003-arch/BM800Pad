@@ -45,24 +45,14 @@
 
 namespace v3d {
 
-#if RASPPI >= 5
-// ARM addresses.
+// ARM addresses (BCM2712 / Raspberry Pi 5).
 const uintptr_t HubBase = 0x1002000000;
 const uintptr_t CoreBase = 0x1002008000; // core 0
 const uintptr_t SmsBase = 0x1002030800;  // the V3D's power state machine
 const uintptr_t PmBase = 0x107D200000;
-#else
-// ARM addresses (low peripheral mode).
-const uintptr_t HubBase = 0xFEC00000;
-const uintptr_t CoreBase = 0xFEC04000;   // core 0
-const uintptr_t PmBase = 0xFE100000;
-const uintptr_t AsbBase = 0xFEC11000;    // the V3D's async bus bridges
-#endif
 
 // Firmware mailbox.
-const uint32_t TagSetDomainState = 0x00038030;
 const uint32_t TagSetClockState = 0x00038001; // clock id, state (bit 0: on)
-const uint32_t DomainV3d = 10;
 const uint32_t ClockV3d = 5;
 
 // Hub registers.
@@ -129,7 +119,6 @@ const uint32_t PmGrafx = 0x10C;
 const uint32_t PmPassword = 0x5A000000;
 const uint32_t PmV3dResetN = 1u << 6;
 
-#if RASPPI >= 5
 // The BCM2712's power manager: the GRAFX domain's power-up steps, and the
 // V3D's reset in its own register.
 const uint32_t PmGrafx2712 = 0x304;
@@ -151,16 +140,6 @@ const uint32_t SmsIdle = 0x0;
 const uint32_t SmsReset = 0x4;           // written to the state field
 const uint32_t SmsIsolatingForReset = 0xA;
 const uint32_t SmsResetting = 0xB;
-#endif
-
-#if RASPPI == 4
-// Bus bridges: slave and master control; bit 0 requests stop, bit 1
-// acknowledges it.
-const uint32_t AsbSlaveCtrl = 0x08;
-const uint32_t AsbMasterCtrl = 0x0C;
-const uint32_t AsbRequestStop = 1u << 0;
-const uint32_t AsbAck = 1u << 1;
-#endif
 
 } // namespace v3d
 

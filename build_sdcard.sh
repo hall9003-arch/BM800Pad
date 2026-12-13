@@ -21,32 +21,19 @@
 # Modified for BMA800XL from BMC64's build_sdcard.sh: rewritten for
 # BMA800XL's boards, the PC tests and BMA800XL's SD card files.
 #
-# Builds everything and stages the files for the SD card's boot partition in
-# build/sdcard. Copy the contents of that folder to the root of a FAT32
-# formatted SD card.
+# Builds BMA800XL for the Raspberry Pi 5 (kernel_2712.img) and stages the files
+# for the SD card's boot partition in build/sdcard. Copy the contents of that
+# folder to the root of a FAT32 formatted SD card.
 #
-#   ./build_sdcard.sh [pi0|pi2|pi3|pi4|pi5 ...] [--skip-patches] [--skip-tests]
-#
-#   pi3     kernel8-32.img: Pi 3 and Pi Zero 2 W
-#   pi2     kernel7.img: Pi 2
-#   pi0     kernel.img: Pi Zero and Zero W
-#   pi4     kernel8-rpi4.img and armstub8-rpi4.bin: Pi 4 B and Pi 400
-#   pi5     kernel_2712.img: Pi 5, Pi 500 and Pi 500+
-#   (none)  all of them, as a release has
-#
-# Several boards can be given, e.g. ./build_sdcard.sh pi4 pi5.
+#   ./build_sdcard.sh [pi5] [--skip-patches] [--skip-tests]
 #
 # The PC tests (tools/hostsim, tools/pi4kms, tools/pi4scaler, and
 # tools/update/test when the updater is built in) run first, and the build
 # stops if any of them fails. --skip-tests leaves them out.
 #
-# Without --skip-patches each board is built from clean_all.sh. With it, the
-# third party libraries already built are kept and only the kernel is
-# rebuilt, which is much quicker while developing. The libraries are built
-# for one board at a time, so --skip-patches without a board rebuilds the
-# board they were last built for, and a board they aren't built for is
-# built from clean. With several boards, the one they are built for is
-# built first.
+# Without --skip-patches the build starts from clean_all.sh. With it, the
+# third party libraries already built for Pi 5 are kept and only the kernel
+# is rebuilt, which is much quicker while developing.
 #
 
 set -euo pipefail
@@ -56,82 +43,31 @@ BUILD_DIR="$SRC_DIR/build"
 STAGING_DIR="$BUILD_DIR/sdcard"
 # circle-stdlib's configure writes the board (RASPPI) into Circle's Config.mk.
 CIRCLE_CONFIG="$SRC_DIR/third_party/circle-stdlib/libs/circle/Config.mk"
-# The BMA800XL Updater is built in (updater.cfg, see docs/BUILDING.md).
+# The BMA800XL Updater is built in when updater.cfg enables it (docs/BUILDING.md).
 UPDATER_KERNEL=$(python3 "$SRC_DIR/tools/update/updater_cfg.py" kernel)
-ALL_BOARDS=(pi0 pi2 pi3 pi4 pi5)
-BOARDS=()
 SKIP_PATCHES=0
 SKIP_TESTS=0
 
 for arg in "$@"
 do
     case "$arg" in
-        pi0|pi2|pi3|pi4|pi5)
-            if [[ " ${BOARDS[*]} " != *" $arg "* ]]
-            then
-                BOARDS+=("$arg")
-            fi
-            ;;
+        pi5) ;;
         --skip-patches) SKIP_PATCHES=1 ;;
         --skip-tests) SKIP_TESTS=1 ;;
-        *) echo "Usage: $0 [pi0|pi2|pi3|pi4|pi5 ...] [--skip-patches] [--skip-tests]" >&2; exit 1 ;;
+        *) echo "Usage: $0 [pi5] [--skip-patches] [--skip-tests] (Raspberry Pi 5 only)" >&2; exit 1 ;;
     esac
 done
 
 cd "$SRC_DIR"
 
-# The board circle-stdlib is built for (pi0, pi2, pi3, pi4, pi5), if any.
-# Circle calls the Pi Zero the Pi 1.
 built_board() {
     local raspi
     raspi=$(sed -n 's/^RASPPI = //p' "$CIRCLE_CONFIG" 2>/dev/null || true)
-    if [ "$raspi" = "1" ]
+    if [ "$raspi" = "5" ]
     then
-        echo "pi0"
-    elif [ -n "$raspi" ]
-    then
-        echo "pi$raspi"
+        echo "pi5"
     fi
 }
-
-kernel_name() {
-    case "$1" in
-        pi0) echo kernel.img ;;
-        pi2) echo kernel7.img ;;
-        pi3) echo kernel8-32.img ;;
-        pi4) echo kernel8-rpi4.img ;;
-        pi5) echo kernel_2712.img ;;
-    esac
-}
-
-if [ "${#BOARDS[@]}" -eq 0 ]
-then
-    if [ "$SKIP_PATCHES" -eq 1 ] && [ -n "$(built_board)" ]
-    then
-        BOARDS=("$(built_board)")
-    else
-        BOARDS=("${ALL_BOARDS[@]}")
-    fi
-fi
-
-# The board the libraries are built for goes first, before another board's
-# clean removes them.
-if [ "$SKIP_PATCHES" -eq 1 ] && [ -n "$(built_board)" ]
-then
-    first=$(built_board)
-    if [[ " ${BOARDS[*]} " == *" $first "* ]]
-    then
-        rest=()
-        for board in "${BOARDS[@]}"
-        do
-            if [ "$board" != "$first" ]
-            then
-                rest+=("$board")
-            fi
-        done
-        BOARDS=("$first" ${rest[@]+"${rest[@]}"})
-    fi
-fi
 
 # The PC tests. With --skip-patches the hostsim tests use atari800 as it is
 # (patched by the last build) rather than resetting it.
@@ -161,12 +97,32 @@ then
     fi
 fi
 
-# The SD card is staged once; each board's build adds its kernel.
+# Build the Raspberry Pi 5 kernel first so submodules (needed by
+# make_wifi_firmware.sh) are initialized before staging the SD card.
+KERNEL=kernel_2712.img
+echo "=============================================================="
+echo "BUILDING pi5 ($KERNEL)"
+echo "=============================================================="
+if [ "$SKIP_PATCHES" -eq 1 ] && [ "$(built_board)" = "pi5" ]
+then
+    export BMA800XL_AARCH=64
+    source "$SRC_DIR/get_gnu_toolchain.sh"
+    make -j"$(nproc)"
+else
+    ./clean_all.sh
+    ./make_all.sh pi5
+fi
+
+if [ ! -f "$SRC_DIR/$KERNEL" ]
+then
+    echo "Expected kernel was not created: $KERNEL" >&2
+    exit 1
+fi
+
 rm -rf "$STAGING_DIR"
 mkdir -p "$STAGING_DIR"
 
-# Raspberry Pi firmware (with the Pi 5's overlays/ folder), Wi-Fi firmware
-# and settings.
+# Raspberry Pi 5 device trees (with overlays/), Wi-Fi firmware and settings.
 cp -r "$SRC_DIR"/sdcard/firmware/* "$STAGING_DIR/"
 if ! "$SRC_DIR/make_wifi_firmware.sh" "$STAGING_DIR"
 then
@@ -175,8 +131,9 @@ then
 fi
 cp "$SRC_DIR/sdcard/config.txt" "$SRC_DIR/sdcard/cmdline.txt" \
    "$SRC_DIR/sdcard/wpa_supplicant.conf.example" "$STAGING_DIR/"
+cp "$SRC_DIR/$KERNEL" "$STAGING_DIR/"
 cp "$SRC_DIR/LICENSE" "$STAGING_DIR/LICENSE.txt"
-# The notices and licences of other projects' code in the kernels
+# The notices and licences of other projects' code in the kernel
 # (docs/THIRD_PARTY.md).
 cp -r "$SRC_DIR/sdcard/licenses" "$STAGING_DIR/"
 cp "$SRC_DIR/third_party/libpng/LICENSE" "$STAGING_DIR/licenses/libpng.txt"
@@ -197,43 +154,7 @@ folder_readme states   "Saved states: .a8s (Save State in the menu, Alt+S)"
 mkdir -p "$STAGING_DIR/ROM"
 cp "$SRC_DIR/docs/ROM_README.txt" "$STAGING_DIR/ROM/README.txt"
 
-for board in "${BOARDS[@]}"
-do
-    kernel=$(kernel_name "$board")
-    echo "=============================================================="
-    echo "BUILDING $board ($kernel)"
-    echo "=============================================================="
-    if [ "$SKIP_PATCHES" -eq 1 ] && [ "$(built_board)" = "$board" ]
-    then
-        if [ "$board" = "pi4" ] || [ "$board" = "pi5" ]
-        then
-            export BMA800XL_AARCH=64
-        else
-            export BMA800XL_AARCH=32
-        fi
-        source "$SRC_DIR/get_gnu_toolchain.sh"
-        make -j"$(nproc)"
-    else
-        ./clean_all.sh --keep-sdcard
-        ./make_all.sh "$board"
-    fi
-
-    if [ ! -f "$SRC_DIR/$kernel" ]
-    then
-        echo "Expected kernel was not created: $kernel" >&2
-        exit 1
-    fi
-    cp "$SRC_DIR/$kernel" "$STAGING_DIR/"
-    if [ "$board" = "pi4" ]
-    then
-        # Built by make_all.sh from Circle's boot/armstub; the next board's
-        # clean removes it, so it is copied now.
-        cp "$SRC_DIR/third_party/circle-stdlib/libs/circle/boot/armstub8-rpi4.bin" "$STAGING_DIR/"
-    fi
-done
-
-# The updater's manifest, as a release has: this version's files plus every
-# earlier release's (release/manifest_history.txt), which is left alone.
+# The updater's manifest, if the updater is enabled in updater.cfg.
 if [ "$UPDATER_KERNEL" = "yes" ] &&
    ! python3 "$SRC_DIR/tools/update/gen_update_manifest.py" release \
        --stage "$STAGING_DIR" --version "v$("$SRC_DIR/tools/version.sh" --semver)"
@@ -248,4 +169,4 @@ then
     exit 1
 fi
 
-echo "Staged boot partition files for ${BOARDS[*]} in $STAGING_DIR ($(tools/version.sh))"
+echo "Staged boot partition files for pi5 in $STAGING_DIR ($(tools/version.sh))"

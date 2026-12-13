@@ -31,20 +31,9 @@ FIRMWARE_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/bma800xl/wlan-firmware"
 FIRMWARE_LICENSE_URL_BASE="https://raw.githubusercontent.com/RPi-Distro/firmware-nonfree"
 
 WLAN_FIRMWARE=(
-    brcmfmac43430-sdio.bin
-    brcmfmac43430-sdio.txt
-    brcmfmac43430-sdio.clm_blob
-    brcmfmac43436-sdio.bin
-    brcmfmac43436-sdio.txt
-    brcmfmac43436-sdio.clm_blob
-    brcmfmac43436s-sdio.bin
-    brcmfmac43436s-sdio.txt
     brcmfmac43455-sdio.bin
     brcmfmac43455-sdio.clm_blob
     brcmfmac43455-sdio.txt
-    brcmfmac43456-sdio.bin
-    brcmfmac43456-sdio.txt
-    brcmfmac43456-sdio.clm_blob
 )
 
 WLAN_LICENSES=(
@@ -147,13 +136,8 @@ fi
 
 mkdir -p "$OUTPUT_DIRECTORY/firmware"
 
-for firmware in "${WLAN_FIRMWARE[@]}"
-do
-    cp "$firmware_cache_dir/$firmware" "$OUTPUT_DIRECTORY/firmware/"
-done
-
-# Circle looks for the Pi 5's (and Pi 500's) firmware under its own name:
-# the 43455 files (Circle's firmware5 target downloads the same ones).
+# Circle looks for the Pi 5's (and Pi 500 / Pi 500+'s) firmware under its own
+# name: the 43455 files (Circle's firmware5 target downloads the same ones).
 for ext in bin txt clm_blob
 do
     cp "$firmware_cache_dir/brcmfmac43455-sdio.$ext" \

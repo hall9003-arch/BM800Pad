@@ -128,7 +128,7 @@ void Texture::Flush(void) {
 Renderer::Renderer(void)
     : m_pGpu(0), m_nMaxWidth(0), m_nMaxHeight(0), m_pBcl(0), m_pRcl(0), m_pTileList(0),
       m_pIndirect(0), m_nIndirectUsed(0), m_pTileAlloc(0), m_pTileState(0),
-      m_nTileAllocBytes(0), m_pDefaults(0), m_nLoaded(0) {}
+      m_nTileAllocBytes(0), m_nLoaded(0) {}
 
 bool Renderer::Initialize(Gpu *gpu, unsigned max_width, unsigned max_height) {
   m_pGpu = gpu;
@@ -147,16 +147,12 @@ bool Renderer::Initialize(Gpu *gpu, unsigned max_width, unsigned max_height) {
   m_pIndirect = (uint8_t *)gpu->Allocate(IndirectBytes, 4096);
   m_pTileAlloc = (uint8_t *)gpu->Allocate(m_nTileAllocBytes, 4096);
   m_pTileState = (uint8_t *)gpu->Allocate(tiles * 256, 4096);
-  m_pDefaults = (float *)gpu->Allocate(64);
   if (m_pBcl == 0 || m_pRcl == 0 || m_pTileList == 0 || m_pIndirect == 0 ||
-      m_pTileAlloc == 0 || m_pTileState == 0 || m_pDefaults == 0) {
+      m_pTileAlloc == 0 || m_pTileState == 0) {
     CLogger::Get()->Write(FromGpu, LogError, "Not enough memory to draw");
     return false;
   }
 
-  // Default attribute values: (0, 0, 0, 1).
-  m_pDefaults[3] = 1.0f;
-  CleanAndInvalidateDataCacheRange((uintptr_t)m_pDefaults, 64);
   return true;
 }
 
@@ -290,11 +286,7 @@ bool Renderer::Draw(const Program &program, const Texture &texture, const Target
   }
   const uint32_t code[] = {loaded->fs, loaded->vs, loaded->cs};
   const uint32_t uniforms[] = {fs_uniforms, vs_uniforms, cs_uniforms};
-#if RASPPI >= 5
   PackShaderRecord(record, program, code, uniforms, m_pGpu->DrawIndexRecord());
-#else
-  PackShaderRecord(record, program, code, uniforms, Gpu::Address(m_pDefaults));
-#endif
   PackAttributeRecord(record + ShaderRecordBytes, Gpu::Address(vertices), program, 16);
 
   // Binning.

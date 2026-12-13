@@ -53,9 +53,6 @@ static const char FromKernel[] = "bma800xl";
 // addon/fatfs/ffconf.h FF_VOLUME_STRS and diskio.cpp).
 static const char *const kUSBVolume[HOST_USB_STICKS] = {"USB:", "USB2:", "USB3:"};
 
-// Sample rate the VideoCore plays audio at.
-#define HW_SAMPLE_RATE 44100
-
 // HID usage of the first modifier key (left control); the eight modifier
 // bits map to usages 0xE0..0xE7.
 #define USAGE_FIRST_MODIFIER 0xE0
@@ -80,8 +77,6 @@ static inline void Core1Beat(const char *stage) {
   s_Core1Beat = s_Core1Beat + 1;
 }
 
-#ifdef ARM_ALLOW_MULTI_CORE
-
 //
 // CEmulatorCore
 //
@@ -102,12 +97,10 @@ void CEmulatorCore::Run(unsigned nCore) {
     }
     bma800xl_main();
   }
-#if RASPPI >= 4
   // Cores 2 and 3 help draw smoothed and CRT frames (src/av/video.h).
   if (nCore >= 2) {
     Pi4Video::WorkerLoop(nCore);
   }
-#endif
 
   // Nothing else runs here.
   for (;;) {
@@ -115,46 +108,19 @@ void CEmulatorCore::Run(unsigned nCore) {
   }
 }
 
-#else
-
-//
-// CUSBPlugAndPlayTask
-//
-
-void CUSBPlugAndPlayTask::Run(void) {
-  for (;;) {
-    CKernel::Get()->UpdateUSBPlugAndPlay();
-    CScheduler::Get()->MsSleep(100);
-  }
-}
-
-#endif
-
 //
 // CKernel
 //
 
 CKernel::CKernel(void)
-    :
-#if RASPPI >= 5
-      // Circle's default on the Pi 5 is the 3-pin debug connector, which
-      // the Pi 500 lacks; device 0 is GPIO14/15, as on the other boards.
+    : // Circle's default on the Pi 5 is the 3-pin debug connector, which
+      // the Pi 500 lacks; device 0 is GPIO14/15.
       mSerial(0, FALSE, 0),
-#endif
       mLog(&mSerial), mTimer(&mInterrupt), mLogger(mKernelOptions.GetLogLevel(), &mTimer),
       mGPIOManager(&mInterrupt),
-#if RASPPI <= 3
-      mVCHIQ(CMemorySystem::Get(), &mInterrupt),
-#endif
       mEMMC(&mInterrupt, &mTimer, &mActLED),
       mUSBHCI(&mInterrupt, &mTimer, TRUE), mConsole(&mSerial, &mLog),
-#ifdef ARM_ALLOW_MULTI_CORE
       mEmulatorCore(CMemorySystem::Get()),
-#endif
-#if RASPPI <= 3
-      mSound(0), mSoundChannels(0), mVolume(VCHIQ_SOUND_VOLUME_DEFAULT),
-      mAudioOut(VCHIQSoundDestinationAuto),
-#endif
       m_MergedModifiers(0),
       m_KeyQueueHead(0), m_KeyQueueTail(0), m_USBSticks(0),
       m_bGPIOJoysticks(false) {
@@ -186,12 +152,6 @@ CKernel::CKernel(void)
     m_MouseButtons[i] = 0;
   }
   memset(m_pJoyPins, 0, sizeof m_pJoyPins);
-
-#if RASPPI <= 3
-  // The emulator's display is the lowest dispmanx layer.
-  mFrameBuffer.SetLayer(0);
-  mFrameBuffer.SetTransparency(false);
-#endif
 }
 
 CKernel::~CKernel(void) {}
@@ -224,11 +184,6 @@ bool CKernel::Initialize(void) {
   if (!mGPIOManager.Initialize()) {
     return false;
   }
-#if RASPPI <= 3
-  if (!mVCHIQ.Initialize()) {
-    return false;
-  }
-#endif
   if (!mEMMC.Initialize()) {
     return false;
   }
@@ -282,7 +237,6 @@ bool CKernel::Initialize(void) {
     volume = 100;
   }
 
-#if RASPPI >= 4
   // Display and sound are set up here, on core 0: Circle's sound drivers
   // must be started on core 0 (see src/av/sound.h).
   Pi4Sound::Output sound_output = Pi4Sound::Output::Auto;
@@ -291,7 +245,7 @@ bool CKernel::Initialize(void) {
   } else if (strcmp(audio_out, "analog") == 0 || strcmp(audio_out, "headphones") == 0) {
     sound_output = Pi4Sound::Output::Headphones;
   }
-  // video_driver: kms (the default), hvs or firmware (docs/PI4.md).
+  // video_driver: kms (the default), hvs or firmware (docs/PI5.md).
   const char *video_driver = mOptions.Get("video_driver", "kms");
   Pi4Video::Driver driver = Pi4Video::Driver::Kms;
   if (strcmp(video_driver, "hvs") == 0) {
@@ -308,28 +262,12 @@ bool CKernel::Initialize(void) {
   // Without sound the emulator still runs.
   mPi4Sound.Initialize(&mInterrupt, volume, sound_output);
   mLog.Flush();
-#else
-  if (strcmp(audio_out, "hdmi") == 0) {
-    mAudioOut = VCHIQSoundDestinationHDMI;
-  } else if (strcmp(audio_out, "analog") == 0 ||
-             strcmp(audio_out, "headphones") == 0) {
-    mAudioOut = VCHIQSoundDestinationHeadphones;
-  }
-  // VCHIQ volume is in 1/100 dB; map 0..100% onto -60..0 dB.
-  mVolume = volume == 0 ? VCHIQ_SOUND_VOLUME_MIN : (volume - 100) * 60;
-
-  FrameBufferLayer::Initialize();
-#endif
 
   if (mOptions.GetBool("gpio_joysticks", false)) {
     SetupGPIOJoysticks();
   }
 
-#ifdef ARM_ALLOW_MULTI_CORE
   bool ok = mEmulatorCore.Initialize();
-#else
-  bool ok = true;
-#endif
   mLog.Flush();
   return ok;
 }
@@ -351,18 +289,10 @@ TShutdownMode CKernel::Run(void) {
   mLog.Flush();
   mStarting = false;
 
-#ifndef ARM_ALLOW_MULTI_CORE
-  // One core (the Pi Zero): the emulator runs here and yields once a frame,
-  // which lets the USB task and Circle's other tasks run.
-  new CUSBPlugAndPlayTask;
-  bma800xl_main();
-  return ShutdownHalt;
-#else
   mEmulatorCore.Launch();
 
-#if RASPPI >= 4
-  // The 3D GPU draws the smooth and CRT pictures instead of the ARM (unless
-  // crt_gpu=0 in cmdline.txt; crt_gpu_test=1 also checks its pictures
+  // The 3D GPU (V3D 7.1) draws the smooth and CRT pictures instead of the ARM
+  // (unless crt_gpu=0 in cmdline.txt; crt_gpu_test=1 also checks its pictures
   // against the ARM's). Started here, with the emulator running on core 1,
   // which also writes the log.
   if (mOptions.GetBool("crt_gpu", true) && mGpu.Initialize() && mGpu.ClearTest() &&
@@ -376,7 +306,6 @@ TShutdownMode CKernel::Run(void) {
       mVideo.UseGpu(&mCrt);
     }
   }
-#endif
 
   // Core 0 only looks after USB devices coming and going, and watches that
   // the emulator on core 1 keeps going. Interrupts keep being handled here.
@@ -407,15 +336,12 @@ TShutdownMode CKernel::Run(void) {
         mLog.Flush();
       }
     }
-#if RASPPI >= 5
     Pi45BoardPoll();
-#endif
 
     asm volatile("wfi");
   }
 
   return ShutdownHalt;
-#endif
 }
 
 //
@@ -968,8 +894,6 @@ int CKernel::GpioJoystick(int port) {
 // Video
 //
 
-#if RASPPI >= 4
-
 int CKernel::VideoInit(int width, int height, uint8_t **pixels, int *pitch) {
   return mVideo.Allocate(width, height, pixels, pitch);
 }
@@ -1041,130 +965,6 @@ void CKernel::SoundWrite(const int16_t *samples, unsigned frames) {
   Core1Beat("emulating");
 }
 
-#else
-
-int CKernel::VideoInit(int width, int height, uint8_t **pixels, int *pitch) {
-  if (mOptions.GetBool("crt_shader", false)) {
-    mFrameBuffer.SetUsesShader(true);
-  }
-  // The firmware's own scaling kernel is soft, so sharp pixels need the
-  // nearest neighbour kernel set explicitly (as BMC64 does).
-  FrameBufferLayer::SetInterpolation(mOptions.GetBool("smooth", false) ? 1 : 0);
-  int ret = mFrameBuffer.Allocate(0 /* 8 bit indexed */, pixels, width,
-                                  height, pitch);
-  if (ret != 0) {
-    mLogger.Write(FromKernel, LogError, "Cannot allocate frame buffer");
-    return ret;
-  }
-  if (mFrameBuffer.UsesShader()) {
-    // BMC64's default CRT look: scanlines and fake gamma, optional curvature.
-    mFrameBuffer.SetShaderParams(
-        mOptions.GetBool("crt_curvature", false), 0.10f, 0.15f, 0 /* mask */,
-        0.70f, true /* gamma */, true /* fake gamma */, true /* scanlines */,
-        true /* multisample */, 6.0f, 0.12f, 1.5f, 2.4f, 2.2f,
-        false /* sharper */, mOptions.GetBool("smooth", false));
-  }
-  for (int i = 0; i < 256; i++) {
-    mFrameBuffer.SetPalette(i, (uint16_t)0);
-  }
-  mFrameBuffer.UpdatePalette();
-  return 0;
-}
-
-void CKernel::VideoSetView(int x, int y, int w, int h, double aspect) {
-  bool showing = mFrameBuffer.Showing();
-  if (showing) {
-    mFrameBuffer.Hide();
-  }
-  mFrameBuffer.SetSrcRect(x, y, w, h);
-  // Fill the display's height (times "scale"), with the width following
-  // the aspect ratio.
-  double scale = mOptions.GetDouble("scale", 1.0);
-  if (scale <= 0.1 || scale > 1.0) {
-    scale = 1.0;
-  }
-  mFrameBuffer.SetStretch(aspect, scale, 0, 0, 0, 0);
-  mFrameBuffer.Show();
-}
-
-void CKernel::VideoSetPalette(int index, uint32_t rgb) {
-  unsigned r = (rgb >> 16) & 0xff;
-  unsigned g = (rgb >> 8) & 0xff;
-  unsigned b = rgb & 0xff;
-  uint16_t rgb565 = (uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
-  mFrameBuffer.SetPalette((uint8_t)index, rgb565);
-}
-
-void CKernel::DisplaySize(int *width, int *height) {
-  int fb_w, fb_h, src_w, src_h, dst_w, dst_h;
-  mFrameBuffer.GetDimensions(width, height, &fb_w, &fb_h, &src_w, &src_h,
-                             &dst_w, &dst_h);
-}
-
-void CKernel::VideoUpdatePalette(void) { mFrameBuffer.UpdatePalette(); }
-
-bool CKernel::DisplayMatchRate(double fps) {
-  (void)fps; // The mode is the firmware's (config.txt).
-  return false;
-}
-
-bool CKernel::DisplayResolutionChoice(void) { return false; }
-
-void CKernel::VideoPresent(int wait_vsync) {
-  // Let Circle's tasks (VCHIQ in particular) run once per frame.
-  Core1Beat("running Circle tasks");
-  CScheduler::Get()->Yield();
-  Core1Beat("writing the log file");
-  mLog.Drain();
-  Core1Beat("showing a frame (dispmanx)");
-  mFrameBuffer.FrameReady(wait_vsync ? 1 : 0);
-  FrameBufferLayer::SwapResources(wait_vsync != 0, &mFrameBuffer, nullptr);
-  Core1Beat("emulating");
-}
-
-//
-// Sound
-//
-
-unsigned CKernel::SoundOpen(unsigned freq, int channels,
-                            unsigned latency_frames) {
-  (void)freq; // The VideoCore always runs at HW_SAMPLE_RATE.
-  if (mSound == 0) {
-    mSound = new VchiqSound(&mVCHIQ, HW_SAMPLE_RATE, mAudioOut);
-  } else if (mSound->PlaybackActive()) {
-    if (channels == mSoundChannels) {
-      return HW_SAMPLE_RATE;
-    }
-    mSound->CancelPlayback();
-  }
-  mSoundChannels = channels;
-  if (!mSound->Playback(mVolume, channels, latency_frames)) {
-    mLogger.Write(FromKernel, LogError, "Cannot start sound");
-    return 0;
-  }
-  return HW_SAMPLE_RATE;
-}
-
-void CKernel::SoundClose(void) {
-  // The VCHIQ audio service is left open; reopening it is slow.
-}
-
-unsigned CKernel::SoundFreeFrames(void) {
-  return mSound != 0 && mSound->PlaybackActive() ? mSound->FreeFrames() : 0;
-}
-
-unsigned CKernel::SoundMinBufferMs(void) { return 0; }
-
-void CKernel::SoundWrite(const int16_t *samples, unsigned frames) {
-  if (mSound != 0 && mSound->PlaybackActive()) {
-    Core1Beat("writing sound (VCHIQ)");
-    mSound->WriteFrames(samples, frames);
-    Core1Beat("emulating");
-  }
-}
-
-#endif
-
 //
 // System
 //
@@ -1180,7 +980,6 @@ void CKernel::Reboot(void) {
 }
 
 void CKernel::PowerOff(void) {
-#if RASPPI >= 4
   mLogger.Write(FromKernel, LogNotice, "Powering off");
   mLog.Close();
   mVideo.Blank();
@@ -1197,22 +996,10 @@ void CKernel::PowerOff(void) {
   }
   // Then a restart into "partition 63", which the firmware takes as a halt:
   // the same as Linux's power off on the Raspberry Pi (bcm2835_wdt.c,
-  // bcm2835_power_off). The Pi 4 B's bootloader then halts, waking on
-  // GPIO3 (WAKE_ON_GPIO=1, its default; with 0 and POWER_OFF_ON_HALT=1 it
-  // switches its outputs off); the Pi 400's switches off, and its power key
-  // turns it back on (rpi-eeprom firmware-2711/release-notes.md). The Pi 5,
-  // 500 and 500+ halt until their power button or key is pressed (Raspberry
-  // Pi documentation, "Raspberry Pi 5 power button"). Circle:
-  // CBcmWatchdog.
+  // bcm2835_power_off). The Pi 5, 500 and 500+ halt until their power
+  // button or key is pressed. Circle: CBcmWatchdog.
   CBcmWatchdog watchdog;
   watchdog.Restart(CBcmWatchdog::PartitionHalt);
-#else
-  mLogger.Write(FromKernel, LogNotice, "Halting; safe to switch off");
-  mLog.Close();
-  // Blank the picture so it is clear the Pi has stopped.
-  mFrameBuffer.Hide();
-  halt();
-#endif
 }
 
 // A crash during start up: the log so far, with the crash report, goes to
@@ -1284,12 +1071,6 @@ void host_display_size(int *width, int *height) {
 int host_display_match_rate(double fps) {
   return CKernel::Get()->DisplayMatchRate(fps) ? 1 : 0;
 }
-
-#if RASPPI == 1
-double host_display_vblank_rate(double estimate) {
-  return FrameBufferLayer::MeasureVBlankRate(estimate);
-}
-#endif
 
 int host_display_resolution_choice(void) {
   return CKernel::Get()->DisplayResolutionChoice() ? 1 : 0;
