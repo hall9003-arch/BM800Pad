@@ -384,6 +384,17 @@ else
     fail "padtype" "paddle type was not saved for port 1"
 fi
 
+echo "GPIO 4-paddle mode (2 paddles on GPIO 1 and 2 on GPIO 2)"
+# Select Paddles on port 2 via F1 -> Controllers -> Joystick 2 -> Type -> Paddles,
+# while port 1 stays Joystick (then verify both ports in bma800xl.cfg).
+run gpiopadtype 50 "gpio_joysticks=1" '150 key 0x3a 1\n152 key 0x3a 0\n170 key 0x51 1\n172 key 0x51 0\n180 key 0x28 1\n182 key 0x28 0\n200 key 0x51 1\n202 key 0x51 0\n210 key 0x28 1\n212 key 0x28 0\n220 key 0x51 1\n222 key 0x51 0\n240 key 0x28 1\n242 key 0x28 0\n260 key 0x51 1\n262 key 0x51 0\n280 key 0x28 1\n282 key 0x28 0\n300 quit\n'
+if grep -qx 'joy2_mode=paddles' "$OUT/gpiopadtype/bma800xl.cfg" 2>/dev/null \
+    && ! grep -q '^joy1_mode=' "$OUT/gpiopadtype/bma800xl.cfg"; then
+    pass "gpiopadtype: port 2 independently saved as paddles with GPIO enabled"
+else
+    fail "gpiopadtype" "paddle type was not saved independently for port 2"
+fi
+
 echo "M30 standard button order and physical-letter defaults"
 run padm30order 50 "joy1_pad=1" '1 pad 0 0\n150 key 0x3a 1\n152 key 0x3a 0\n170 key 0x51 1\n172 key 0x51 0\n180 key 0x28 1\n182 key 0x28 0\n200 key 0x28 1\n202 key 0x28 0\n220 key 0x4f 1\n222 key 0x4f 0\n240 key 0x28 1\n242 key 0x28 0\n280 shot standard.ppm\n300 padname 0 8BitDo M30 2.4G\n310 shot m30.ppm\n320 quit\n'
 if python3 - "$OUT/padm30order" <<'EOF'

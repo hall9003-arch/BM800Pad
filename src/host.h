@@ -155,6 +155,11 @@ static inline uint32_t host_pad_generic_buttons(uint32_t buttons)
    Always 0 when GPIO joysticks are disabled. */
 int host_gpio_joystick(int port);
 
+/* POT value (0-228) of paddle PADDLE (0 or 1) wired to GPIO port PORT (0 or 1)
+   via the RP2040 UART0 ADC bridge, or -1 if GPIO paddles are disabled or no
+   valid packet has been received yet. */
+int host_gpio_paddle(int port, int paddle);
+
 /* Mouse buttons. */
 #define HOST_MOUSE_LEFT   0x01
 #define HOST_MOUSE_RIGHT  0x02

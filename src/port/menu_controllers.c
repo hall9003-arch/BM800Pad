@@ -64,8 +64,12 @@ static void joystick_test(void)
 			int s = BMA_JoystickState(port);
 			int pad = BMA_PortPad(port);
 			char source[24];
-			if (pad >= 0)
+			if (BMA_PortGpioPaddles(port))
+				strcpy(source, "GPIO");
+			else if (pad >= 0)
 				snprintf(source, sizeof(source), "Gamepad %d", pad + 1);
+			else if (port < 2 && BMA_MenuSettingOn("gpio_joysticks", FALSE))
+				strcpy(source, "GPIO");
 			else
 				strcpy(source, "");
 			if (BMA_PadPaddles(port)) {
@@ -226,14 +230,17 @@ static void port_device_text(int port, char *text, unsigned size)
 	char name[24];
 	struct host_pad_info info;
 	int pad = BMA_PortPad(port), mode;
+	int gpio = port < 2 && BMA_MenuSettingOn("gpio_joysticks", FALSE);
 	snprintf(name, sizeof(name), "joy%d_pad", port + 1);
 	mode = host_option_int(name, 0);
-	if (mode < 0)
-		Util_strlcpy(text, "None", size);
+	if (BMA_PortGpioPaddles(port))
+		Util_strlcpy(text, "GPIO", size);
+	else if (mode < 0)
+		Util_strlcpy(text, gpio ? "GPIO" : "None", size);
 	else if (host_pad_info(pad, &info))
 		snprintf(text, size, mode == 0 ? "Auto (%s)" : "%s", info.name);
 	else if (mode == 0)
-		Util_strlcpy(text, "Automatic", size);
+		Util_strlcpy(text, gpio ? "Auto (GPIO)" : "Automatic", size);
 	else
 		snprintf(text, size, "Gamepad %d (disconnected)", mode);
 }
@@ -269,7 +276,8 @@ static void select_port_device(int port)
 		}
 		items[count].flags = UI_ITEM_ACTION;
 		items[count].retval = HOST_PADS + 1;
-		items[count++].item = "None";
+		items[count++].item = (port < 2 && BMA_MenuSettingOn("gpio_joysticks", FALSE))
+		                    ? "GPIO Only" : "None";
 		items[count].flags = UI_ITEM_END;
 		if (!controller_select("Device", UI_SELECT_POPUP, &selected, items))
 			break;
@@ -314,7 +322,6 @@ static void joystick_menu(int port)
 		UI_MENU_END
 	};
 	int option = 0;
-	snprintf(title, sizeof(title), "Joystick %d", port + 1);
 	for (;;) {
 		struct bma_pad_input_settings settings;
 		const struct bma_gamepad_profile *profile;
@@ -323,6 +330,8 @@ static void joystick_menu(int port)
 		const char *choices[6];
 		int i, selected = -1, connected, axis_x, axis_y, available, source = 0;
 		int paddles = BMA_PadPaddles(port);
+		int gpio_paddles = BMA_PortGpioPaddles(port);
+		snprintf(title, sizeof(title), paddles ? "Paddles %d" : "Joystick %d", port + 1);
 		BMA_GamepadMenuWatch(TRUE);
 		port_device_text(port, text, sizeof(text));
 		BMA_GetPadInputSettings(port, &settings);
@@ -333,7 +342,10 @@ static void joystick_menu(int port)
 		axis_y = settings.axis < 0 ? profile->axis_y : settings.axis + 1;
 		available = !connected || ((info.axis_mask & (1u << axis_x))
 		                          && (info.axis_mask & (1u << axis_y)));
-		if (settings.axis < 0)
+		if (gpio_paddles)
+			snprintf(axes, sizeof(axes), "GPIO (POT%d & POT%d)",
+			         port * 2, port * 2 + 1);
+		else if (settings.axis < 0)
 			snprintf(axes, sizeof(axes), "Auto (%d & %d)%s", axis_x, axis_y,
 			         available ? "" : " (unavailable)");
 		else
@@ -415,6 +427,12 @@ int BMA_MenuControllers(void)
 	enum { C_PORT1, C_PORT2, C_PORT3, C_PORT4, C_KEYPAD, C_ARROWS, C_GPIO, C_LAYOUT, C_TEST };
 	static const char *const layouts[] = {"us", "uk", "no", NULL};
 	static const char *const layout_names[] = {"US", "UK", "Norwegian", NULL};
+	static const char *const joy_prefixes[4] = {
+		"Joystick 1: ", "Joystick 2: ", "Joystick 3: ", "Joystick 4: "
+	};
+	static const char *const pad_prefixes[4] = {
+		"Paddles 1: ", "Paddles 2: ", "Paddles 3: ", "Paddles 4: "
+	};
 	static char port_text[4][32], layout[16];
 	static UI_tMenuItem items[] = {
 		UI_MENU_ACTION_PREFIX(C_PORT1, "Joystick 1: ", port_text[0]),
@@ -436,6 +454,9 @@ int BMA_MenuControllers(void)
 		int port;
 		BMA_GamepadMenuWatch(TRUE);
 		for (port = 0; port < 4; port++) {
+			items[port].prefix = (char *) (BMA_PadPaddles(port)
+			                               ? pad_prefixes[port]
+			                               : joy_prefixes[port]);
 			port_device_text(port, port_text[port], sizeof(port_text[port]));
 		}
 		items[C_KEYPAD].flags = BMA_MenuCheckFlags(BMA_MenuSettingOn("keypad_joystick", TRUE));

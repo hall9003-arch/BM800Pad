@@ -32,6 +32,8 @@
  *   <frame> padaxis <n> <axis> <value> <min> <max>   set one raw axis
  *   <frame> padhat <n> <bits>     HOST_JOY_* directions, -1 for no D-pad
  *   <frame> gpio <n> <bits>        set GPIO joystick n to HOST_JOY_* bits
+ *   <frame> gpiopaddle <n> <a> <b> set GPIO port n (0-1) paddle POT values
+ *                                  (0-228, or -1 for disconnected)
  *   <frame> usb <1-3> <0|1>        pull out or plug in USB stick 1-3 (usb/,
  *                                  usb2/, usb3/)
  *   <frame> shot <file.ppm>        save the visible screen
@@ -274,6 +276,7 @@ static char pad_names[HOST_PADS][64];
 static unsigned pad_generation[HOST_PADS];
 static struct host_pad_input pad_inputs[HOST_PADS];
 static int gpio_joysticks[2] = {0, 0};
+static int gpio_paddles[2][2] = {{-1, -1}, {-1, -1}};
 /* The mouse moves this much every time it is read, until the script
    changes it. */
 static int mouse_dx, mouse_dy;
@@ -348,6 +351,13 @@ int host_gpio_joystick(int port)
 {
 	return port >= 0 && port < 2 && host_option_int("gpio_joysticks", 0)
 	     ? gpio_joysticks[port] : 0;
+}
+
+int host_gpio_paddle(int port, int paddle)
+{
+	return port >= 0 && port < 2 && paddle >= 0 && paddle < 2
+	    && host_option_int("gpio_joysticks", 0)
+	     ? gpio_paddles[port][paddle] : -1;
 }
 
 unsigned host_mouse(int *dx, int *dy)
@@ -549,6 +559,15 @@ static void run_script(void)
 				exit(1);
 			}
 			gpio_joysticks[port] = bits;
+		} else if (strcmp(cmd, "gpiopaddle") == 0) {
+			int port, a, b;
+			if (sscanf(line + n, "%d %d %d", &port, &a, &b) != 3
+			    || port < 0 || port >= 2 || a < -1 || a > 228 || b < -1 || b > 228) {
+				fprintf(stderr, "[sim] invalid GPIO paddle command: %s\n", line);
+				exit(1);
+			}
+			gpio_paddles[port][0] = a;
+			gpio_paddles[port][1] = b;
 		} else if (strcmp(cmd, "mouse") == 0) {
 			sscanf(line + n, "%d %d %u", &mouse_dx, &mouse_dy, &mouse_buttons);
 		} else if (strcmp(cmd, "usb") == 0) {

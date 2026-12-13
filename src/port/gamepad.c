@@ -81,6 +81,7 @@ static int port_paddles[HOST_PADS];
 
 static int menu_watch;
 static int menu_connected[HOST_PADS], menu_ports[HOST_PADS];
+static int menu_gpio_paddles[2];
 static struct host_pad_info menu_info[HOST_PADS];
 
 int BMA_GamepadMenuChanged(void)
@@ -106,6 +107,12 @@ int BMA_GamepadMenuChanged(void)
 		}
 		menu_connected[pad] = connected;
 		menu_ports[pad] = port_pad[pad];
+	}
+	for (pad = 0; pad < 2; pad++) {
+		int gpio_active = host_gpio_paddle(pad, 0) >= 0;
+		if (gpio_active != menu_gpio_paddles[pad])
+			changed = TRUE;
+		menu_gpio_paddles[pad] = gpio_active;
 	}
 	return changed;
 }
@@ -302,18 +309,12 @@ static int pad_directions(int port, int pad)
 	return state;
 }
 
-/* POT value (1-228) of paddle PADDLE (0 or 1) on Atari joystick PORT, or -1
-   when the port is not in paddle mode or its axis is missing. The axis's
-   minimum gives 228 and its maximum 1, as a paddle turned fully left and
-   fully right. */
-int BMA_PaddlePosition(int port, int paddle)
+static int usb_paddle_position(int port, int paddle)
 {
 	struct host_pad_input input;
 	const struct host_pad_axis *axis;
 	int pad, axis_x, axis_y, number;
 	int64_t range, value;
-	if (!BMA_PadPaddles(port) || paddle < 0 || paddle > 1)
-		return -1;
 	pad = port_pad[port];
 	if (!host_pad_input(pad, &input))
 		return -1;
@@ -331,6 +332,41 @@ int BMA_PaddlePosition(int port, int paddle)
 	if (value > range)
 		value = range;
 	return 228 - (int) ((value * 227 + range / 2) / range);
+}
+
+/* TRUE when PORT (0 or 1) is actively reading paddle positions from GPIO/UART0. */
+int BMA_PortGpioPaddles(int port)
+{
+	if (port < 0 || port >= 2 || !BMA_PadPaddles(port))
+		return FALSE;
+	if (port_mode[port] > 0 && usb_paddle_position(port, 0) >= 0)
+		return FALSE;
+	return host_gpio_paddle(port, 0) >= 0;
+}
+
+/* POT value (0-228) of paddle PADDLE (0 or 1) on Atari joystick PORT, or -1
+   when the port is not in paddle mode or no paddle source is available.
+   For USB axes, the axis's minimum gives 228 and its maximum 1. On ports 1
+   and 2, live GPIO/UART0 paddles (POT0-POT3) take priority unless a specific
+   USB gamepad is explicitly assigned to the port. */
+int BMA_PaddlePosition(int port, int paddle)
+{
+	int value;
+	if (!BMA_PadPaddles(port) || paddle < 0 || paddle > 1)
+		return -1;
+	if (port_mode[port] > 0) {
+		value = usb_paddle_position(port, paddle);
+		if (value >= 0)
+			return value;
+	}
+	if (port < 2) {
+		value = host_gpio_paddle(port, paddle);
+		if (value >= 0)
+			return value;
+	}
+	if (port_mode[port] <= 0)
+		return usb_paddle_position(port, paddle);
+	return -1;
 }
 
 /* atari800's paddle input (input.h): POTs 0-7, two to a joystick port. */
@@ -625,6 +661,7 @@ void BMA_GamepadInit(void)
 	menu_watch = FALSE;
 	menu_combo_key = 0;
 	pad_consol = INPUT_CONSOL_NONE;
+	memset(menu_gpio_paddles, 0, sizeof(menu_gpio_paddles));
 	memset(action_held, 0, sizeof(action_held));
 	memset(action_pending, 0, sizeof(action_pending));
 	for (port = 0; port < HOST_PADS; port++) {
@@ -683,7 +720,11 @@ void BMA_GamepadKeys(unsigned char *down)
 	}
 
 	if (gamepad_in_menu()) {
-		int gpio = host_gpio_joystick(0) | host_gpio_joystick(1);
+		int gpio = 0;
+		if (!port_paddles[0])
+			gpio |= host_gpio_joystick(0);
+		if (!port_paddles[1])
+			gpio |= host_gpio_joystick(1);
 		if (gpio & HOST_JOY_UP) down[K_UP] = 1;
 		if (gpio & HOST_JOY_DOWN) down[K_DOWN] = 1;
 		if (gpio & HOST_JOY_LEFT) down[K_LEFT] = 1;

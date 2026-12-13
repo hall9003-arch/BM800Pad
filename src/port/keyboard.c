@@ -639,8 +639,14 @@ static int joystick_state(int port)
 {
 	int state = BMA_GamepadJoystick(port);
 
-	if (port < 2)
-		state |= host_gpio_joystick(port);
+	if (port < 2) {
+		int gpio = host_gpio_joystick(port);
+		/* In paddle mode, only Left/Right (GPIO 27/22 on port 1, GPIO 12/13
+		   on port 2) are wired as Paddle A/B fire buttons. */
+		if (BMA_PadPaddles(port))
+			gpio &= HOST_JOY_LEFT | HOST_JOY_RIGHT;
+		state |= gpio;
+	}
 
 	if (port == 0 && BMA_keypad_joystick) {
 		if (key_is_down(K_KP_8) || key_is_down(K_KP_7) || key_is_down(K_KP_9))
@@ -678,12 +684,13 @@ int BMA_JoystickState(int port)
    changes. */
 static int joystick_signature(void)
 {
-	unsigned port, signature = 0;
+	unsigned port, signature = 2166136261u;
 	for (port = 0; port < 4; port++) {
-		signature |= (unsigned) joystick_state(port) << (5 * port);
-		if (BMA_PadPaddles(port))
-			signature ^= ((unsigned) BMA_PaddlePosition(port, 0) << 20)
-			            ^ ((unsigned) BMA_PaddlePosition(port, 1) << 24);
+		signature = (signature ^ (unsigned) joystick_state(port)) * 16777619u;
+		if (BMA_PadPaddles(port)) {
+			signature = (signature ^ (unsigned) (BMA_PaddlePosition(port, 0) + 1)) * 16777619u;
+			signature = (signature ^ (unsigned) (BMA_PaddlePosition(port, 1) + 1)) * 16777619u;
+		}
 	}
 	return (int) (signature & 0x7fffffff);
 }

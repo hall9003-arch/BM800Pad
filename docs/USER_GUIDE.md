@@ -204,14 +204,18 @@ Narrow and Wide use 30- and 45-degree diagonal sectors; None selects one
 cardinal direction (horizontal at an exact tie). Menu navigation and
 keyboard/GPIO joysticks are unaffected. 
 
-**Paddles**: set *Type* to *Paddles* for paddle games (Super Breakout,
-Kaboom!). The port's two paddles follow the first and second axis of
-*Paddle Axes*, so a USB paddle adapter or a gamepad stick works; the axis's
-full travel is the paddle's full turn. *Fire* is the first paddle's button
-and *Second Paddle Fire* (under *Button Mapping*) the second's. In paddle
-mode press a button to claim an automatic port. *Joystick Test* shows the
-paddle positions (1–228). Paddles work on joysticks 1–2, and on 3–4 with
-the Atari 400/800.
+**Paddles**: set *Type* to *Paddles* for each port you want to use with
+paddle games (Super Breakout, Kaboom!, Warlords). For USB controllers, the
+port's two paddles follow the first and second axis of *Paddle Axes*, with
+*Fire* as the first paddle's button and *Second Paddle Fire* (under *Button
+Mapping*) as the second's; in paddle mode press a button to claim an automatic
+port. For real Atari paddles on GPIO Ports 1 and 2 (4 paddles total: 2 on GPIO
+1 and 2 on GPIO 2), enable *GPIO Joysticks* (`gpio_joysticks=1`) and connect
+the RP2040 ADC bridge to UART0 (GPIO14/15 at 921,600 baud): *POT0/POT1* drive
+Port 1 paddles A/B with fire buttons on GPIO27/GPIO22, and *POT2/POT3* drive
+Port 2 paddles A/B with fire buttons on GPIO12/GPIO13. *Joystick Test* shows
+the live paddle positions (0–228) and both fire buttons. Paddles work on
+joysticks 1–2, and on 3–4 with the Atari 400/800.
 
 To remap buttons, open **F1 → Controllers → Joystick 1–4 → Button
 Mapping**, select *Select to Start Button Detection...*, then press and release
@@ -245,10 +249,16 @@ controllers. Pads Circle doesn't know report their buttons in their own
 order; BMA800XL then assumes buttons 1-4 are the face buttons, 9 is Select
 and 10 is Start, which suits most simple USB pads.
 
-**Real Atari joysticks on the GPIO header**: set `gpio_joysticks=1` in
-`cmdline.txt`. The wiring is the same as BMC64's GPIO Config 1, so existing
-[BMC64 joystick adapters](https://github.com/aminch/bmc-joy-pcb) work. Each line is connected to ground when active.
-In the menus, either joystick moves the cursor and fire selects an item.
+**Real Atari joysticks and paddles on the GPIO header**: set `gpio_joysticks=1`
+in `cmdline.txt` (or enable *GPIO Joysticks* in **F1 → Controllers** and
+reboot). The wiring is the same as BMC64's GPIO Config 1, so existing
+[BMC64 joystick adapters](https://github.com/aminch/bmc-joy-pcb) work. Each
+line is connected to ground when active. Use **F1 → Controllers → Joystick 1 /
+2 → Type** to choose *Joystick* or *Paddles* independently for each port. In
+the menus, any GPIO port in *Joystick* mode moves the cursor and fire selects
+an item; in *Paddles* mode, the Left/Right lines act as Paddle A/B fire buttons
+and `POT0–POT3` are read from the RP2040 ADC bridge over UART0 (GPIO14/15,
+921,600 baud; see `docs/PADDLE_INTEGRATION.md`).
 
 | Joystick | Up     | Down   | Left   | Right  | Fire   |
 |----------|--------|--------|--------|--------|--------|

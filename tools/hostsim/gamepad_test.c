@@ -43,6 +43,9 @@ static unsigned generations[HOST_PADS];
 static uint32_t button_masks[HOST_PADS];
 static int event_usage, event_pressed, event_ready;
 static int fail_group = -1;
+static int gpio_joys[2];
+static int gpio_pots[2][2];
+static int saved_pad_mode[HOST_PADS];
 
 const char *host_option(const char *name, const char *fallback)
 {
@@ -68,6 +71,13 @@ const char *host_option(const char *name, const char *fallback)
 
 int host_option_int(const char *name, int fallback)
 {
+	int port;
+	for (port = 0; port < HOST_PADS; port++) {
+		char key[24];
+		snprintf(key, sizeof(key), "joy%d_pad", port + 1);
+		if (strcmp(name, key) == 0)
+			return saved_pad_mode[port];
+	}
 	return fallback;
 }
 
@@ -132,7 +142,11 @@ int host_pad_info(int slot, struct host_pad_info *info)
 	info->has_dpad = pad_inputs[slot].has_dpad;
 	return 1;
 }
-int host_gpio_joystick(int port) { return 0; }
+int host_gpio_joystick(int port) { return port >= 0 && port < 2 ? gpio_joys[port] : 0; }
+int host_gpio_paddle(int port, int paddle)
+{
+	return port >= 0 && port < 2 && paddle >= 0 && paddle < 2 ? gpio_pots[port][paddle] : -1;
+}
 int host_key_down(int usage) { return keys[usage]; }
 int host_key_event(int *usage, int *pressed)
 {
@@ -159,6 +173,12 @@ static void reset(void)
 	memset(usb_ids, 0, sizeof(usb_ids));
 	memset(keys, 0, sizeof(keys));
 	memset(action_pending, 0, sizeof(action_pending));
+	memset(gpio_joys, 0, sizeof(gpio_joys));
+	memset(saved_pad_mode, 0, sizeof(saved_pad_mode));
+	for (port = 0; port < 2; port++) {
+		gpio_pots[port][0] = -1;
+		gpio_pots[port][1] = -1;
+	}
 	lastkey = key_pressed = menu_combo_key = event_ready = 0;
 	UI_is_active = 0;
 	Atari800_machine_type = Atari800_MACHINE_XLXE;
@@ -845,6 +865,95 @@ static void paddles(void)
 	pads[0] = 0;
 }
 
+static void gpio_paddles(void)
+{
+	int sig1, sig2;
+	reset();
+	port_pad[0] = port_pad[1] = -1;
+	gpio_pots[0][0] = 10;
+	gpio_pots[0][1] = 110;
+	gpio_pots[1][0] = 40;
+	gpio_pots[1][1] = 200;
+
+	/* Both ports default to joystick mode: POTs stay 228 and all 5 GPIO lines work. */
+	assert(!BMA_PadPaddles(0) && !BMA_PadPaddles(1));
+	assert(!BMA_PortGpioPaddles(0) && !BMA_PortGpioPaddles(1));
+	assert(Atari_POT(0) == 228 && Atari_POT(1) == 228);
+	assert(Atari_POT(2) == 228 && Atari_POT(3) == 228);
+	gpio_joys[0] = HOST_JOY_UP | HOST_JOY_LEFT | HOST_JOY_FIRE;
+	gpio_joys[1] = HOST_JOY_DOWN | HOST_JOY_RIGHT | HOST_JOY_FIRE;
+	assert(BMA_JoystickState(0) == (HOST_JOY_UP | HOST_JOY_LEFT | HOST_JOY_FIRE));
+	assert(BMA_JoystickState(1) == (HOST_JOY_DOWN | HOST_JOY_RIGHT | HOST_JOY_FIRE));
+
+	/* Mixed mode: Port 1 = Paddles (POT0/POT1), Port 2 = Joystick. */
+	assert(BMA_SavePadPaddles(0, TRUE));
+	assert(BMA_PortGpioPaddles(0) && !BMA_PortGpioPaddles(1));
+	assert(Atari_POT(0) == 10 && Atari_POT(1) == 110);
+	assert(Atari_POT(2) == 228 && Atari_POT(3) == 228);
+	/* Port 1 masks out Up/Down/Fire, leaving only Paddle A/B fire (Left/Right). */
+	assert(BMA_JoystickState(0) == HOST_JOY_LEFT);
+	assert(PLATFORM_TRIG(0) == 1);
+	assert(BMA_JoystickState(1) == (HOST_JOY_DOWN | HOST_JOY_RIGHT | HOST_JOY_FIRE));
+	assert(PLATFORM_TRIG(1) == 0);
+
+	/* Both ports = Paddles (all 4 paddles: 2 on GPIO 1, 2 on GPIO 2). */
+	assert(BMA_SavePadPaddles(1, TRUE));
+	assert(BMA_PortGpioPaddles(0) && BMA_PortGpioPaddles(1));
+	assert(Atari_POT(0) == 10 && Atari_POT(1) == 110);
+	assert(Atari_POT(2) == 40 && Atari_POT(3) == 200);
+	/* Simultaneous Paddle A + B fire on both GPIO ports. */
+	gpio_joys[0] = HOST_JOY_UP | HOST_JOY_DOWN | HOST_JOY_LEFT | HOST_JOY_RIGHT | HOST_JOY_FIRE;
+	gpio_joys[1] = HOST_JOY_UP | HOST_JOY_DOWN | HOST_JOY_LEFT | HOST_JOY_RIGHT | HOST_JOY_FIRE;
+	assert(BMA_JoystickState(0) == (HOST_JOY_LEFT | HOST_JOY_RIGHT));
+	assert(BMA_JoystickState(1) == (HOST_JOY_LEFT | HOST_JOY_RIGHT));
+	assert(PLATFORM_TRIG(0) == 1 && PLATFORM_TRIG(1) == 1);
+	assert(PLATFORM_PORT(0) == ((INPUT_STICK_CENTRE & ~0x0c) | ((INPUT_STICK_CENTRE & ~0x0c) << 4)));
+
+	/* Joystick test signature detects movement on port 2 paddles as well as port 1. */
+	sig1 = joystick_signature();
+	gpio_pots[1][1] = 201;
+	sig2 = joystick_signature();
+	assert(sig1 != sig2);
+
+	/* Menu navigation ignores GPIO ports in paddle mode, keeps joystick-mode ports. */
+	UI_is_active = 1;
+	{
+		unsigned char down[256];
+		BMA_GamepadKeys(down);
+		assert(!down[K_LEFT] && !down[K_RIGHT] && !down[K_UP] && !down[K_RETURN]);
+		assert(BMA_SavePadPaddles(0, FALSE));
+		BMA_GamepadKeys(down);
+		assert(down[K_UP] && down[K_RETURN]);
+	}
+	UI_is_active = 0;
+
+	/* Priority: GPIO paddles win over Automatic USB pad; explicit USB pad wins over GPIO. */
+	assert(BMA_SavePadPaddles(0, TRUE));
+	port_pad[0] = 0;
+	set_axis(0, 0, 0, 0, 255);
+	set_axis(0, 1, 255, 0, 255);
+	assert(BMA_PortGpioPaddles(0));
+	assert(Atari_POT(0) == 10 && Atari_POT(1) == 110);
+	saved_pad_mode[0] = 1;
+	BMA_InputSettingsChanged();
+	assert(!BMA_PortGpioPaddles(0));
+	assert(Atari_POT(0) == 228 && Atari_POT(1) == 1);
+	/* Explicit USB pad disconnected falls back to GPIO paddles. */
+	pads[0] = -1;
+	assert(BMA_PortGpioPaddles(0));
+	assert(Atari_POT(0) == 10 && Atari_POT(1) == 110);
+
+	/* Menu watcher detects live GPIO paddle activation. */
+	reset();
+	UI_is_active = 1;
+	BMA_GamepadMenuWatch(TRUE);
+	assert(PLATFORM_Keyboard() == AKEY_NONE);
+	gpio_pots[0][0] = 120;
+	assert(PLATFORM_Keyboard() == UI_BASIC_KEY_REFRESH);
+	assert(PLATFORM_Keyboard() == AKEY_NONE);
+	BMA_GamepadMenuWatch(FALSE);
+}
+
 static void persistence(void)
 {
 	const char *invalid[] = {"", "1,2", "1,2,3,4,5,6,7,8,9",
@@ -898,6 +1007,7 @@ int main(void)
 	direction_settings();
 	axis_thresholds();
 	paddles();
+	gpio_paddles();
 	persistence();
 	puts("PASS per-device profiles, per-port overrides, independent buttons, legacy mappings, "
 	     "held keys, action edges, menu controls, unplugging, paddles and settings validation");

@@ -1,14 +1,31 @@
+diff --git a/src/input.c b/src/input.c
+index 29c3bc6a..8a4e3f21 100644
+--- a/src/input.c
++++ b/src/input.c
+@@ -572,7 +572,11 @@ void INPUT_Frame(void)
+ 	STICK[3] = (i >> 4) & 0x0f;
+ 
+ 	for (i = 0; i < 4; i++) {
++#ifdef BMA800XL
++		if (INPUT_joy_block_opposite_directions && !BMA_PadPaddles(i)) {
++#else
+ 		if (INPUT_joy_block_opposite_directions) {
++#endif
+ 			if ((STICK[i] & 0x0c) == 0) {	/* right and left simultaneously */
+ 				if (last_stick[i] & 0x04)	/* if wasn't left before, move left */
+ 					STICK[i] |= 0x08;
 diff --git a/src/input.h b/src/input.h
 index e5279880..d630bc97 100644
 --- a/src/input.h
 +++ b/src/input.h
-@@ -94,6 +94,9 @@ int INPUT_PlaybackInt(void);
+@@ -94,6 +94,10 @@ int INPUT_PlaybackInt(void);
  extern int Atari_POT(int);
  #elif defined(GUI_SDL) && SDL2
  extern int Atari_POT(int);
 +#elif defined(BMA800XL)
-+/* BMA800XL: USB paddles, from gamepad axes. */
++/* BMA800XL: paddles from GPIO/UART0 or USB gamepad axes. */
 +extern int Atari_POT(int);
++extern int BMA_PadPaddles(int);
  #else
  #define Atari_POT(x) 228
  #endif

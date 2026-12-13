@@ -43,6 +43,7 @@ int BMA_SavePadInputSettings(int port, const struct bma_pad_input_settings *sett
 int BMA_PadPaddles(int port);
 int BMA_SavePadPaddles(int port, int paddles);
 int BMA_PaddlePosition(int port, int paddle);
+int BMA_PortGpioPaddles(int port);
 
 void BMA_GamepadInit(void);
 void BMA_GamepadSettingsChanged(void);

@@ -113,14 +113,18 @@ void CEmulatorCore::Run(unsigned nCore) {
 //
 
 CKernel::CKernel(void)
-    : mLog(), mTimer(&mInterrupt), mLogger(mKernelOptions.GetLogLevel(), &mTimer),
+    : // Circle's default UART on Pi 5 is the 3-pin debug connector; device 0
+      // is RP1 UART0 on GPIO14/15, used for the RP2040 paddle ADC bridge.
+      mPaddleSerial(&mInterrupt, FALSE, 0),
+      mLog(), mTimer(&mInterrupt), mLogger(mKernelOptions.GetLogLevel(), &mTimer),
       mGPIOManager(&mInterrupt),
       mEMMC(&mInterrupt, &mTimer, &mActLED),
       mUSBHCI(&mInterrupt, &mTimer, TRUE), mConsole(&mNullDevice, &mLog),
       mEmulatorCore(CMemorySystem::Get()),
       m_MergedModifiers(0),
       m_KeyQueueHead(0), m_KeyQueueTail(0), m_USBSticks(0),
-      m_bGPIOJoysticks(false) {
+      m_bGPIOJoysticks(false), m_bGPIOPaddles(false),
+      m_PaddleParseState(0), m_GpioPaddlesPacked(0) {
   s_pThis = this;
   for (unsigned i = 0; i < HOST_USB_STICKS; i++) {
     m_pUSBStick[i] = 0;
@@ -149,6 +153,7 @@ CKernel::CKernel(void)
     m_MouseButtons[i] = 0;
   }
   memset(m_pJoyPins, 0, sizeof m_pJoyPins);
+  memset(m_PaddleFrame, 0, sizeof m_PaddleFrame);
 }
 
 CKernel::~CKernel(void) {}
@@ -260,6 +265,7 @@ bool CKernel::Initialize(void) {
 
   if (mOptions.GetBool("gpio_joysticks", false)) {
     SetupGPIOJoysticks();
+    SetupGPIOPaddles();
   }
 
   bool ok = mEmulatorCore.Initialize();
@@ -309,6 +315,7 @@ TShutdownMode CKernel::Run(void) {
   bool stalled = false;
   for (;;) {
     UpdateUSBPlugAndPlay();
+    PollGPIOPaddles();
 
     unsigned beat = s_Core1Beat;
     unsigned now = CTimer::GetClockTicks();
@@ -886,6 +893,89 @@ int CKernel::GpioJoystick(int port) {
 }
 
 //
+// GPIO paddles (RP2040 ADC bridge on UART0, GPIO14/15, 921600 baud)
+//
+// Binary frame format (6 bytes): [0xAA, 0x55, POT0, POT1, POT2, POT3]
+//   POT0, POT1 -> GPIO port 1 paddles A & B
+//   POT2, POT3 -> GPIO port 2 paddles A & B
+//
+
+void CKernel::SetupGPIOPaddles(void) {
+  if (!mPaddleSerial.Initialize(921600)) {
+    mLogger.Write(FromKernel, LogWarning,
+                  "Cannot initialize UART0 for GPIO paddles");
+    return;
+  }
+  mPaddleSerial.SetOptions(0);
+  m_bGPIOPaddles = true;
+  mLogger.Write(FromKernel, LogNotice,
+                "GPIO paddles UART0 receiver enabled (921600 baud)");
+}
+
+void CKernel::FeedGPIOPaddleBytes(const uint8_t *data, unsigned length) {
+  for (unsigned i = 0; i < length; i++) {
+    uint8_t b = data[i];
+    switch (m_PaddleParseState) {
+    case 0:
+      if (b == 0xAA) {
+        m_PaddleParseState = 1;
+      }
+      break;
+    case 1:
+      if (b == 0x55) {
+        m_PaddleParseState = 2;
+      } else if (b != 0xAA) {
+        m_PaddleParseState = 0;
+      }
+      break;
+    default:
+      m_PaddleFrame[m_PaddleParseState - 2] = b > 228 ? 228 : b;
+      m_PaddleParseState++;
+      if (m_PaddleParseState == 6) {
+        uint64_t packed = (UINT64_C(1) << 32) |
+                          (uint64_t)m_PaddleFrame[0] |
+                          ((uint64_t)m_PaddleFrame[1] << 8) |
+                          ((uint64_t)m_PaddleFrame[2] << 16) |
+                          ((uint64_t)m_PaddleFrame[3] << 24);
+        __atomic_store_n(&m_GpioPaddlesPacked, packed, __ATOMIC_RELEASE);
+        m_PaddleParseState = 0;
+      }
+      break;
+    }
+  }
+}
+
+void CKernel::PollGPIOPaddles(void) {
+  if (!m_bGPIOPaddles) {
+    return;
+  }
+  uint8_t buf[64];
+  for (unsigned pass = 0; pass < 64; pass++) {
+    int n = mPaddleSerial.Read(buf, sizeof buf);
+    if (n == 0) {
+      break;
+    }
+    if (n < 0) {
+      m_PaddleParseState = 0;
+      continue;
+    }
+    FeedGPIOPaddleBytes(buf, (unsigned)n);
+  }
+}
+
+int CKernel::GpioPaddle(int port, int paddle) {
+  if (!m_bGPIOPaddles || port < 0 || port > 1 || paddle < 0 || paddle > 1) {
+    return -1;
+  }
+  uint64_t packed = __atomic_load_n(&m_GpioPaddlesPacked, __ATOMIC_ACQUIRE);
+  if ((packed & (UINT64_C(1) << 32)) == 0) {
+    return -1;
+  }
+  unsigned index = (unsigned)(port * 2 + paddle);
+  return (int)((packed >> (8 * index)) & 0xff);
+}
+
+//
 // Video
 //
 
@@ -1189,6 +1279,10 @@ const char *host_usb_root(int n) {
 }
 
 int host_gpio_joystick(int port) { return CKernel::Get()->GpioJoystick(port); }
+
+int host_gpio_paddle(int port, int paddle) {
+  return CKernel::Get()->GpioPaddle(port, paddle);
+}
 
 void host_reboot(void) { CKernel::Get()->Reboot(); }
 

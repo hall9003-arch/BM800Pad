@@ -53,6 +53,12 @@ int Atari_POT(int pot)
 	return 228;
 }
 
+int BMA_PadPaddles(int port)
+{
+	(void) port;
+	return 0;
+}
+
 static int previous, pulses_x, pulses_y, wrong_direction;
 static int signed_x, signed_y;
 static int clock_tick, last_pulse_x, largest_gap_x, smallest_gap_x;

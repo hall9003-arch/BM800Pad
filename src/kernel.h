@@ -43,6 +43,7 @@
 #include <circle/nulldevice.h>
 #include <circle/sched/scheduler.h>
 #include <circle/sched/task.h>
+#include <circle/serial.h>
 #include <circle/spinlock.h>
 #include <circle/timer.h>
 #include <circle/types.h>
@@ -111,6 +112,7 @@ public:
     return n >= 0 && n < HOST_USB_STICKS ? m_USBStick[n] : 0;
   }
   int GpioJoystick(int port);
+  int GpioPaddle(int port, int paddle);
   double Time(void);
   void Reboot(void);
   void PowerOff(void);
@@ -144,6 +146,9 @@ private:
   void SetupUSBMice(void);
   void SetupUSBSticks(void);
   void SetupGPIOJoysticks(void);
+  void SetupGPIOPaddles(void);
+  void PollGPIOPaddles(void);
+  void FeedGPIOPaddleBytes(const uint8_t *data, unsigned length);
   void PushKeyEvent(int usage, int pressed);
   void UpdateMergedKeys(void);
 
@@ -156,8 +161,11 @@ private:
   CNullDevice mNullDevice;
   CExceptionHandler mExceptionHandler;
   CInterruptSystem mInterrupt;
+  // UART0 (GPIO14/15, Circle device 0) for binary paddle frames from the
+  // RP2040 ADC bridge when GPIO controllers are enabled.
+  CSerialDevice mPaddleSerial;
   // The logger and stdio write here; it writes to /bma800xl.log when enabled
-  // or drops output. UART0 (GPIO14/15) is not initialized so those pins stay free.
+  // or drops output. UART0 (GPIO14/15) is reserved for GPIO paddles, not logs.
   CLogDevice mLog;
   CTimer mTimer;
   CLogger mLogger;
@@ -236,6 +244,13 @@ private:
 
   bool m_bGPIOJoysticks;
   CGPIOPin *m_pJoyPins[2][5];
+
+  bool m_bGPIOPaddles;
+  unsigned m_PaddleParseState;
+  uint8_t m_PaddleFrame[4];
+  // Atomic snapshot written on core 0 and read on core 1:
+  // bit 32 = valid packet received, bytes 0..3 = POT0..POT3 (0..228).
+  uint64_t m_GpioPaddlesPacked;
 
   CSpinLock m_Lock;
 
