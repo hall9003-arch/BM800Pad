@@ -746,18 +746,18 @@ static void sound_menu(void)
 /* Where the log goes: changed at once, and kept in bma800xl.cfg. */
 static void logging_menu(void)
 {
-	static const char *const values[] = {"off", "uart", "file"};
+	static const int dests[] = {HOST_LOG_OFF, HOST_LOG_FILE};
+	static const char *const values[] = {"off", "file"};
 	static const char *const names[] = {
 		"Off",
-		"UART (serial port GPIO14/15)",
-		"File (bma800xl.log and serial)",
+		"File (bma800xl.log)",
 		NULL
 	};
-	int current = host_log_destination();
+	int current = host_log_destination() == HOST_LOG_FILE ? 1 : 0;
 	int i = BMA_MenuChoose("Logging", names, current);
 	if (i < 0 || i == current)
 		return;
-	if (!host_set_log_destination(i)) {
+	if (!host_set_log_destination(dests[i])) {
 		UI_driver->fMessage("Cannot open bma800xl.log", 1);
 		return;
 	}

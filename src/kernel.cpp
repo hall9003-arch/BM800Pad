@@ -113,13 +113,10 @@ void CEmulatorCore::Run(unsigned nCore) {
 //
 
 CKernel::CKernel(void)
-    : // Circle's default on the Pi 5 is the 3-pin debug connector, which
-      // the Pi 500 lacks; device 0 is GPIO14/15.
-      mSerial(0, FALSE, 0),
-      mLog(&mSerial), mTimer(&mInterrupt), mLogger(mKernelOptions.GetLogLevel(), &mTimer),
+    : mLog(), mTimer(&mInterrupt), mLogger(mKernelOptions.GetLogLevel(), &mTimer),
       mGPIOManager(&mInterrupt),
       mEMMC(&mInterrupt, &mTimer, &mActLED),
-      mUSBHCI(&mInterrupt, &mTimer, TRUE), mConsole(&mSerial, &mLog),
+      mUSBHCI(&mInterrupt, &mTimer, TRUE), mConsole(&mNullDevice, &mLog),
       mEmulatorCore(CMemorySystem::Get()),
       m_MergedModifiers(0),
       m_KeyQueueHead(0), m_KeyQueueTail(0), m_USBSticks(0),
@@ -157,9 +154,6 @@ CKernel::CKernel(void)
 CKernel::~CKernel(void) {}
 
 bool CKernel::Initialize(void) {
-  if (!mSerial.Initialize(115200)) {
-    return false;
-  }
   if (!mInterrupt.Initialize()) {
     return false;
   }
@@ -194,11 +188,12 @@ bool CKernel::Initialize(void) {
   // Settings saved by the BMA800XL menu win over cmdline.txt.
   mOptions.LoadSettings("SD:/bma800xl.cfg");
 
-  // Until here the log went to the serial port. No setting means no log.
+  // Console UART logging is disabled so UART0 (GPIO14/15) remains free.
+  // Only SD card file logging (enable_logging=file) is supported.
   const char *logging = mOptions.Get("enable_logging", "off");
   if (strcmp(logging, "file") == 0) {
     SetLogDestination(HOST_LOG_FILE);
-  } else if (strcmp(logging, "uart") != 0) {
+  } else {
     SetLogDestination(HOST_LOG_OFF);
   }
   if (!mConsole.Initialize()) {
@@ -983,7 +978,6 @@ void CKernel::PowerOff(void) {
   mLogger.Write(FromKernel, LogNotice, "Powering off");
   mLog.Close();
   mVideo.Blank();
-  CTimer::SimpleMsDelay(100);   // the log out of the UART
   // First tell the firmware, as Linux does before every reboot, halt or
   // power off: the mailbox tag RPI_FIRMWARE_NOTIFY_REBOOT, 0x00030048, no
   // data (drivers/firmware/raspberrypi.c, rpi_firmware_notify_reboot and
@@ -1015,7 +1009,6 @@ void FlushStartupLog(void) {
 
 bool CKernel::SetLogDestination(int destination) {
   if (!mLog.SetDestination(destination)) {
-    mSerial.Write("Cannot open " LOG_FILE "\n", sizeof("Cannot open " LOG_FILE "\n") - 1);
     return false;
   }
   if (destination == HOST_LOG_FILE) {

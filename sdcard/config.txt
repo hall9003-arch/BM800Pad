@@ -32,6 +32,9 @@ hdmi_mode=4
 # Composite video (if configured): sdtv_mode=0 is NTSC (default), sdtv_mode=2 is PAL.
 sdtv_mode=0
 
+# Keep UART0 (GPIO14/15) disabled so those pins remain free for other functions.
+enable_uart=0
+
 gpu_mem=64
 disable_splash=1
 boot_delay=0

@@ -249,10 +249,11 @@ int host_display_resolution_choice(void);
 /* Writes a line of text to the log. */
 void host_log(const char *message);
 
-/* Where the log goes (enable_logging=off|uart|file). */
+/* Where the log goes (enable_logging=off|file). UART0 (GPIO14/15) console
+   logging is disabled so those pins remain free for other functions. */
 #define HOST_LOG_OFF  0
-#define HOST_LOG_UART 1  /* serial port, GPIO14/15 at 115200 */
-#define HOST_LOG_FILE 2  /* serial port and /bma800xl.log on the SD card */
+#define HOST_LOG_UART 1  /* disabled */
+#define HOST_LOG_FILE 2  /* /bma800xl.log on the SD card */
 int host_log_destination(void);
 /* Changes it at once. Returns 0 if the log file cannot be opened. */
 int host_set_log_destination(int destination);

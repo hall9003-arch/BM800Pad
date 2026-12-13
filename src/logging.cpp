@@ -30,19 +30,19 @@
 // A log file bigger than this is started again at boot.
 #define LOG_FILE_MAX (1024 * 1024)
 
-CLogDevice::CLogDevice(CDevice *pSerial)
-    : m_pSerial(pSerial), m_Destination(HOST_LOG_UART), m_pFile(0),
+CLogDevice::CLogDevice(void)
+    : m_Destination(HOST_LOG_OFF), m_pFile(0),
       m_QueueRead(0), m_QueueWrite(0), m_QueueLength(0), m_Dropped(0),
       m_LastSync(0), m_bUnsynced(false) {}
 
 bool CLogDevice::SetDestination(int destination) {
-  if (destination == m_Destination) {
-    return true;
-  }
   if (destination != HOST_LOG_FILE) {
-    // Stop queueing first, then write out what is queued.
-    m_Destination = destination;
+    // UART console logging is disabled so UART0 (GPIO14/15) stays free.
+    m_Destination = HOST_LOG_OFF;
     Close();
+    return destination == HOST_LOG_OFF;
+  }
+  if (m_Destination == HOST_LOG_FILE) {
     return true;
   }
   Close();
@@ -61,11 +61,7 @@ bool CLogDevice::SetDestination(int destination) {
 }
 
 int CLogDevice::Write(const void *pBuffer, size_t nCount) {
-  int destination = m_Destination;
-  if (destination == HOST_LOG_UART || destination == HOST_LOG_FILE) {
-    m_pSerial->Write(pBuffer, nCount);
-  }
-  if (destination == HOST_LOG_FILE) {
+  if (m_Destination == HOST_LOG_FILE) {
     WriteFile(pBuffer, nCount);
   }
   return (int)nCount;

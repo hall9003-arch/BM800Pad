@@ -43,7 +43,6 @@
 #include <circle/nulldevice.h>
 #include <circle/sched/scheduler.h>
 #include <circle/sched/task.h>
-#include <circle/serial.h>
 #include <circle/spinlock.h>
 #include <circle/timer.h>
 #include <circle/types.h>
@@ -157,9 +156,8 @@ private:
   CNullDevice mNullDevice;
   CExceptionHandler mExceptionHandler;
   CInterruptSystem mInterrupt;
-  CSerialDevice mSerial;
-  // The logger and stdio write here; it passes it on to mSerial, a file or
-  // nowhere.
+  // The logger and stdio write here; it writes to /bma800xl.log when enabled
+  // or drops output. UART0 (GPIO14/15) is not initialized so those pins stay free.
   CLogDevice mLog;
   CTimer mTimer;
   CLogger mLogger;
