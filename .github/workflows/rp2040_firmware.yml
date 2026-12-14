@@ -1,0 +1,56 @@
+name: RP2040 Paddle Firmware
+
+on:
+  push:
+    branches:
+      - '**'
+    paths:
+      - 'firmware/rp2040_paddles/**'
+      - '.github/workflows/rp2040_firmware.yml'
+  pull_request:
+    paths:
+      - 'firmware/rp2040_paddles/**'
+      - '.github/workflows/rp2040_firmware.yml'
+  workflow_dispatch:
+
+jobs:
+  build-rp2040-zero:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ARM Cortex-M toolchain and CMake
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake python3 \
+            gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
+
+      - name: Cache Raspberry Pi Pico SDK
+        id: pico-sdk-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/pico-sdk
+          key: pico-sdk-1.5.1-tinyusb
+
+      - name: Fetch Raspberry Pi Pico SDK 1.5.1
+        if: steps.pico-sdk-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch 1.5.1 https://github.com/raspberrypi/pico-sdk.git ~/pico-sdk
+          git -C ~/pico-sdk submodule update --init --depth 1 lib/tinyusb
+
+      - name: Build Waveshare RP2040-Zero 4-paddle firmware
+        run: |
+          export PICO_SDK_PATH="$HOME/pico-sdk"
+          cmake -S firmware/rp2040_paddles -B build/rp2040 -DPICO_BOARD=waveshare_rp2040_zero
+          cmake --build build/rp2040 -j"$(nproc)"
+          ls -lh build/rp2040/bma800xl_rp2040_zero_paddles.uf2
+
+      - name: Upload RP2040-Zero UF2 firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: bma800xl-rp2040-zero-paddles-uf2
+          path: |
+            build/rp2040/bma800xl_rp2040_zero_paddles.uf2
+            firmware/rp2040_paddles/README.md
+          if-no-files-found: error

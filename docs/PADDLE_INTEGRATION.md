@@ -12,6 +12,7 @@
 * **2-Paddle Prototype:** Standard **Raspberry Pi Pico / Pico H / Pico W** (`GP26/ADC0` and `GP27/ADC1`).
   * *Note on Pico W vs. Pico H:* Pin-compatible across all 40 edge pins; onboard LED moves from `GP25` (Pico H) to `WL_GPIO0` (Pico W).
 * **4-Paddle Production Build (All 4 Pots `POT0–POT3`):** Official Pi Pico only exposes 3 external ADCs (`GP26–GP28`, as `GP29` monitors `VSYS`). Use a 4-ADC RP2040 board that breaks out `GP26–GP29` (`A0–A3`) directly:
+  * **Waveshare RP2040-Zero** — ultra-compact, USB-C, exposes `GP26–GP29` (`ADC0–ADC3`), `UART0` (`GP0`/`GP1`), and onboard WS2812 status LED (`GP16`). Flashable firmware is in `firmware/rp2040_paddles/`.
   * **Pimoroni Tiny 2040 (8MB w/ pre-soldered headers)** — compact, USB-C, exposes `A0–A3` (`GP26–GP29`).
   * **Adafruit Feather RP2040** or **SparkFun Pro Micro RP2040** — standard through-hole edge pins (`A0–A3`).
 
