@@ -161,11 +161,13 @@ private:
   CNullDevice mNullDevice;
   CExceptionHandler mExceptionHandler;
   CInterruptSystem mInterrupt;
-  // UART0 (GPIO14/15, Circle device 0) for binary paddle frames from the
-  // RP2040 ADC bridge when GPIO controllers are enabled.
+  // UART0 (GPIO14/15, Circle device 0) for console logging and serial monitor.
+  CSerialDevice mSerial;
+  // UART3 (GPIO8 TX / GPIO9 RX, Circle device 3) for binary paddle frames
+  // from the RP2040 ADC bridge when GPIO controllers are enabled.
   CSerialDevice mPaddleSerial;
-  // The logger and stdio write here; it writes to /bma800xl.log when enabled
-  // or drops output. UART0 (GPIO14/15) is reserved for GPIO paddles, not logs.
+  // The logger and stdio write here; it passes it on to mSerial, a file or
+  // nowhere.
   CLogDevice mLog;
   CTimer mTimer;
   CLogger mLogger;

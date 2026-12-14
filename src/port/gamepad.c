@@ -334,7 +334,7 @@ static int usb_paddle_position(int port, int paddle)
 	return 228 - (int) ((value * 227 + range / 2) / range);
 }
 
-/* TRUE when PORT (0 or 1) is actively reading paddle positions from GPIO/UART0. */
+/* TRUE when PORT (0 or 1) is actively reading paddle positions from GPIO/UART3. */
 int BMA_PortGpioPaddles(int port)
 {
 	if (port < 0 || port >= 2 || !BMA_PadPaddles(port))
@@ -347,7 +347,7 @@ int BMA_PortGpioPaddles(int port)
 /* POT value (0-228) of paddle PADDLE (0 or 1) on Atari joystick PORT, or -1
    when the port is not in paddle mode or no paddle source is available.
    For USB axes, the axis's minimum gives 228 and its maximum 1. On ports 1
-   and 2, live GPIO/UART0 paddles (POT0-POT3) take priority unless a specific
+   and 2, live GPIO/UART3 paddles (POT0-POT3) take priority unless a specific
    USB gamepad is explicitly assigned to the port. */
 int BMA_PaddlePosition(int port, int paddle)
 {

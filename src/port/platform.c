@@ -931,8 +931,10 @@ int PLATFORM_Exit(int run_monitor)
 	Log_flushlog();
 
 	if (run_monitor) {
-		/* Serial console logging is disabled so UART0 (GPIO14/15) remains free;
-		   keep the emulation running instead of entering the monitor. */
+		/* There is no monitor console unless one is wired to the serial
+		   port; keep the emulation running. */
+		if (host_option_int("serial_monitor", 0))
+			return MONITOR_Run();
 		return TRUE;
 	}
 
@@ -1165,7 +1167,7 @@ void bma800xl_main(void)
 
 	read_usb_sticks();
 	if (!Atari800_Initialise(&argc, argv)) {
-		host_log("atari800 failed to start; see bma800xl.log");
+		host_log("atari800 failed to start; see the serial log");
 		for (;;)
 			host_sleep_us(1000000);
 	}

@@ -4,7 +4,7 @@
 * **Target Platform:** Raspberry Pi 5 running bare-metal **BMA800XL** (`aminch/bma800xl` via the **Circle** C++ framework + `atari800` core).
 * **Input Strategy:**
   * **Digital Atari Joysticks (Ports 1 & 2):** Wired directly to the Raspberry Pi 5 40-pin GPIO header using BMA800XL's native BMC64-derived GPIO pinout (~0 µs bridge latency; works standalone even when the ADC microcontroller is disconnected).
-  * **Analog Atari Paddles (2-Paddle Prototype or 4-Paddle Full Build):** Read via a 3.3V RP2040 microcontroller's 12-bit ADCs, smoothed/scaled to Atari POKEY range (`0–228`), and streamed over **UART0 at 921,600 baud** (`< 0.5 ms` latency) to Raspberry Pi 5 `GPIO 14` / `GPIO 15`.
+  * **Analog Atari Paddles (2-Paddle Prototype or 4-Paddle Full Build):** Read via a 3.3V RP2040 microcontroller's 12-bit ADCs, smoothed/scaled to Atari POKEY range (`0–228`), and streamed over **RP2040 UART0 → Raspberry Pi 5 UART3 (`GPIO 8` TX / `GPIO 9` RX, Pins 24/21) at 921,600 baud** (`< 0.5 ms` latency), leaving **RPi 5 UART0 (`GPIO 14` / `GPIO 15`)** free for serial console logging.
 
 ---
 
@@ -34,8 +34,9 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **Pin 2** | `5V` | RP2040 `VSYS` (or power via USB) | — | Powers RP2040 board |
 | **Pin 6** | `GND` | RP2040 `GND` + DE-9 Pin 8 | Common Ground | Common Ground |
-| **Pin 8** | `GPIO 14` (`TXD0`) | RP2040 `GP1` (`UART0_RX`) | — | Optional Pi 5 → RP2040 sync/cmd |
-| **Pin 10** | `GPIO 15` (`RXD0`) | RP2040 `GP0` (`UART0_TX`) | — | Receives binary paddle packets |
+| **Pin 8 / 10** | `GPIO 14/15` (`UART0`) | Serial console adapter *(optional)* | Console logging (`115200` baud) | Free for console logging (`115200` baud) |
+| **Pin 24** | `GPIO 8` (`TXD3`) | RP2040 `GP1` (`UART0_RX`) | — | Optional Pi 5 → RP2040 sync/cmd |
+| **Pin 21** | `GPIO 9` (`RXD3`) | RP2040 `GP0` (`UART0_TX`) | — | Receives binary paddle packets (`921,600` baud) |
 | **Pin 11** | `GPIO 17` | DE-9 Port 1 — Pin 1 | **Joystick 1 Up** | Unused in Paddle mode |
 | **Pin 12** | `GPIO 18` | DE-9 Port 1 — Pin 2 | **Joystick 1 Down** | Unused in Paddle mode |
 | **Pin 13** | `GPIO 27` | DE-9 Port 1 — Pin 3 | **Joystick 1 Left** | **Paddle 1A Fire Button** |
@@ -66,8 +67,8 @@ For initial bench testing without shared joystick wiring:
 * `DE-9 Pin 3` (Button A) → `Pico GP2 (Pin 4, internal pull-up)`
 * `DE-9 Pin 4` (Button B) → `Pico GP3 (Pin 5, internal pull-up)`
 * `Pico 3V3(OUT) (Pin 36)` → `470 Ω` resistor → Paddle Pot High Side
-* `Pico GP0 / UART0 TX (Pin 1)` → `RPi 5 GPIO 15 / RXD0 (Pin 10)`
-* `Pico GP1 / UART0 RX (Pin 2)` ← `RPi 5 GPIO 14 / TXD0 (Pin 8)`
+* `Pico GP0 / UART0 TX (Pin 1)` → `RPi 5 GPIO 9 / RXD3 (Pin 21)`
+* `Pico GP1 / UART0 RX (Pin 2)` ← `RPi 5 GPIO 8 / TXD3 (Pin 24)` *(optional)*
 * `DE-9 Pin 8` ↔ `Pico GND` ↔ `RPi 5 GND (Pin 6)`
 
 ---
@@ -83,11 +84,11 @@ For initial bench testing without shared joystick wiring:
 ---
 
 ## 6. Required Code Changes in `aminch/bma800xl`
-1. **Disable UART0 Diagnostic Logging (`cmdline.txt` / `src/main.cpp`):**
-   * Ensure `enable_logging` is disabled or routed away from `GPIO 14/15` so boot/debug strings do not corrupt binary paddle frames on `UART0`.
-2. **Non-Blocking UART0 Frame Reader (`src/main.cpp` / `src/kernel.cpp`):**
-   * Initialize Circle's `CSerialDevice` at `921600` baud on Core 0.
-   * Drain incoming bytes each frame tick, validate the `0xAA 0x55` sync header, and write `POT0–POT3` into atomic/volatile shared variables read by Core 1 (`atari800`).
+1. **Dedicated UART3 for Paddles (`src/kernel.cpp`):**
+   * Keep `UART0` (`GPIO 14/15`, Circle device `0`, `115200` baud) for serial console logging and `serial_monitor`.
+   * Initialize Circle's `CSerialDevice` on **UART3** (`GPIO 8/9`, Circle device `3`) at `921600` baud on Core 0 for binary paddle frames.
+2. **Non-Blocking UART3 Frame Reader (`src/kernel.cpp`):**
+   * Drain incoming bytes on Core 0, validate the `0xAA 0x55` sync header, and publish `POT0–POT3` atomically for Core 1 (`atari800`).
 3. **Controller Mode & Input Routing (`src/port/menu.c` & `src/port/keyboard.c`):**
    * Add a **"GPIO / Pico Paddles"** controller option in the per-port menu (`src/port/menu.c`)—avoid unreliable auto-detection since resting joystick switches and unpressed paddle buttons both appear open-circuit.
    * When active, feed `POT0–POT3` into `atari800`'s existing paddle axis inputs (leveraging v1.4.3's USB paddle plumbing) and map active-low states on `GPIO 27 / GPIO 22` (Port 1 Left/Right) and `GPIO 12 / GPIO 13` (Port 2 Left/Right) to **Paddle Fire A/B**.

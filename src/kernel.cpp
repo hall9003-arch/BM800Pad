@@ -113,13 +113,15 @@ void CEmulatorCore::Run(unsigned nCore) {
 //
 
 CKernel::CKernel(void)
-    : // Circle's default UART on Pi 5 is the 3-pin debug connector; device 0
-      // is RP1 UART0 on GPIO14/15, used for the RP2040 paddle ADC bridge.
-      mPaddleSerial(&mInterrupt, FALSE, 0),
-      mLog(), mTimer(&mInterrupt), mLogger(mKernelOptions.GetLogLevel(), &mTimer),
+    : // Circle's default UART on Pi 5 is the 3-pin debug connector, which the
+      // Pi 500 lacks. Device 0 is UART0 (GPIO14/15) for console logging;
+      // device 3 is UART3 (GPIO8 TX / GPIO9 RX) for the RP2040 paddle bridge.
+      mSerial(0, FALSE, 0),
+      mPaddleSerial(&mInterrupt, FALSE, 3),
+      mLog(&mSerial), mTimer(&mInterrupt), mLogger(mKernelOptions.GetLogLevel(), &mTimer),
       mGPIOManager(&mInterrupt),
       mEMMC(&mInterrupt, &mTimer, &mActLED),
-      mUSBHCI(&mInterrupt, &mTimer, TRUE), mConsole(&mNullDevice, &mLog),
+      mUSBHCI(&mInterrupt, &mTimer, TRUE), mConsole(&mSerial, &mLog),
       mEmulatorCore(CMemorySystem::Get()),
       m_MergedModifiers(0),
       m_KeyQueueHead(0), m_KeyQueueTail(0), m_USBSticks(0),
@@ -159,6 +161,9 @@ CKernel::CKernel(void)
 CKernel::~CKernel(void) {}
 
 bool CKernel::Initialize(void) {
+  if (!mSerial.Initialize(115200)) {
+    return false;
+  }
   if (!mInterrupt.Initialize()) {
     return false;
   }
@@ -193,12 +198,11 @@ bool CKernel::Initialize(void) {
   // Settings saved by the BMA800XL menu win over cmdline.txt.
   mOptions.LoadSettings("SD:/bma800xl.cfg");
 
-  // Console UART logging is disabled so UART0 (GPIO14/15) remains free.
-  // Only SD card file logging (enable_logging=file) is supported.
+  // Until here the log went to the serial port (UART0). No setting means no log.
   const char *logging = mOptions.Get("enable_logging", "off");
   if (strcmp(logging, "file") == 0) {
     SetLogDestination(HOST_LOG_FILE);
-  } else {
+  } else if (strcmp(logging, "uart") != 0) {
     SetLogDestination(HOST_LOG_OFF);
   }
   if (!mConsole.Initialize()) {
@@ -893,7 +897,7 @@ int CKernel::GpioJoystick(int port) {
 }
 
 //
-// GPIO paddles (RP2040 ADC bridge on UART0, GPIO14/15, 921600 baud)
+// GPIO paddles (RP2040 ADC bridge on UART3, GPIO8 TX / GPIO9 RX, 921600 baud)
 //
 // Binary frame format (6 bytes): [0xAA, 0x55, POT0, POT1, POT2, POT3]
 //   POT0, POT1 -> GPIO port 1 paddles A & B
@@ -903,13 +907,13 @@ int CKernel::GpioJoystick(int port) {
 void CKernel::SetupGPIOPaddles(void) {
   if (!mPaddleSerial.Initialize(921600)) {
     mLogger.Write(FromKernel, LogWarning,
-                  "Cannot initialize UART0 for GPIO paddles");
+                  "Cannot initialize UART3 for GPIO paddles");
     return;
   }
   mPaddleSerial.SetOptions(0);
   m_bGPIOPaddles = true;
   mLogger.Write(FromKernel, LogNotice,
-                "GPIO paddles UART0 receiver enabled (921600 baud)");
+                "GPIO paddles UART3 receiver enabled (GPIO8/9, 921600 baud)");
 }
 
 void CKernel::FeedGPIOPaddleBytes(const uint8_t *data, unsigned length) {
@@ -1068,6 +1072,7 @@ void CKernel::PowerOff(void) {
   mLogger.Write(FromKernel, LogNotice, "Powering off");
   mLog.Close();
   mVideo.Blank();
+  CTimer::SimpleMsDelay(100); // the log out of the UART
   // First tell the firmware, as Linux does before every reboot, halt or
   // power off: the mailbox tag RPI_FIRMWARE_NOTIFY_REBOOT, 0x00030048, no
   // data (drivers/firmware/raspberrypi.c, rpi_firmware_notify_reboot and
@@ -1099,6 +1104,7 @@ void FlushStartupLog(void) {
 
 bool CKernel::SetLogDestination(int destination) {
   if (!mLog.SetDestination(destination)) {
+    mSerial.Write("Cannot open " LOG_FILE "\n", sizeof("Cannot open " LOG_FILE "\n") - 1);
     return false;
   }
   if (destination == HOST_LOG_FILE) {

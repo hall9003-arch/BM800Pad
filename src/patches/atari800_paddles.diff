@@ -23,7 +23,7 @@ index e5279880..d630bc97 100644
  #elif defined(GUI_SDL) && SDL2
  extern int Atari_POT(int);
 +#elif defined(BMA800XL)
-+/* BMA800XL: paddles from GPIO/UART0 or USB gamepad axes. */
++/* BMA800XL: paddles from GPIO/UART3 or USB gamepad axes. */
 +extern int Atari_POT(int);
 +extern int BMA_PadPaddles(int);
  #else

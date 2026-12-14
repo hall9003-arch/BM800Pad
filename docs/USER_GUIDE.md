@@ -58,7 +58,7 @@ status, and BMA800XL's own settings:
 | Controllers | Which gamepad is which joystick, the keypad and arrow keys as joystick 1, GPIO joysticks, the keyboard layout, and a **Joystick Test** that shows live what the Atari sees on each joystick port |
 | Video | Locking frames to the display, the border, the resolution (Pi 5), the CRT shader and its curvature, smooth scaling |
 | Sound | HDMI or headphones, the sound buffer |
-| Logging | Where the log goes: Off or File (`bma800xl.log`); UART console logging is disabled so UART0 (GPIO14/15) remains free (see Logging) |
+| Logging | Where the log goes: Off, UART (serial port) or File (`bma800xl.log` and serial port); changes at once (see Logging) |
 | Reboot, Shut Down | Shut Down also from a keyboard's power key: Fn+F10 on a Pi 400, which switches off; Fn+F10 starts it again |
 
 Settings are saved to `bma800xl.cfg` as soon as you change them. Most take
@@ -211,7 +211,7 @@ port's two paddles follow the first and second axis of *Paddle Axes*, with
 Mapping*) as the second's; in paddle mode press a button to claim an automatic
 port. For real Atari paddles on GPIO Ports 1 and 2 (4 paddles total: 2 on GPIO
 1 and 2 on GPIO 2), enable *GPIO Joysticks* (`gpio_joysticks=1`) and connect
-the RP2040 ADC bridge to UART0 (GPIO14/15 at 921,600 baud): *POT0/POT1* drive
+the RP2040 ADC bridge to UART3 (GPIO8 TX / GPIO9 RX at 921,600 baud): *POT0/POT1* drive
 Port 1 paddles A/B with fire buttons on GPIO27/GPIO22, and *POT2/POT3* drive
 Port 2 paddles A/B with fire buttons on GPIO12/GPIO13. *Joystick Test* shows
 the live paddle positions (0–228) and both fire buttons. Paddles work on
@@ -257,8 +257,8 @@ line is connected to ground when active. Use **F1 → Controllers → Joystick 1
 2 → Type** to choose *Joystick* or *Paddles* independently for each port. In
 the menus, any GPIO port in *Joystick* mode moves the cursor and fire selects
 an item; in *Paddles* mode, the Left/Right lines act as Paddle A/B fire buttons
-and `POT0–POT3` are read from the RP2040 ADC bridge over UART0 (GPIO14/15,
-921,600 baud; see `docs/PADDLE_INTEGRATION.md`).
+and `POT0–POT3` are read from the RP2040 ADC bridge over UART3 (GPIO8/9,
+921,600 baud; see `docs/WIRING_SCHEMATIC.md` and `docs/PADDLE_INTEGRATION.md`).
 
 | Joystick | Up     | Down   | Left   | Right  | Fire   |
 |----------|--------|--------|--------|--------|--------|
@@ -420,7 +420,8 @@ edited from the web UI.
 | `keypad_joystick`   | `0`, `1`                     | `1`      | Numeric keypad as joystick 1 |
 | `arrow_joystick`    | `0`, `1`                     | `0`      | Arrow keys as joystick 1 |
 | `gpio_joysticks`    | `0`, `1`                     | `0`      | Real joysticks on the GPIO header |
-| `enable_logging`    | `off`, `file`                | `off`    | Where the log goes (UART0/GPIO14/15 console logging is disabled; see Logging) |
+| `enable_logging`    | `off`, `uart`, `file`        | `off`    | Where the log goes (see Logging) |
+| `serial_monitor`    | `0`, `1`                     | `0`      | Allow atari800's monitor over the serial port (UART0 GPIO14/15, 115200 baud); needs `enable_logging=uart` or `file` |
 | `network`           | `off`, `ethernet`, `wifi`    | `off`    | Networking (see Networking and the web UI) |
 | `webui`             | `0`, `1`                     | `1`      | Web UI when networking is on |
 | `webui_pin`         | digits                       | none     | PIN for the web UI |
@@ -450,14 +451,14 @@ and the disks in use. Choose where it goes with *Logging* in the menu (it
 changes at once), or `enable_logging` in `cmdline.txt`:
 
 - **Off** (the default, also when `enable_logging` isn't set): no log.
-- **File**: writes `bma800xl.log` in the root of the SD card. The file starts
-  with what was logged since boot, is written to the card every few seconds,
-  and starts again at boot once it is over 1 MB. Download it from the web UI's
-  file manager to send with a bug report. Writing it costs a little time on
-  each frame, so switch it off once you have what you need.
-
-Serial/UART console logging is disabled so UART0 (GPIO14 and GPIO15) remains
-available for other functions.
+- **UART**: the serial port, GPIO14 TX and GPIO15 RX at 115200 baud
+  (all boards). Needs a USB serial adapter.
+- **File**: the serial port, and `bma800xl.log` in the root of the SD
+  card. The file starts with what was logged since boot, is written to the
+  card every few seconds, and starts again at boot once it is over 1 MB.
+  Download it from the web UI's file manager to send with a bug report.
+  Writing it costs a little time on each frame, so switch it off once you
+  have what you need.
 
 ## Troubleshooting
 

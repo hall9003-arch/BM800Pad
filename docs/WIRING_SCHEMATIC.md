@@ -2,11 +2,11 @@
 
 This wiring architecture eliminates all loose jumper wires between the RP2040-Zero adapter box and the Raspberry Pi 5 GPIO header while keeping **zero 5V on any DE-9 connector**:
 - **Power:** RP2040-Zero is powered via a standard **USB-A → USB-C cable** from any Raspberry Pi 5 USB port.
-- **UART0 Data (`921,600` baud):** Routed through the unused **Port 1 DE-9 Pins 9 & 5** between the RP2040 adapter box and the Raspberry Pi 5's Port 1 DE-9 jack, protected by `330 Ω` series resistors (`R6`/`R7`).
+- **UART3 Data (`921,600` baud):** RP2040-Zero `UART0` (`GP0`/`GP1`) is routed through the unused **Port 1 DE-9 Pins 9 & 5** to Raspberry Pi 5 **UART3 (`GPIO 9 / RXD3` Pin 21 & optional `GPIO 8 / TXD3` Pin 24)**, protected by `330 Ω` series resistors (`R6`/`R7`). This leaves **RPi 5 UART0 (`GPIO 14` / `GPIO 15`, Pins 8 & 10)** completely free for serial console logging (`115200` baud).
 - **Digital Joysticks & Paddle Fire Buttons:** Pass straight through DE-9 **Pins 1, 2, 3, 4, 6, and 8 (`GND`)** on both ports.
 
 Every pin is verified against:
-- **Raspberry Pi 5 BMA800XL kernel:** `src/kernel.cpp` (`kJoyGpio` and `CSerialDevice` UART0 device 0)
+- **Raspberry Pi 5 BMA800XL kernel:** `src/kernel.cpp` (`kJoyGpio`, `CSerialDevice` UART3 device 3 for paddles, and UART0 device 0 for console logging)
 - **Waveshare RP2040-Zero 4-paddle firmware:** `firmware/rp2040_paddles/main.c`
 - **Atari CX30 / CX40 DE-9 hardware pinout**
 
@@ -40,10 +40,9 @@ Every pin is verified against:
   |   | Pin 8 (GND)     |----+------------------------------>| Pin 8 (GND)         |----------+--> RPi5 Pin 6  (GND)
   |   |                 |    |                               |                     |          |
   |   | Pin 7 (+3.3V)   |<---+----[ R1A: 470 Ω ]----+        | Pin 7 = NC (0V!)    |          |
-  |   | Pin 9 (POT0 1A) |----+-----+                |        |                     |          |
-  |   | Pin 5 (POT1 1B) |----+--+  |                |        | Pin 9 (UART0 TX)    |--[R6 330Ω]--> RPi5 Pin 10 (GPIO 15 RXD0)
-  |   +-----------------+    |  |  |                |        | Pin 5 (UART0 RX)*   |<-[R7 330Ω]--- RPi5 Pin 8  (GPIO 14 TXD0)
-  |                          |  |  |                |        +---------------------+          |
+  |   | Pin 9 (POT0 1A) |----+-----+                |        | Pin 9 (UART TX->RX3)|--[R6 330Ω]--> RPi5 Pin 21 (GPIO 9 RXD3)
+  |   | Pin 5 (POT1 1B) |----+--+  |                |        | Pin 5 (UART RX<-TX3)*|<-[R7 330Ω]--- RPi5 Pin 24 (GPIO 8 TXD3)
+  |   +-----------------+    |  |  |                |        +---------------------+          |      (UART0 Pin 8/10 = Free for Logging!)
   |                          |  |  |                |             ^           |               |
   |                          |  |  |   +------------+-----+       |           |               |
   |                          |  |  |   |   RP2040-ZERO    |       |           |               |
@@ -90,8 +89,8 @@ Every pin is verified against:
 | **`R3`** | **`220 kΩ`**, ¼W, 1% metal film | **`GP27 (ADC1)` / Ctrl Port 1 Pin 5** → **`GND`** | Bottom voltage divider for 2-wire 1 MΩ **Paddle 1B (`POT1`)** |
 | **`R4`** | **`220 kΩ`**, ¼W, 1% metal film | **`GP28 (ADC2)` / Ctrl Port 2 Pin 9** → **`GND`** | Bottom voltage divider for 2-wire 1 MΩ **Paddle 2A (`POT2`)** |
 | **`R5`** | **`220 kΩ`**, ¼W, 1% metal film | **`GP29 (ADC3)` / Ctrl Port 2 Pin 5** → **`GND`** | Bottom voltage divider for 2-wire 1 MΩ **Paddle 2B (`POT3`)** |
-| **`R6`** | **`330 Ω`**, ¼W, 1% metal film | Series: **RPi 5 Port 1 DB9 Pin 9** → **RPi 5 Pin 10 (`GPIO 15 / RXD0`)** | Current-limiting & ESD protection for UART0 RX over the external DE-9 cable (`< 10 mA` fault limit; clean 921,600 baud edges) |
-| **`R7`** *(optional)* | **`330 Ω`**, ¼W, 1% metal film | Series: **RPi 5 Pin 8 (`GPIO 14 / TXD0`)** → **RPi 5 Port 1 DB9 Pin 5** | Optional protection for UART0 TX return line (omit if `GP1` / Pin 5 is not wired) |
+| **`R6`** | **`330 Ω`**, ¼W, 1% metal film | Series: **RPi 5 Port 1 DB9 Pin 9** → **RPi 5 Pin 21 (`GPIO 9 / RXD3`)** | Current-limiting & ESD protection for UART3 RX over the external DE-9 cable (`< 10 mA` fault limit; clean 921,600 baud edges) |
+| **`R7`** *(optional)* | **`330 Ω`**, ¼W, 1% metal film | Series: **RPi 5 Pin 24 (`GPIO 8 / TXD3`)** → **RPi 5 Port 1 DB9 Pin 5** | Optional protection for UART3 TX return line (omit if `GP1` / Pin 5 is not wired) |
 | **`C1–C4`** *(optional)* | **`0.01 µF` (`10 nF`)** ceramic | Across each **`R2–R5`** (`GP26–GP29` to `GND`) | Hardware RC low-pass filter (~72 Hz cutoff) to eliminate wiper noise on vintage Atari pots |
 
 > **Alternative divider values:** If you install **`100 kΩ` (1%)** resistors for `R2–R5`, tie **`GP2` → `GND`** on the RP2040-Zero (LED turns dim cyan). If using **3-wire linear pots**, omit `R2–R5` and tie **`GP3` → `GND`** (LED turns dim blue).
@@ -100,7 +99,7 @@ Every pin is verified against:
 
 ## 4. Complete Verified Pin-to-Pin Netlist
 
-### A. Power, Ground & UART0 (No Direct RP2040-to-RPi5 GPIO Jumpers)
+### A. Power, Ground, Paddle UART3 & Console UART0 (No Direct RP2040-to-RPi5 GPIO Jumpers)
 
 | Signal | Controller DE-9 In | Waveshare RP2040-Zero | DB9 Out → RPi 5 DB9 In | Raspberry Pi 5 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -108,8 +107,9 @@ Every pin is verified against:
 | **Common Ground** | **Port 1 & 2 Pin 8** | **`GND`** | **Port 1 & 2 Pin 8** | **Pin 6 (`GND`)** & **Pin 34 (`GND`)** |
 | **3.3V Pot Supply (P1)** | **Port 1 Pin 7** | **`3V3`** via **`R1A (470 Ω)`** | **Port 1 Pin 7 = NC (0V)** | *(Not connected)* |
 | **3.3V Pot Supply (P2)** | **Port 2 Pin 7** | **`3V3`** via **`R1B (470 Ω)`** | **Port 2 Pin 7 = NC (0V)** | *(Not connected)* |
-| **UART0 Binary Data** | *(Not connected)* | **`GP0` (`UART0 TX`)** | **Port 1 Pin 9** | **`R6 (330 Ω)` → Pin 10 (`GPIO 15 / RXD0`)** |
-| **UART0 RX (optional)** | *(Not connected)* | **`GP1` (`UART0 RX`)** | **Port 1 Pin 5** | **`R7 (330 Ω)` ← Pin 8 (`GPIO 14 / TXD0`)** |
+| **Paddle UART TX→RX3** | *(Not connected)* | **`GP0` (`UART0 TX`)** | **Port 1 Pin 9** | **`R6 (330 Ω)` → Pin 21 (`GPIO 9 / RXD3`)** |
+| **Paddle UART RX←TX3** | *(Not connected)* | **`GP1` (`UART0 RX`, opt.)** | **Port 1 Pin 5** | **`R7 (330 Ω)` ← Pin 24 (`GPIO 8 / TXD3`)** |
+| **Console UART0 (Log)** | — | — | — | **Pin 8 (`GPIO 14 / TXD0`) & Pin 10 (`GPIO 15 / RXD0`) — FREE (`115200` baud)** |
 
 ### B. Analog Paddle Channels (Isolated Inside the RP2040 Adapter Box)
 
@@ -144,4 +144,4 @@ Every pin is verified against:
 3. **Internal isolation on Port 1 (`∞ Ω`):** Verify open circuit between **Controller Port 1 Pin 9** (`GP26`) and **Output Port 1 Pin 9** (`GP0`), between **Controller Port 1 Pin 5** (`GP27`) and **Output Port 1 Pin 5** (`GP1`), and between **Controller Pin 7** and **Output Pin 7** on both ports.
 4. **3.3V protection resistors (`470 Ω`):** Measure `470 Ω` from RP2040-Zero `3V3` to Controller Port 1 Pin 7, and `470 Ω` to Controller Port 2 Pin 7.
 5. **Divider resistors (`220 kΩ`):** With no paddles plugged in, measure `~220 kΩ` from each of `GP26`, `GP27`, `GP28`, and `GP29` to `GND`.
-6. **UART0 crossover (`330 Ω`):** With the Port 1 DE-9 cable connected, measure `330 Ω` from RP2040-Zero **`GP0`** to RPi 5 **Pin 10 (`GPIO 15 / RXD0`)** (and `330 Ω` from **`GP1`** to **Pin 8 (`GPIO 14 / TXD0`)** if wired).
+6. **UART3 crossover (`330 Ω`):** With the Port 1 DE-9 cable connected, measure `330 Ω` from RP2040-Zero **`GP0`** to RPi 5 **Pin 21 (`GPIO 9 / RXD3`)** (and `330 Ω` from **`GP1`** to **Pin 24 (`GPIO 8 / TXD3`)** if wired). Confirm RPi 5 **Pins 8 & 10 (`GPIO 14 / 15`)** remain completely open to your DE-9 cables so UART0 console logging stays isolated.
