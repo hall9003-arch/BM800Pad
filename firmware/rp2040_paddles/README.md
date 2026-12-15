@@ -74,7 +74,7 @@ Plug the RP2040-Zero into a PC over USB-C and open its serial port (any baud rat
 POT[114 228 |  42 190]  ADC[1250    0 | 2180  875]  (2-wire 1M + 220k divider)
 ```
 
-Interactive commands: `1` (220 kΩ divider), `2` (100 kΩ divider), `3` (3-wire linear), `i` (invert), `r` (follow jumpers), `m` (toggle monitor), `h` (help).
+Interactive commands: `1` (220 kΩ divider), `2` (100 kΩ divider), `3` (3-wire linear), `i` (invert), `c` (toggle RGB/GRB LED order), `r` (follow jumpers), `m` (toggle monitor), `h` (help).
 
 ---
 
