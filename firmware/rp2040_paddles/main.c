@@ -45,7 +45,8 @@
 #include "pico/stdlib.h"
 #include "ws2812.pio.h"
 
-/* UART0 to Raspberry Pi 5 (GP0 TX -> RPi5 GPIO15 RXD0, GP1 RX <- RPi5 GPIO14 TXD0) */
+/* UART0 to Raspberry Pi 5 UART3 (GP0 TX -> RPi5 Pin 21 / GPIO9 RXD3 via R6 330 Ohm;
+ * optional GP1 RX <- RPi5 Pin 24 / GPIO8 TXD3). Leaves RPi5 UART0 (GPIO14/15) free. */
 #define PADDLE_UART          uart0
 #define PADDLE_UART_BAUD     921600u
 #define PADDLE_UART_TX_PIN   0u
@@ -67,7 +68,9 @@
 #define NUM_PADDLES          4u
 #define ADC_FIRST_GPIO       26u
 
-/* Oversampling & rolling average parameters */
+/* Oversampling, high-Z mux settling & rolling average parameters */
+#define ADC_SETTLE_US        5u    /* settling delay after mux switch for 220k/1M breadboard pots */
+#define ADC_DISCARD_SAMPLES  2u    /* dummy conversions discarded after mux switch */
 #define BURST_SAMPLES        8u    /* 8 samples per channel per 1 ms tick */
 #define RING_LEN             4u    /* 4 ms rolling window */
 #define ADC_HYSTERESIS       4     /* +/-4 counts out of 4095 (~0.1%) */
@@ -198,8 +201,12 @@ static uint8_t scale_adc_to_pot(uint32_t adc, enum paddle_scale_mode mode, bool 
 static uint16_t read_adc_channel_burst(uint channel)
 {
     adc_select_input(channel);
-    /* Discard first conversion after mux switch to avoid high-Z crosstalk. */
-    (void)adc_read();
+    /* Allow S&H capacitance to settle on high-impedance (220 kOhm / 1 MOhm)
+     * dual-port breadboard paddle lines before sampling. */
+    sleep_us(ADC_SETTLE_US);
+    for (uint d = 0; d < ADC_DISCARD_SAMPLES; d++) {
+        (void)adc_read();
+    }
 
     uint32_t sum = 0;
     for (uint i = 0; i < BURST_SAMPLES; i++) {
@@ -227,8 +234,9 @@ static void update_status_led(enum paddle_scale_mode mode, bool active)
 
 static void print_usb_help(void)
 {
-    printf("\r\nBMA800XL Waveshare RP2040-Zero 4-Paddle Bridge (UART0 @ %u baud)\r\n",
+    printf("\r\nBMA800XL Waveshare RP2040-Zero Dual-Port 4-Paddle Bridge (UART0 -> RPi5 UART3 @ %u baud)\r\n",
            (unsigned)PADDLE_UART_BAUD);
+    printf("Port 1: POT0=GP26 (J1 Pin 9), POT1=GP27 (J1 Pin 5) | Port 2: POT2=GP28 (J2 Pin 9), POT3=GP29 (J2 Pin 5)\r\n");
     printf("Commands: [1] 220k divider  [2] 100k divider  [3] 3-wire linear\r\n");
     printf("          [i] toggle invert [r] use jumpers   [m] toggle monitor  [h] help\r\n");
 }

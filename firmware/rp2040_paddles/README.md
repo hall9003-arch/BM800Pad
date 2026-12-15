@@ -27,15 +27,15 @@ that reads **4 Atari paddle potentiometers** (`GP26–GP29` / `ADC0–ADC3`) and
 
 | RP2040-Zero Pin | Signal / Role | Connects To |
 | :--- | :--- | :--- |
-| **`5V`** | Board Power In | Raspberry Pi 5 Pin 2 (`5V`) *(or power via USB-C)* |
-| **`GND`** | Common Ground | Raspberry Pi 5 Pin 6 (`GND`) + DE-9 Port 1 & 2 Pin 8 |
-| **`3V3`** | 3.3V Analog Supply | **`470 Ω` resistor** → DE-9 Port 1 & 2 Pin 7 (`+V` pot supply) |
-| **`GP0`** | `UART0 TX` (921,600 8N1) | Raspberry Pi 5 Pin 21 (`GPIO 9 / RXD3`) via `R6 = 330 Ω` *(or via Port 1 DB9 Pin 9)* |
-| **`GP1`** | `UART0 RX` | Raspberry Pi 5 Pin 24 (`GPIO 8 / TXD3`) via `R7 = 330 Ω` *(optional)* |
-| **`GP26`** (`ADC0`) | **POT0** — Port 1 Paddle A | DE-9 Port 1 Pin 9 (+ `220 kΩ` 1% resistor to `GND` for 2-wire Atari pots) |
-| **`GP27`** (`ADC1`) | **POT1** — Port 1 Paddle B | DE-9 Port 1 Pin 5 (+ `220 kΩ` 1% resistor to `GND` for 2-wire Atari pots) |
-| **`GP28`** (`ADC2`) | **POT2** — Port 2 Paddle A | DE-9 Port 2 Pin 9 (+ `220 kΩ` 1% resistor to `GND` for 2-wire Atari pots) |
-| **`GP29`** (`ADC3`) | **POT3** — Port 2 Paddle B | DE-9 Port 2 Pin 5 (+ `220 kΩ` 1% resistor to `GND` for 2-wire Atari pots) |
+| **`5V`** | Board Power In | Leave NC when powered via USB-C from any Raspberry Pi 5 USB-A port |
+| **`GND`** | Common Ground | Breadboard `(−)` rail ↔ RPi 5 Pin 6 (`GND`) + DE-9 Port 1 & 2 Pin 8 |
+| **`3V3`** | 3.3V Analog Supply | **`R1A = 470 Ω`** → DE-9 Port 1 Pin 7; **`R1B = 470 Ω`** → DE-9 Port 2 Pin 7 |
+| **`GP0`** | `UART0 TX` (921,600 8N1) | **`R6 = 330 Ω`** → Raspberry Pi 5 Pin 21 (`GPIO 9 / RXD3`) |
+| **`GP1`** | `UART0 RX` *(unused)* | Optional / leave unconnected in direct breadboard build |
+| **`GP26`** (`ADC0`) | **POT0** — Port 1 Paddle A | DE-9 Port 1 Pin 9 (+ **`R2 = 220 kΩ`** 1% resistor to `GND`) |
+| **`GP27`** (`ADC1`) | **POT1** — Port 1 Paddle B | DE-9 Port 1 Pin 5 (+ **`R3 = 220 kΩ`** 1% resistor to `GND`) |
+| **`GP28`** (`ADC2`) | **POT2** — Port 2 Paddle A | DE-9 Port 2 Pin 9 (+ **`R4 = 220 kΩ`** 1% resistor to `GND`) |
+| **`GP29`** (`ADC3`) | **POT3** — Port 2 Paddle B | DE-9 Port 2 Pin 5 (+ **`R5 = 220 kΩ`** 1% resistor to `GND`) |
 | **`GP16`** *(internal)* | Onboard WS2812B LED | Status LED (Green = 220 kΩ mode, Cyan = 100 kΩ, Blue = 3-wire linear) |
 
 *(Optional: adding a `0.01 µF` ceramic capacitor from each ADC pin `GP26–GP29` to `GND` further suppresses wiper noise on vintage Atari paddles.)*

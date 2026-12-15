@@ -1,1 +1,1 @@
-fast=true audio_out=auto
+fast=true audio_out=auto gpio_joysticks=1

@@ -1,0 +1,650 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1760 1120" width="1760" height="1120" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <pattern id="bg-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="0.85" fill="#CBD5E1"/>
+    </pattern>
+
+    <filter id="board-shadow" x="-3%" y="-3%" width="106%" height="108%">
+      <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#0F172A" flood-opacity="0.16"/>
+    </filter>
+    <filter id="part-shadow" x="-8%" y="-8%" width="116%" height="120%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0F172A" flood-opacity="0.22"/>
+    </filter>
+
+    <linearGradient id="metal-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E2E8F0"/><stop offset="50%" stop-color="#CBD5E1"/><stop offset="100%" stop-color="#94A3B8"/>
+    </linearGradient>
+    <linearGradient id="usbc-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F1F5F9"/><stop offset="50%" stop-color="#CBD5E1"/><stop offset="100%" stop-color="#94A3B8"/>
+    </linearGradient>
+    <linearGradient id="res-body-h" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#93C5FD"/><stop offset="45%" stop-color="#3B82F6"/><stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="res-body-v" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#93C5FD"/><stop offset="45%" stop-color="#3B82F6"/><stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+
+    <g id="hole">
+      <rect x="-4.2" y="-4.2" width="8.4" height="8.4" rx="1.4" fill="#334155" stroke="#94A3B8" stroke-width="0.7"/>
+      <rect x="-2.4" y="-2.4" width="4.8" height="4.8" rx="0.8" fill="#0F172A"/>
+    </g>
+
+    <!-- 10-hole terminal column: a..e at y=278..374, f..j at y=438..534 -->
+    <g id="bb-col">
+      <use href="#hole" y="278"/><use href="#hole" y="302"/><use href="#hole" y="326"/><use href="#hole" y="350"/><use href="#hole" y="374"/>
+      <use href="#hole" y="438"/><use href="#hole" y="462"/><use href="#hole" y="486"/><use href="#hole" y="510"/><use href="#hole" y="534"/>
+    </g>
+
+    <g id="rail-5">
+      <use href="#hole" x="0"/><use href="#hole" x="26"/><use href="#hole" x="52"/><use href="#hole" x="78"/><use href="#hole" x="104"/>
+    </g>
+  </defs>
+
+  <!-- Sheet Background & Frame -->
+  <rect x="0" y="0" width="1760" height="1120" fill="#F1F5F9"/>
+  <rect x="12" y="12" width="1736" height="1096" rx="12" fill="url(#bg-grid)" stroke="#334155" stroke-width="2"/>
+
+  <!-- ===================================================================== -->
+  <!-- HEADER BANNER                                                         -->
+  <!-- ===================================================================== -->
+  <rect x="24" y="22" width="1712" height="72" rx="10" fill="#0F172A"/>
+  <text x="44" y="51" fill="#F8FAFC" font-size="19.5" font-weight="800" letter-spacing="0.2">
+    BMA800XL — Dual DE-9 Breadboard Wiring Diagram (2 Joysticks or 4 Paddles → RP2040-Zero → Direct RPi 5 GPIO)
+  </text>
+  <text x="44" y="77" fill="#94A3B8" font-size="13" font-weight="500">
+    Port 1 (Bank 1: GPIO 17/18/27/22/23 + POT0/1) &amp; Port 2 (Bank 2: GPIO 5/6/12/13/19 + POT2/3)  •  UART3 on Pin 21  •  7 Resistors (R1A, R1B, R2–R6)
+  </text>
+
+  <g transform="translate(1306, 37)">
+    <rect x="0" y="0" width="132" height="40" rx="6" fill="#7F1D1D" stroke="#F87171" stroke-width="1.2"/>
+    <text x="66" y="17" text-anchor="middle" fill="#FECACA" font-size="10.5" font-weight="800">ZERO 5V ON RAIL</text>
+    <text x="66" y="32" text-anchor="middle" fill="#FCA5A5" font-size="9.5">USB-C Powers 2040</text>
+
+    <rect x="142" y="0" width="132" height="40" rx="6" fill="#14532D" stroke="#4ADE80" stroke-width="1.2"/>
+    <text x="208" y="17" text-anchor="middle" fill="#DCFCE7" font-size="10.5" font-weight="800">7 RESISTORS</text>
+    <text x="208" y="32" text-anchor="middle" fill="#86EFAC" font-size="9.5">2×470, 4×220k, 1×330</text>
+
+    <rect x="284" y="0" width="132" height="40" rx="6" fill="#1E3A8A" stroke="#60A5FA" stroke-width="1.2"/>
+    <text x="350" y="17" text-anchor="middle" fill="#DBEAFE" font-size="10.5" font-weight="800">2 DE-9 PORTS</text>
+    <text x="350" y="32" text-anchor="middle" fill="#93C5FD" font-size="9.5">2 Joy / 4 Paddles</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- SOLDERLESS HALF-SIZE BREADBOARD (30 COLS, x=290..1150, y=178..636)    -->
+  <!-- ===================================================================== -->
+  <g filter="url(#board-shadow)">
+    <rect x="290" y="178" width="860" height="458" rx="12" fill="#FCFBF7" stroke="#CBD5E1" stroke-width="2.5"/>
+    <rect x="298" y="186" width="844" height="442" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.2"/>
+
+    <!-- Top Unused Power Rails -->
+    <line x1="320" y1="197" x2="1118" y2="197" stroke="#EF4444" stroke-width="2" opacity="0.4"/>
+    <line x1="320" y1="246" x2="1118" y2="246" stroke="#3B82F6" stroke-width="2" opacity="0.4"/>
+    <text x="308" y="213" text-anchor="middle" fill="#EF4444" font-size="13" font-weight="800" opacity="0.45">+</text>
+    <text x="308" y="238" text-anchor="middle" fill="#3B82F6" font-size="14" font-weight="800" opacity="0.45">−</text>
+    <text x="720" y="225" text-anchor="middle" fill="#94A3B8" font-size="10" font-weight="600">(Top Power Rails Unused — Kept Clear)</text>
+
+    <!-- Bottom Active Power Rails -->
+    <rect x="318" y="566" width="804" height="24" rx="4" fill="#FEE2E2" opacity="0.7"/>
+    <rect x="318" y="592" width="804" height="24" rx="4" fill="#DBEAFE" opacity="0.7"/>
+    <line x1="320" y1="566" x2="1118" y2="566" stroke="#DC2626" stroke-width="2.4"/>
+    <line x1="320" y1="617" x2="1118" y2="617" stroke="#1D4ED8" stroke-width="2.4"/>
+    <text x="308" y="583" text-anchor="middle" fill="#DC2626" font-size="14" font-weight="900">+</text>
+    <text x="308" y="609" text-anchor="middle" fill="#1D4ED8" font-size="15" font-weight="900">−</text>
+    <text x="1134" y="583" text-anchor="middle" fill="#DC2626" font-size="14" font-weight="900">+</text>
+    <text x="1134" y="609" text-anchor="middle" fill="#1D4ED8" font-size="15" font-weight="900">−</text>
+
+    <!-- Center DIP Ravine -->
+    <rect x="318" y="392" width="804" height="28" rx="4" fill="#E2E8F0" stroke="#CBD5E1" stroke-width="1"/>
+    <line x1="322" y1="406" x2="1118" y2="406" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="6 6"/>
+    <text x="480" y="410" text-anchor="middle" fill="#64748B" font-size="9" font-weight="700">▲ PORT 1 (TOP)  |  ▼ PORT 2 (BOTTOM)</text>
+
+    <!-- Row Letters -->
+    <g fill="#64748B" font-size="11" font-weight="700" text-anchor="middle">
+      <text x="316" y="282">a</text><text x="316" y="306">b</text><text x="316" y="330">c</text><text x="316" y="354">d</text><text x="316" y="378">e</text>
+      <text x="316" y="442">f</text><text x="316" y="466">g</text><text x="316" y="490">h</text><text x="316" y="514">i</text><text x="316" y="538">j</text>
+      <text x="1126" y="282">a</text><text x="1126" y="306">b</text><text x="1126" y="330">c</text><text x="1126" y="354">d</text><text x="1126" y="378">e</text>
+      <text x="1126" y="442">f</text><text x="1126" y="466">g</text><text x="1126" y="490">h</text><text x="1126" y="514">i</text><text x="1126" y="538">j</text>
+    </g>
+
+    <!-- Key Column Numbers (col c at x = 342 + (c-1)*26) -->
+    <g fill="#64748B" font-size="9.5" font-weight="700" text-anchor="middle">
+      <text x="368" y="264">2</text><text x="420" y="264">4</text><text x="472" y="264">6</text>
+      <text x="524" y="264">8</text><text x="576" y="264">10</text>
+      <text x="706" y="264">15</text><text x="758" y="264">17</text><text x="784" y="264">18</text>
+      <text x="810" y="264">19</text><text x="836" y="264">20</text><text x="862" y="264">21</text>
+      <text x="888" y="264">22</text><text x="914" y="264">23</text><text x="966" y="264">25</text>
+      <text x="1018" y="264">27</text><text x="1096" y="264">30</text>
+
+      <text x="368" y="556">2</text><text x="420" y="556">4</text><text x="472" y="556">6</text>
+      <text x="524" y="556">8</text><text x="576" y="556">10</text>
+      <text x="706" y="556">15</text><text x="862" y="556">21</text>
+      <text x="914" y="556">23</text><text x="966" y="556">25</text>
+      <text x="1018" y="556">27</text><text x="1096" y="556">30</text>
+    </g>
+
+    <!-- 30 Terminal Columns (Cols 1..30) -->
+    <g>
+      <use href="#bb-col" x="342"/><use href="#bb-col" x="368"/><use href="#bb-col" x="394"/><use href="#bb-col" x="420"/><use href="#bb-col" x="446"/>
+      <use href="#bb-col" x="472"/><use href="#bb-col" x="498"/><use href="#bb-col" x="524"/><use href="#bb-col" x="550"/><use href="#bb-col" x="576"/>
+      <use href="#bb-col" x="602"/><use href="#bb-col" x="628"/><use href="#bb-col" x="654"/><use href="#bb-col" x="680"/><use href="#bb-col" x="706"/>
+      <use href="#bb-col" x="732"/><use href="#bb-col" x="758"/><use href="#bb-col" x="784"/><use href="#bb-col" x="810"/><use href="#bb-col" x="836"/>
+      <use href="#bb-col" x="862"/><use href="#bb-col" x="888"/><use href="#bb-col" x="914"/><use href="#bb-col" x="940"/><use href="#bb-col" x="966"/>
+      <use href="#bb-col" x="992"/><use href="#bb-col" x="1018"/><use href="#bb-col" x="1044"/><use href="#bb-col" x="1070"/><use href="#bb-col" x="1096"/>
+    </g>
+
+    <!-- Bottom Power Rail Holes (+ at y=578, - at y=604) -->
+    <g transform="translate(0, 578)">
+      <use href="#rail-5" x="368"/><use href="#rail-5" x="524"/><use href="#rail-5" x="680"/><use href="#rail-5" x="836"/><use href="#rail-5" x="992"/>
+    </g>
+    <g transform="translate(0, 604)">
+      <use href="#rail-5" x="368"/><use href="#rail-5" x="524"/><use href="#rail-5" x="680"/><use href="#rail-5" x="836"/><use href="#rail-5" x="992"/>
+    </g>
+
+    <!-- Active Bus Strip Highlights -->
+    <g opacity="0.22" stroke-width="13" stroke-linecap="round">
+      <!-- Port 1 Bank 1 (Top Cols 2,4,6,8,10) -->
+      <line x1="368" y1="278" x2="368" y2="374" stroke="#0F766E"/>
+      <line x1="420" y1="278" x2="420" y2="374" stroke="#16A34A"/>
+      <line x1="472" y1="278" x2="472" y2="374" stroke="#0284C7"/>
+      <line x1="524" y1="278" x2="524" y2="374" stroke="#0D9488"/>
+      <line x1="576" y1="278" x2="576" y2="374" stroke="#15803D"/>
+      <!-- Port 2 Bank 2 (Bottom Cols 2,4,6,8,10) -->
+      <line x1="368" y1="438" x2="368" y2="534" stroke="#9333EA"/>
+      <line x1="420" y1="438" x2="420" y2="534" stroke="#7E22CE"/>
+      <line x1="472" y1="438" x2="472" y2="534" stroke="#DB2777"/>
+      <line x1="524" y1="438" x2="524" y2="534" stroke="#C026D3"/>
+      <line x1="576" y1="438" x2="576" y2="534" stroke="#6D28D9"/>
+      <!-- UART3 Cols 23, 27 -->
+      <line x1="914" y1="278" x2="914" y2="326" stroke="#2563EB"/>
+      <line x1="1018" y1="278" x2="1018" y2="374" stroke="#2563EB"/>
+      <!-- 4x Analog Pots (Cols 17..20) + 3V3 (21) + GND (22) + Port 2 3V3 Out (25) -->
+      <line x1="758" y1="462" x2="758" y2="534" stroke="#D97706"/>
+      <line x1="784" y1="462" x2="784" y2="534" stroke="#EA580C"/>
+      <line x1="810" y1="462" x2="810" y2="534" stroke="#CA8A04"/>
+      <line x1="836" y1="462" x2="836" y2="534" stroke="#E11D48"/>
+      <line x1="862" y1="462" x2="862" y2="534" stroke="#DC2626"/>
+      <line x1="888" y1="462" x2="888" y2="534" stroke="#1E293B"/>
+      <line x1="966" y1="486" x2="966" y2="534" stroke="#DC2626"/>
+    </g>
+  </g>
+
+  <text x="720" y="168" text-anchor="middle" fill="#0F172A" font-size="13.5" font-weight="800">
+    HALF-SIZE SOLDERLESS BREADBOARD (30 COLUMNS — PORT 1 TOP / PORT 2 BOTTOM)
+  </text>
+  <rect x="442" y="623" width="256" height="22" rx="4" fill="#FEE2E2" stroke="#DC2626" stroke-width="1"/>
+  <text x="570" y="638" text-anchor="middle" fill="#991B1B" font-size="10.2" font-weight="800">
+    Bottom (+) Rail = Port 1 +3.3V (via R1A 470 Ω)
+  </text>
+  <rect x="720" y="623" width="246" height="22" rx="4" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="1"/>
+  <text x="843" y="638" text-anchor="middle" fill="#1E3A8A" font-size="10.2" font-weight="800">
+    Bottom (−) Rail = Common Ground (GND)
+  </text>
+
+  <!-- ===================================================================== -->
+  <!-- WAVESHARE RP2040-ZERO ON BREADBOARD (Cols 15..23, rows c & g)         -->
+  <!-- ===================================================================== -->
+  <g filter="url(#part-shadow)">
+    <rect x="690" y="314" width="242" height="160" rx="8" fill="#1E293B" stroke="#0F172A" stroke-width="2.2"/>
+    <rect x="698" y="322" width="226" height="144" rx="5" fill="#0F172A" stroke="#334155" stroke-width="1"/>
+
+    <!-- USB-C Metal Connector on RIGHT edge -->
+    <rect x="920" y="366" width="30" height="56" rx="5" fill="url(#usbc-grad)" stroke="#475569" stroke-width="1.8"/>
+    <text x="935" y="398" text-anchor="middle" fill="#1E293B" font-size="8.5" font-weight="800" transform="rotate(-90 935 398)">USB-C</text>
+
+    <!-- RP2040 Chip -->
+    <rect x="770" y="368" width="52" height="52" rx="3" fill="#334155" stroke="#64748B" stroke-width="1.2"/>
+    <text x="796" y="391" text-anchor="middle" fill="#F8FAFC" font-size="10" font-weight="800">RP2040</text>
+    <text x="796" y="404" text-anchor="middle" fill="#38BDF8" font-size="8.5" font-weight="700">ZERO</text>
+
+    <!-- Status LED -->
+    <rect x="836" y="368" width="18" height="18" rx="3" fill="#14532D" stroke="#4ADE80" stroke-width="1.2"/>
+    <circle cx="845" cy="377" r="5" fill="#22C55E"/>
+    <text x="845" y="396" text-anchor="middle" fill="#86EFAC" font-size="7.5" font-weight="700">LED</text>
+
+    <!-- BOOT & RST -->
+    <rect x="866" y="367" width="22" height="16" rx="3" fill="#E2E8F0" stroke="#64748B" stroke-width="1"/><circle cx="877" cy="375" r="4" fill="#334155"/><text x="877" y="363" text-anchor="middle" fill="#94A3B8" font-size="7.5" font-weight="700">BOOT</text>
+    <rect x="866" y="403" width="22" height="16" rx="3" fill="#E2E8F0" stroke="#64748B" stroke-width="1"/><circle cx="877" cy="411" r="4" fill="#334155"/><text x="877" y="429" text-anchor="middle" fill="#94A3B8" font-size="7.5" font-weight="700">RST</text>
+
+    <text x="734" y="390" text-anchor="middle" fill="#CBD5E1" font-size="8.5" font-weight="700">Waveshare</text>
+    <text x="734" y="402" text-anchor="middle" fill="#94A3B8" font-size="7.5">4-Paddle</text>
+
+    <!-- TOP 9 HEADER PINS (row c, y=326, cols 15..23: GP8..GP0) -->
+    <circle cx="706" cy="326" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="706" y="342" text-anchor="middle" fill="#94A3B8" font-size="8">8</text>
+    <circle cx="732" cy="326" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="732" y="342" text-anchor="middle" fill="#94A3B8" font-size="8">7</text>
+    <circle cx="758" cy="326" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="758" y="342" text-anchor="middle" fill="#94A3B8" font-size="8">6</text>
+    <circle cx="784" cy="326" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="784" y="342" text-anchor="middle" fill="#94A3B8" font-size="8">5</text>
+    <circle cx="810" cy="326" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="810" y="342" text-anchor="middle" fill="#94A3B8" font-size="8">4</text>
+    <circle cx="836" cy="326" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="836" y="342" text-anchor="middle" fill="#94A3B8" font-size="8">3</text>
+    <circle cx="862" cy="326" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="862" y="342" text-anchor="middle" fill="#94A3B8" font-size="8">2</text>
+    <circle cx="888" cy="326" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="888" y="342" text-anchor="middle" fill="#94A3B8" font-size="8">1</text>
+    <circle cx="914" cy="326" r="6" fill="#3B82F6" stroke="#DBEAFE" stroke-width="1.5"/>
+    <text x="914" y="345" text-anchor="middle" fill="#93C5FD" font-size="9.5" font-weight="800">GP0</text>
+    <text x="914" y="355" text-anchor="middle" fill="#60A5FA" font-size="7.5" font-weight="700">TX</text>
+
+    <!-- BOTTOM 9 HEADER PINS (row g, y=462, cols 15..23: GP14,15,26,27,28,29,3V3,GND,5V) -->
+    <circle cx="706" cy="462" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="706" y="451" text-anchor="middle" fill="#94A3B8" font-size="7.5">14</text>
+    <circle cx="732" cy="462" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="732" y="451" text-anchor="middle" fill="#94A3B8" font-size="7.5">15</text>
+    <circle cx="758" cy="462" r="6" fill="#F59E0B" stroke="#FEF3C7" stroke-width="1.5"/><text x="758" y="450" text-anchor="middle" fill="#FDE68A" font-size="8.5" font-weight="800">26</text><text x="758" y="440" text-anchor="middle" fill="#FBBF24" font-size="7" font-weight="700">A0</text>
+    <circle cx="784" cy="462" r="6" fill="#EA580C" stroke="#FFEDD5" stroke-width="1.5"/><text x="784" y="450" text-anchor="middle" fill="#FED7AA" font-size="8.5" font-weight="800">27</text><text x="784" y="440" text-anchor="middle" fill="#FB923C" font-size="7" font-weight="700">A1</text>
+    <circle cx="810" cy="462" r="6" fill="#CA8A04" stroke="#FEF9C3" stroke-width="1.5"/><text x="810" y="450" text-anchor="middle" fill="#FEF08A" font-size="8.5" font-weight="800">28</text><text x="810" y="440" text-anchor="middle" fill="#FACC15" font-size="7" font-weight="700">A2</text>
+    <circle cx="836" cy="462" r="6" fill="#E11D48" stroke="#FFE4E6" stroke-width="1.5"/><text x="836" y="450" text-anchor="middle" fill="#FDA4AF" font-size="8.5" font-weight="800">29</text><text x="836" y="440" text-anchor="middle" fill="#FB7185" font-size="7" font-weight="700">A3</text>
+    <circle cx="862" cy="462" r="6" fill="#EF4444" stroke="#FEE2E2" stroke-width="1.5"/><text x="862" y="450" text-anchor="middle" fill="#FCA5A5" font-size="8.5" font-weight="800">3V3</text>
+    <circle cx="888" cy="462" r="6" fill="#475569" stroke="#F8FAFC" stroke-width="1.5"/><text x="888" y="450" text-anchor="middle" fill="#E2E8F0" font-size="8.5" font-weight="800">GND</text>
+    <circle cx="914" cy="462" r="5.2" fill="#64748B" stroke="#CBD5E1" stroke-width="1"/><text x="914" y="450" text-anchor="middle" fill="#94A3B8" font-size="8">5V</text><text x="914" y="440" text-anchor="middle" fill="#64748B" font-size="7">NC</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- ALL 7 IDENTIFIED RESISTORS ON THE BREADBOARD                          -->
+  <!-- ===================================================================== -->
+
+  <!-- R6: 330 Ohm (UART3 RX Protection) b23 (914,302) -> b27 (1018,302) -->
+  <g filter="url(#part-shadow)">
+    <line x1="914" y1="302" x2="1018" y2="302" stroke="#94A3B8" stroke-width="3.2" stroke-linecap="round"/>
+    <circle cx="914" cy="302" r="3.8" fill="#475569"/><circle cx="1018" cy="302" r="3.8" fill="#475569"/>
+    <rect x="938" y="293" width="56" height="18" rx="7" fill="url(#res-body-h)" stroke="#1E3A8A" stroke-width="1.2"/>
+    <rect x="946" y="293.5" width="4.5" height="17" fill="#F97316"/>
+    <rect x="955" y="293.5" width="4.5" height="17" fill="#F97316"/>
+    <rect x="964" y="293.5" width="4.5" height="17" fill="#0F172A"/>
+    <rect x="973" y="293.5" width="4.5" height="17" fill="#0F172A"/>
+    <rect x="983" y="293.5" width="4" height="17" fill="#78350F"/>
+    <line x1="966" y1="293" x2="966" y2="237" stroke="#2563EB" stroke-width="1.2"/>
+    <rect x="920" y="206" width="92" height="31" rx="5" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/>
+    <text x="966" y="220" text-anchor="middle" fill="#1E40AF" font-size="11" font-weight="800">R6: 330 Ω</text>
+    <text x="966" y="232" text-anchor="middle" fill="#1D4ED8" font-size="8.5" font-weight="700">b23→b27 (UART)</text>
+  </g>
+
+  <!-- R2..R5: 4x 220 kOhm (Red-Red-Black-Orange-Brown) j17..j20 -> Bottom (-) GND Rail -->
+  <g filter="url(#part-shadow)">
+    <!-- R2 (col 17, x=758) -->
+    <line x1="758" y1="534" x2="758" y2="604" stroke="#94A3B8" stroke-width="2.8" stroke-linecap="round"/><circle cx="758" cy="534" r="3.4" fill="#475569"/><circle cx="758" cy="604" r="3.4" fill="#475569"/>
+    <rect x="752" y="544" width="12" height="44" rx="4.5" fill="url(#res-body-v)" stroke="#1E3A8A" stroke-width="1"/>
+    <rect x="752.5" y="550" width="11" height="4" fill="#DC2626"/><rect x="752.5" y="557" width="11" height="4" fill="#DC2626"/><rect x="752.5" y="564" width="11" height="4" fill="#0F172A"/><rect x="752.5" y="571" width="11" height="4" fill="#F97316"/><rect x="752.5" y="579" width="11" height="3.5" fill="#78350F"/>
+
+    <!-- R3 (col 18, x=784) -->
+    <line x1="784" y1="534" x2="784" y2="604" stroke="#94A3B8" stroke-width="2.8" stroke-linecap="round"/><circle cx="784" cy="534" r="3.4" fill="#475569"/><circle cx="784" cy="604" r="3.4" fill="#475569"/>
+    <rect x="778" y="544" width="12" height="44" rx="4.5" fill="url(#res-body-v)" stroke="#1E3A8A" stroke-width="1"/>
+    <rect x="778.5" y="550" width="11" height="4" fill="#DC2626"/><rect x="778.5" y="557" width="11" height="4" fill="#DC2626"/><rect x="778.5" y="564" width="11" height="4" fill="#0F172A"/><rect x="778.5" y="571" width="11" height="4" fill="#F97316"/><rect x="778.5" y="579" width="11" height="3.5" fill="#78350F"/>
+
+    <!-- R4 (col 19, x=810) -->
+    <line x1="810" y1="534" x2="810" y2="604" stroke="#94A3B8" stroke-width="2.8" stroke-linecap="round"/><circle cx="810" cy="534" r="3.4" fill="#475569"/><circle cx="810" cy="604" r="3.4" fill="#475569"/>
+    <rect x="804" y="544" width="12" height="44" rx="4.5" fill="url(#res-body-v)" stroke="#1E3A8A" stroke-width="1"/>
+    <rect x="804.5" y="550" width="11" height="4" fill="#DC2626"/><rect x="804.5" y="557" width="11" height="4" fill="#DC2626"/><rect x="804.5" y="564" width="11" height="4" fill="#0F172A"/><rect x="804.5" y="571" width="11" height="4" fill="#F97316"/><rect x="804.5" y="579" width="11" height="3.5" fill="#78350F"/>
+
+    <!-- R5 (col 20, x=836) -->
+    <line x1="836" y1="534" x2="836" y2="604" stroke="#94A3B8" stroke-width="2.8" stroke-linecap="round"/><circle cx="836" cy="534" r="3.4" fill="#475569"/><circle cx="836" cy="604" r="3.4" fill="#475569"/>
+    <rect x="830" y="544" width="12" height="44" rx="4.5" fill="url(#res-body-v)" stroke="#1E3A8A" stroke-width="1"/>
+    <rect x="830.5" y="550" width="11" height="4" fill="#DC2626"/><rect x="830.5" y="557" width="11" height="4" fill="#DC2626"/><rect x="830.5" y="564" width="11" height="4" fill="#0F172A"/><rect x="830.5" y="571" width="11" height="4" fill="#F97316"/><rect x="830.5" y="579" width="11" height="3.5" fill="#78350F"/>
+
+    <!-- Unified crisp callout bracket for R2..R5 (strictly left of col 15 & above row label) -->
+    <line x1="752" y1="546" x2="698" y2="546" stroke="#B45309" stroke-width="1.3"/>
+    <rect x="588" y="514" width="110" height="34" rx="5" fill="#FEF3C7" stroke="#D97706" stroke-width="1.4"/>
+    <text x="643" y="528" text-anchor="middle" fill="#92400E" font-size="10" font-weight="800">R2–R5: 4× 220 kΩ</text>
+    <text x="643" y="541" text-anchor="middle" fill="#B45309" font-size="8.2" font-weight="700">j17..j20 → (−) GND</text>
+  </g>
+
+  <!-- R1A: 470 Ohm (Port 1 +3.3V Prot) i21 (862,510) -> Bottom (+) Rail (862,578) -->
+  <g filter="url(#part-shadow)">
+    <line x1="862" y1="510" x2="862" y2="578" stroke="#94A3B8" stroke-width="2.8" stroke-linecap="round"/><circle cx="862" cy="510" r="3.4" fill="#475569"/><circle cx="862" cy="578" r="3.4" fill="#475569"/>
+    <rect x="856" y="520" width="12" height="44" rx="4.5" fill="url(#res-body-v)" stroke="#1E3A8A" stroke-width="1"/>
+    <rect x="856.5" y="526" width="11" height="4" fill="#FACC15"/><rect x="856.5" y="533" width="11" height="4" fill="#7C3AED"/><rect x="856.5" y="540" width="11" height="4" fill="#0F172A"/><rect x="856.5" y="547" width="11" height="4" fill="#0F172A"/><rect x="856.5" y="555" width="11" height="3.5" fill="#78350F"/>
+    <!-- R1A badge to right (strictly above bottom col numbers) -->
+    <line x1="868" y1="530" x2="1008" y2="530" stroke="#DC2626" stroke-width="1.2"/>
+    <rect x="1008" y="512" width="102" height="31" rx="5" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.4"/>
+    <text x="1059" y="525" text-anchor="middle" fill="#991B1B" font-size="10.5" font-weight="800">R1A: 470 Ω</text>
+    <text x="1059" y="537" text-anchor="middle" fill="#B91C1C" font-size="8.2" font-weight="700">i21→(+) P1 3.3V</text>
+  </g>
+
+  <!-- R1B: 470 Ohm (Port 2 +3.3V Prot) Horizontal h21 (862,486) -> h25 (966,486) -->
+  <g filter="url(#part-shadow)">
+    <line x1="862" y1="486" x2="966" y2="486" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/><circle cx="862" cy="486" r="3.6" fill="#475569"/><circle cx="966" cy="486" r="3.6" fill="#475569"/>
+    <rect x="888" y="478" width="54" height="16" rx="6" fill="url(#res-body-h)" stroke="#1E3A8A" stroke-width="1.1"/>
+    <rect x="896" y="478.5" width="4.5" height="15" fill="#FACC15"/><rect x="904" y="478.5" width="4.5" height="15" fill="#7C3AED"/><rect x="912" y="478.5" width="4.5" height="15" fill="#0F172A"/><rect x="920" y="478.5" width="4.5" height="15" fill="#0F172A"/><rect x="929" y="478.5" width="4" height="15" fill="#78350F"/>
+    <!-- R1B badge cleanly right of h25 -->
+    <line x1="970" y1="486" x2="1008" y2="486" stroke="#DC2626" stroke-width="1.2"/>
+    <rect x="1008" y="468" width="102" height="31" rx="5" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.4"/>
+    <text x="1059" y="481" text-anchor="middle" fill="#991B1B" font-size="10.5" font-weight="800">R1B: 470 Ω</text>
+    <text x="1059" y="493" text-anchor="middle" fill="#B91C1C" font-size="8.2" font-weight="700">h21→h25 P2 3.3V</text>
+  </g>
+
+  <!-- Short GND Jumper on RP2040-Zero: i22 (888,510) -> Bottom Blue (-) GND Rail (888,604) -->
+  <path d="M 888 510 L 888 604" fill="none" stroke="#1E293B" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="888" cy="510" r="4" fill="#0F172A"/><circle cx="888" cy="604" r="4" fill="#0F172A"/>
+
+  <!-- ===================================================================== -->
+  <!-- LEFT SIDE TOP: J1 — DE-9 PORT 1 INPUT (MALE)                          -->
+  <!-- ===================================================================== -->
+  <g filter="url(#board-shadow)">
+    <rect x="24" y="110" width="204" height="328" rx="10" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>
+    <rect x="24" y="110" width="204" height="38" rx="10" fill="#0F766E"/><rect x="24" y="134" width="204" height="14" fill="#0F766E"/>
+    <text x="126" y="128" text-anchor="middle" fill="#FFFFFF" font-size="12.5" font-weight="800">J1: DE-9 PORT 1 (Male)</text>
+    <text x="126" y="142" text-anchor="middle" fill="#CCFBF1" font-size="9.5">Joy 1 OR Paddles 1A &amp; 1B</text>
+  </g>
+
+  <g font-size="10" font-weight="700">
+    <rect x="34" y="156" width="184" height="22" rx="4" fill="#FFF" stroke="#0F766E" stroke-width="1.1"/><circle cx="47" cy="167" r="8" fill="#0F766E"/><text x="47" y="171" text-anchor="middle" fill="#FFF" font-size="9.5">1</text><text x="61" y="171" fill="#0F172A">Joy 1 Up</text><text x="211" y="171" text-anchor="end" fill="#0F766E" font-size="9">→ e2</text>
+    <rect x="34" y="182" width="184" height="22" rx="4" fill="#FFF" stroke="#16A34A" stroke-width="1.1"/><circle cx="47" cy="193" r="8" fill="#16A34A"/><text x="47" y="197" text-anchor="middle" fill="#FFF" font-size="9.5">2</text><text x="61" y="197" fill="#0F172A">Joy 1 Down</text><text x="211" y="197" text-anchor="end" fill="#16A34A" font-size="9">→ e4</text>
+    <rect x="34" y="208" width="184" height="22" rx="4" fill="#FFF" stroke="#0284C7" stroke-width="1.2"/><circle cx="47" cy="219" r="8" fill="#0284C7"/><text x="47" y="223" text-anchor="middle" fill="#FFF" font-size="9.5">3</text><text x="61" y="223" fill="#0369A1">Lt / Pad 1A Fire</text><text x="211" y="223" text-anchor="end" fill="#0284C7" font-size="9">→ e6</text>
+    <rect x="34" y="234" width="184" height="22" rx="4" fill="#FFF" stroke="#0D9488" stroke-width="1.2"/><circle cx="47" cy="245" r="8" fill="#0D9488"/><text x="47" y="249" text-anchor="middle" fill="#FFF" font-size="9.5">4</text><text x="61" y="249" fill="#0F766E">Rt / Pad 1B Fire</text><text x="211" y="249" text-anchor="end" fill="#0D9488" font-size="9">→ e8</text>
+    <rect x="34" y="260" width="184" height="22" rx="4" fill="#FFF" stroke="#15803D" stroke-width="1.1"/><circle cx="47" cy="271" r="8" fill="#15803D"/><text x="47" y="275" text-anchor="middle" fill="#FFF" font-size="9.5">6</text><text x="61" y="275" fill="#0F172A">Joy 1 Fire</text><text x="211" y="275" text-anchor="end" fill="#15803D" font-size="9">→ e10</text>
+    <line x1="36" y1="289" x2="216" y2="289" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4 3"/>
+    <rect x="34" y="296" width="184" height="22" rx="4" fill="#FFFBEB" stroke="#D97706" stroke-width="1.3"/><circle cx="47" cy="307" r="8" fill="#D97706"/><text x="47" y="311" text-anchor="middle" fill="#FFF" font-size="9.5">9</text><text x="61" y="311" fill="#92400E">Pad 1A (POT0)</text><text x="211" y="311" text-anchor="end" fill="#B45309" font-size="9">→ h17</text>
+    <rect x="34" y="322" width="184" height="22" rx="4" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.3"/><circle cx="47" cy="333" r="8" fill="#EA580C"/><text x="47" y="337" text-anchor="middle" fill="#FFF" font-size="9.5">5</text><text x="61" y="337" fill="#9A3412">Pad 1B (POT1)</text><text x="211" y="337" text-anchor="end" fill="#C2410C" font-size="9">→ i18</text>
+    <rect x="34" y="352" width="184" height="22" rx="4" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3"/><circle cx="47" cy="363" r="8" fill="#DC2626"/><text x="47" y="367" text-anchor="middle" fill="#FFF" font-size="9.5">7</text><text x="61" y="367" fill="#991B1B">+3.3V Pots P1</text><text x="211" y="367" text-anchor="end" fill="#DC2626" font-size="9">→ (+) Rail</text>
+    <rect x="34" y="378" width="184" height="22" rx="4" fill="#F1F5F9" stroke="#1E293B" stroke-width="1.3"/><circle cx="47" cy="389" r="8" fill="#1E293B"/><text x="47" y="393" text-anchor="middle" fill="#FFF" font-size="9.5">8</text><text x="61" y="393" fill="#0F172A">Common GND</text><text x="211" y="393" text-anchor="end" fill="#1E293B" font-size="9">→ (−) Rail</text>
+    <text x="126" y="424" text-anchor="middle" fill="#0F766E" font-size="9">Maps to RPi 5 GPIO Bank 1</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- LEFT SIDE BOTTOM: J2 — DE-9 PORT 2 INPUT (MALE)                       -->
+  <!-- ===================================================================== -->
+  <g filter="url(#board-shadow)">
+    <rect x="24" y="454" width="204" height="328" rx="10" fill="#FAF5FF" stroke="#7E22CE" stroke-width="2"/>
+    <rect x="24" y="454" width="204" height="38" rx="10" fill="#7E22CE"/><rect x="24" y="478" width="204" height="14" fill="#7E22CE"/>
+    <text x="126" y="472" text-anchor="middle" fill="#FFFFFF" font-size="12.5" font-weight="800">J2: DE-9 PORT 2 (Male)</text>
+    <text x="126" y="486" text-anchor="middle" fill="#F3E8FF" font-size="9.5">Joy 2 OR Paddles 2A &amp; 2B</text>
+  </g>
+
+  <g font-size="10" font-weight="700">
+    <rect x="34" y="500" width="184" height="22" rx="4" fill="#FFF" stroke="#9333EA" stroke-width="1.1"/><circle cx="47" cy="511" r="8" fill="#9333EA"/><text x="47" y="515" text-anchor="middle" fill="#FFF" font-size="9.5">1</text><text x="61" y="515" fill="#0F172A">Joy 2 Up</text><text x="211" y="515" text-anchor="end" fill="#9333EA" font-size="9">→ f2</text>
+    <rect x="34" y="526" width="184" height="22" rx="4" fill="#FFF" stroke="#7E22CE" stroke-width="1.1"/><circle cx="47" cy="537" r="8" fill="#7E22CE"/><text x="47" y="541" text-anchor="middle" fill="#FFF" font-size="9.5">2</text><text x="61" y="541" fill="#0F172A">Joy 2 Down</text><text x="211" y="541" text-anchor="end" fill="#7E22CE" font-size="9">→ f4</text>
+    <rect x="34" y="552" width="184" height="22" rx="4" fill="#FFF" stroke="#DB2777" stroke-width="1.2"/><circle cx="47" cy="563" r="8" fill="#DB2777"/><text x="47" y="567" text-anchor="middle" fill="#FFF" font-size="9.5">3</text><text x="61" y="567" fill="#9D174D">Lt / Pad 2A Fire</text><text x="211" y="567" text-anchor="end" fill="#DB2777" font-size="9">→ f6</text>
+    <rect x="34" y="578" width="184" height="22" rx="4" fill="#FFF" stroke="#C026D3" stroke-width="1.2"/><circle cx="47" cy="589" r="8" fill="#C026D3"/><text x="47" y="593" text-anchor="middle" fill="#FFF" font-size="9.5">4</text><text x="61" y="593" fill="#86198F">Rt / Pad 2B Fire</text><text x="211" y="593" text-anchor="end" fill="#C026D3" font-size="9">→ f8</text>
+    <rect x="34" y="604" width="184" height="22" rx="4" fill="#FFF" stroke="#6D28D9" stroke-width="1.1"/><circle cx="47" cy="615" r="8" fill="#6D28D9"/><text x="47" y="619" text-anchor="middle" fill="#FFF" font-size="9.5">6</text><text x="61" y="619" fill="#0F172A">Joy 2 Fire</text><text x="211" y="619" text-anchor="end" fill="#6D28D9" font-size="9">→ f10</text>
+    <line x1="36" y1="633" x2="216" y2="633" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4 3"/>
+    <rect x="34" y="640" width="184" height="22" rx="4" fill="#FEFCE8" stroke="#CA8A04" stroke-width="1.3"/><circle cx="47" cy="651" r="8" fill="#CA8A04"/><text x="47" y="655" text-anchor="middle" fill="#FFF" font-size="9.5">9</text><text x="61" y="655" fill="#854D0E">Pad 2A (POT2)</text><text x="211" y="655" text-anchor="end" fill="#A16207" font-size="9">→ h19</text>
+    <rect x="34" y="666" width="184" height="22" rx="4" fill="#FFF1F2" stroke="#E11D48" stroke-width="1.3"/><circle cx="47" cy="677" r="8" fill="#E11D48"/><text x="47" y="681" text-anchor="middle" fill="#FFF" font-size="9.5">5</text><text x="61" y="681" fill="#9F1239">Pad 2B (POT3)</text><text x="211" y="681" text-anchor="end" fill="#BE123C" font-size="9">→ i20</text>
+    <rect x="34" y="696" width="184" height="22" rx="4" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.3"/><circle cx="47" cy="707" r="8" fill="#DC2626"/><text x="47" y="711" text-anchor="middle" fill="#FFF" font-size="9.5">7</text><text x="61" y="711" fill="#991B1B">+3.3V Pots P2</text><text x="211" y="711" text-anchor="end" fill="#DC2626" font-size="9">→ j25 (R1B)</text>
+    <rect x="34" y="722" width="184" height="22" rx="4" fill="#F1F5F9" stroke="#1E293B" stroke-width="1.3"/><circle cx="47" cy="733" r="8" fill="#1E293B"/><text x="47" y="737" text-anchor="middle" fill="#FFF" font-size="9.5">8</text><text x="61" y="737" fill="#0F172A">Common GND</text><text x="211" y="737" text-anchor="end" fill="#1E293B" font-size="9">→ (−) Rail</text>
+    <text x="126" y="768" text-anchor="middle" fill="#7E22CE" font-size="9">Maps to RPi 5 GPIO Bank 2</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- JUMPER WIRES: J1 & J2 -> BREADBOARD                                   -->
+  <!-- ===================================================================== -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- J1 Digital (Pins 1,2,3,4,6 -> Top e2,e4,e6,e8,e10) -->
+    <path d="M 218 167 L 244 167 L 244 374 L 368 374" stroke="#0F766E" stroke-width="2.4"/><circle cx="368" cy="374" r="3.8" fill="#0F766E"/>
+    <path d="M 218 193 L 250 193 L 250 364 L 420 364 L 420 374" stroke="#16A34A" stroke-width="2.4"/><circle cx="420" cy="374" r="3.8" fill="#16A34A"/>
+    <path d="M 218 219 L 256 219 L 256 356 L 472 356 L 472 374" stroke="#0284C7" stroke-width="2.6"/><circle cx="472" cy="374" r="3.8" fill="#0284C7"/>
+    <path d="M 218 245 L 262 245 L 262 346 L 524 346 L 524 374" stroke="#0D9488" stroke-width="2.6"/><circle cx="524" cy="374" r="3.8" fill="#0D9488"/>
+    <path d="M 218 271 L 268 271 L 268 338 L 576 338 L 576 374" stroke="#15803D" stroke-width="2.4"/><circle cx="576" cy="374" r="3.8" fill="#15803D"/>
+
+    <!-- J1 Analog & Power -->
+    <path d="M 218 307 L 274 307 L 274 486 L 758 486" stroke="#D97706" stroke-width="2.8"/><circle cx="758" cy="486" r="4" fill="#D97706"/>
+    <path d="M 218 333 L 280 333 L 280 510 L 784 510" stroke="#EA580C" stroke-width="2.8"/><circle cx="784" cy="510" r="4" fill="#EA580C"/>
+    <path d="M 218 363 L 236 363 L 236 578 L 368 578" stroke="#DC2626" stroke-width="2.8"/><circle cx="368" cy="578" r="4" fill="#DC2626"/>
+    <path d="M 218 389 L 230 389 L 230 604 L 368 604" stroke="#1E293B" stroke-width="3"/><circle cx="368" cy="604" r="4" fill="#1E293B"/>
+
+    <!-- J2 Digital (Pins 1,2,3,4,6 -> Bottom f2,f4,f6,f8,f10) -->
+    <path d="M 218 511 L 244 511 L 244 438 L 368 438" stroke="#9333EA" stroke-width="2.4"/><circle cx="368" cy="438" r="3.8" fill="#9333EA"/>
+    <path d="M 218 537 L 250 537 L 250 448 L 420 448 L 420 438" stroke="#7E22CE" stroke-width="2.4"/><circle cx="420" cy="438" r="3.8" fill="#7E22CE"/>
+    <path d="M 218 563 L 256 563 L 256 458 L 472 458 L 472 438" stroke="#DB2777" stroke-width="2.6"/><circle cx="472" cy="438" r="3.8" fill="#DB2777"/>
+    <path d="M 218 589 L 262 589 L 262 468 L 524 468 L 524 438" stroke="#C026D3" stroke-width="2.6"/><circle cx="524" cy="438" r="3.8" fill="#C026D3"/>
+    <path d="M 218 615 L 268 615 L 268 478 L 576 478 L 576 438" stroke="#6D28D9" stroke-width="2.4"/><circle cx="576" cy="438" r="3.8" fill="#6D28D9"/>
+
+    <!-- J2 Analog & Power (routed cleanly below breadboard then up into h19, i20, j25, GND) -->
+    <path d="M 218 651 L 604 651 L 604 494 L 810 494 L 810 486" stroke="#CA8A04" stroke-width="2.8"/><circle cx="810" cy="486" r="4" fill="#CA8A04"/>
+    <path d="M 218 677 L 614 677 L 614 518 L 836 518 L 836 510" stroke="#E11D48" stroke-width="2.8"/><circle cx="836" cy="510" r="4" fill="#E11D48"/>
+    <path d="M 218 707 L 966 707 L 966 534" stroke="#DC2626" stroke-width="2.8"/><circle cx="966" cy="534" r="4" fill="#DC2626"/>
+    <path d="M 218 733 L 394 733 L 394 604" stroke="#1E293B" stroke-width="3"/><circle cx="394" cy="604" r="4" fill="#1E293B"/>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- RIGHT SIDE: RASPBERRY PI 5 40-PIN GPIO HEADER (PINS 1..36!)           -->
+  <!-- ===================================================================== -->
+  <g filter="url(#board-shadow)">
+    <rect x="1256" y="110" width="444" height="686" rx="12" fill="#F0FDF4" stroke="#15803D" stroke-width="2.2"/>
+    <rect x="1256" y="110" width="444" height="40" rx="12" fill="#14532D"/><rect x="1256" y="136" width="444" height="14" fill="#14532D"/>
+    <text x="1478" y="129" text-anchor="middle" fill="#F0FDF4" font-size="13" font-weight="800">RASPBERRY PI 5 — 40-PIN GPIO HEADER</text>
+    <text x="1478" y="144" text-anchor="middle" fill="#86EFAC" font-size="9.5">Bank 1 (Port 1) + UART3 + Bank 2 (Port 2) — Direct Jumpers</text>
+
+    <!-- Black 2x18 Physical Pin Header Shroud (Pins 1..36, y=160..712, 30px pitch) -->
+    <rect x="1446" y="160" width="64" height="554" rx="6" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>
+
+    <!-- Row 1 (y=176): Pin 1 (3V3) | Pin 2 (5V NC) -->
+    <circle cx="1463" cy="176" r="7.5" fill="#475569"/><text x="1463" y="180" text-anchor="middle" fill="#CBD5E1" font-size="8.5" font-weight="700">1</text>
+    <text x="1438" y="180" text-anchor="end" fill="#94A3B8" font-size="9">3.3V (NC)</text>
+    <circle cx="1493" cy="176" r="7.5" fill="#7F1D1D" stroke="#F87171" stroke-width="1"/><text x="1493" y="180" text-anchor="middle" fill="#FECACA" font-size="8.5" font-weight="700">2</text>
+    <text x="1518" y="180" fill="#B91C1C" font-size="9.5" font-weight="800">5V — DO NOT WIRE!</text>
+
+    <!-- Row 2 (y=206): Pin 3 | Pin 4 -->
+    <circle cx="1463" cy="206" r="7" fill="#334155"/><text x="1463" y="210" text-anchor="middle" fill="#94A3B8" font-size="8.5">3</text>
+    <circle cx="1493" cy="206" r="7" fill="#334155"/><text x="1493" y="210" text-anchor="middle" fill="#94A3B8" font-size="8.5">4</text>
+
+    <!-- Row 3 (y=236): Pin 5 | Pin 6 (GND) -->
+    <circle cx="1463" cy="236" r="7" fill="#334155"/><text x="1463" y="240" text-anchor="middle" fill="#94A3B8" font-size="8.5">5</text>
+    <circle cx="1493" cy="236" r="8.5" fill="#0F172A" stroke="#F8FAFC" stroke-width="1.8"/><text x="1493" y="240" text-anchor="middle" fill="#FFF" font-size="9" font-weight="800">6</text>
+    <rect x="1516" y="225" width="172" height="22" rx="4" fill="#1E293B"/>
+    <text x="1602" y="240" text-anchor="middle" fill="#F8FAFC" font-size="10" font-weight="800">GND ← Bottom (−) Rail</text>
+
+    <!-- Row 4 (y=266): Pin 7 | Pin 8 (UART0 TX Free) -->
+    <circle cx="1463" cy="266" r="7" fill="#334155"/><text x="1463" y="270" text-anchor="middle" fill="#94A3B8" font-size="8.5">7</text>
+    <circle cx="1493" cy="266" r="7" fill="#1E3A8A"/><text x="1493" y="270" text-anchor="middle" fill="#93C5FD" font-size="8.5">8</text>
+    <text x="1518" y="270" fill="#2563EB" font-size="9" font-weight="700">GPIO 14 TXD0 (Log Free)</text>
+
+    <!-- Row 5 (y=296): Pin 9 | Pin 10 (UART0 RX Free) -->
+    <circle cx="1463" cy="296" r="7" fill="#334155"/><text x="1463" y="300" text-anchor="middle" fill="#94A3B8" font-size="8.5">9</text>
+    <circle cx="1493" cy="296" r="7" fill="#1E3A8A"/><text x="1493" y="300" text-anchor="middle" fill="#93C5FD" font-size="8.5">10</text>
+    <text x="1518" y="300" fill="#2563EB" font-size="9" font-weight="700">GPIO 15 RXD0 (Log Free)</text>
+
+    <!-- Row 6 (y=326): Pin 11 (GPIO 17 Up P1) | Pin 12 (GPIO 18 Down P1) -->
+    <circle cx="1463" cy="326" r="8.5" fill="#0F766E" stroke="#CCFBF1" stroke-width="1.5"/><text x="1463" y="330" text-anchor="middle" fill="#FFF" font-size="8.5" font-weight="800">11</text>
+    <rect x="1268" y="315" width="170" height="22" rx="4" fill="#CCFBF1" stroke="#0F766E" stroke-width="1.2"/>
+    <text x="1353" y="330" text-anchor="middle" fill="#0F766E" font-size="9.5" font-weight="800">GPIO 17 • P1 Up (a2)</text>
+
+    <circle cx="1493" cy="326" r="8.5" fill="#16A34A" stroke="#DCFCE7" stroke-width="1.5"/><text x="1493" y="330" text-anchor="middle" fill="#FFF" font-size="8.5" font-weight="800">12</text>
+    <rect x="1516" y="315" width="172" height="22" rx="4" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.2"/>
+    <text x="1602" y="330" text-anchor="middle" fill="#166534" font-size="9.5" font-weight="800">GPIO 18 • P1 Down (a4)</text>
+
+    <!-- Row 7 (y=356): Pin 13 (GPIO 27 P1A F) | Pin 14 -->
+    <circle cx="1463" cy="356" r="8.5" fill="#0284C7" stroke="#E0F2FE" stroke-width="1.5"/><text x="1463" y="360" text-anchor="middle" fill="#FFF" font-size="8.5" font-weight="800">13</text>
+    <rect x="1268" y="345" width="170" height="22" rx="4" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.3"/>
+    <text x="1353" y="360" text-anchor="middle" fill="#0369A1" font-size="9.5" font-weight="800">GPIO 27 • Pad 1A F (a6)</text>
+    <circle cx="1493" cy="356" r="7" fill="#334155"/><text x="1493" y="360" text-anchor="middle" fill="#94A3B8" font-size="8.5">14</text>
+
+    <!-- Row 8 (y=386): Pin 15 (GPIO 22 P1B F) | Pin 16 (GPIO 23 Joy 1 Fire) -->
+    <circle cx="1463" cy="386" r="8.5" fill="#0D9488" stroke="#CCFBF1" stroke-width="1.5"/><text x="1463" y="390" text-anchor="middle" fill="#FFF" font-size="8.5" font-weight="800">15</text>
+    <rect x="1268" y="375" width="170" height="22" rx="4" fill="#CCFBF1" stroke="#0D9488" stroke-width="1.3"/>
+    <text x="1353" y="390" text-anchor="middle" fill="#115E59" font-size="9.5" font-weight="800">GPIO 22 • Pad 1B F (a8)</text>
+
+    <circle cx="1493" cy="386" r="8.5" fill="#15803D" stroke="#DCFCE7" stroke-width="1.5"/><text x="1493" y="390" text-anchor="middle" fill="#FFF" font-size="8.5" font-weight="800">16</text>
+    <rect x="1516" y="375" width="172" height="22" rx="4" fill="#DCFCE7" stroke="#15803D" stroke-width="1.2"/>
+    <text x="1602" y="390" text-anchor="middle" fill="#14532D" font-size="9.5" font-weight="800">GPIO 23 • Joy 1 F (a10)</text>
+
+    <!-- Row 9 (y=416): Pin 17 | Pin 18 -->
+    <circle cx="1463" cy="416" r="7" fill="#334155"/><text x="1463" y="420" text-anchor="middle" fill="#94A3B8" font-size="8.5">17</text>
+    <circle cx="1493" cy="416" r="7" fill="#334155"/><text x="1493" y="420" text-anchor="middle" fill="#94A3B8" font-size="8.5">18</text>
+
+    <!-- Row 10 (y=446): Pin 19 | Pin 20 -->
+    <circle cx="1463" cy="446" r="7" fill="#334155"/><text x="1463" y="450" text-anchor="middle" fill="#94A3B8" font-size="8.5">19</text>
+    <circle cx="1493" cy="446" r="7" fill="#334155"/><text x="1493" y="450" text-anchor="middle" fill="#94A3B8" font-size="8.5">20</text>
+
+    <!-- Row 11 (y=476): Pin 21 (GPIO 9 RXD3 — ALL 4 PADDLES!) | Pin 22 -->
+    <circle cx="1463" cy="476" r="8.5" fill="#2563EB" stroke="#DBEAFE" stroke-width="1.8"/><text x="1463" y="480" text-anchor="middle" fill="#FFF" font-size="8.5" font-weight="800">21</text>
+    <rect x="1268" y="465" width="170" height="22" rx="4" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/>
+    <text x="1353" y="480" text-anchor="middle" fill="#1E40AF" font-size="9.5" font-weight="800">GPIO 9 RXD3 ← a27 (R6)</text>
+    <circle cx="1493" cy="476" r="7" fill="#334155"/><text x="1493" y="480" text-anchor="middle" fill="#94A3B8" font-size="8.5">22</text>
+
+    <!-- Row 12..14 (y=506..566): Pins 23..28 -->
+    <circle cx="1463" cy="506" r="7" fill="#334155"/><text x="1463" y="510" text-anchor="middle" fill="#94A3B8" font-size="8.5">23</text>
+    <circle cx="1493" cy="506" r="7" fill="#475569"/><text x="1493" y="510" text-anchor="middle" fill="#CBD5E1" font-size="8.5">24</text>
+    <text x="1518" y="510" fill="#64748B" font-size="8.8">GPIO 8 TXD3 (unused)</text>
+    <circle cx="1463" cy="536" r="7" fill="#334155"/><text x="1463" y="540" text-anchor="middle" fill="#94A3B8" font-size="8.5">25</text>
+    <circle cx="1493" cy="536" r="7" fill="#334155"/><text x="1493" y="540" text-anchor="middle" fill="#94A3B8" font-size="8.5">26</text>
+    <circle cx="1463" cy="566" r="7" fill="#334155"/><text x="1463" y="570" text-anchor="middle" fill="#94A3B8" font-size="8.5">27</text>
+    <circle cx="1493" cy="566" r="7" fill="#334155"/><text x="1493" y="570" text-anchor="middle" fill="#94A3B8" font-size="8.5">28</text>
+
+    <!-- Row 15 (y=596): Pin 29 (GPIO 5 Up P2) | Pin 30 (GND) -->
+    <circle cx="1463" cy="596" r="8.5" fill="#9333EA" stroke="#F3E8FF" stroke-width="1.5"/><text x="1463" y="600" text-anchor="middle" fill="#FFF" font-size="8.5" font-weight="800">29</text>
+    <rect x="1268" y="585" width="170" height="22" rx="4" fill="#F3E8FF" stroke="#9333EA" stroke-width="1.2"/>
+    <text x="1353" y="600" text-anchor="middle" fill="#6B21A8" font-size="9.5" font-weight="800">GPIO 5 • P2 Up (j2)</text>
+    <circle cx="1493" cy="596" r="7" fill="#334155"/><text x="1493" y="600" text-anchor="middle" fill="#94A3B8" font-size="8.5">30</text>
+
+    <!-- Row 16 (y=626): Pin 31 (GPIO 6 Down P2) | Pin 32 (GPIO 12 Pad 2A F) -->
+    <circle cx="1463" cy="626" r="8.5" fill="#7E22CE" stroke="#F3E8FF" stroke-width="1.5"/><text x="1463" y="630" text-anchor="middle" fill="#FFF" font-size="8.5" font-weight="800">31</text>
+    <rect x="1268" y="615" width="170" height="22" rx="4" fill="#F3E8FF" stroke="#7E22CE" stroke-width="1.2"/>
+    <text x="1353" y="630" text-anchor="middle" fill="#581C87" font-size="9.5" font-weight="800">GPIO 6 • P2 Down (j4)</text>
+
+    <circle cx="1493" cy="626" r="8.5" fill="#DB2777" stroke="#FCE7F3" stroke-width="1.5"/><text x="1493" y="630" text-anchor="middle" fill="#FFF" font-size="8.5" font-weight="800">32</text>
+    <rect x="1516" y="615" width="172" height="22" rx="4" fill="#FCE7F3" stroke="#DB2777" stroke-width="1.3"/>
+    <text x="1602" y="630" text-anchor="middle" fill="#9D174D" font-size="9.5" font-weight="800">GPIO 12 • Pad 2A F (j6)</text>
+
+    <!-- Row 17 (y=656): Pin 33 (GPIO 13 Pad 2B F) | Pin 34 (GND) -->
+    <circle cx="1463" cy="656" r="8.5" fill="#C026D3" stroke="#FAE8FF" stroke-width="1.5"/><text x="1463" y="660" text-anchor="middle" fill="#FFF" font-size="8.5" font-weight="800">33</text>
+    <rect x="1268" y="645" width="170" height="22" rx="4" fill="#FAE8FF" stroke="#C026D3" stroke-width="1.3"/>
+    <text x="1353" y="660" text-anchor="middle" fill="#86198F" font-size="9.5" font-weight="800">GPIO 13 • Pad 2B F (j8)</text>
+    <circle cx="1493" cy="656" r="7" fill="#334155"/><text x="1493" y="660" text-anchor="middle" fill="#94A3B8" font-size="8.5">34</text>
+    <text x="1518" y="660" fill="#64748B" font-size="8.8">GND (opt. 2nd GND)</text>
+
+    <!-- Row 18 (y=686): Pin 35 (GPIO 19 Joy 2 Fire) | Pin 36 -->
+    <circle cx="1463" cy="686" r="8.5" fill="#6D28D9" stroke="#EDE9FE" stroke-width="1.5"/><text x="1463" y="690" text-anchor="middle" fill="#FFF" font-size="8.5" font-weight="800">35</text>
+    <rect x="1268" y="675" width="170" height="22" rx="4" fill="#EDE9FE" stroke="#6D28D9" stroke-width="1.2"/>
+    <text x="1353" y="690" text-anchor="middle" fill="#4C1D95" font-size="9.5" font-weight="800">GPIO 19 • Joy 2 F (j10)</text>
+    <circle cx="1493" cy="686" r="7" fill="#334155"/><text x="1493" y="690" text-anchor="middle" fill="#94A3B8" font-size="8.5">36</text>
+
+    <!-- USB-A Power Port at bottom of RPi 5 -->
+    <rect x="1270" y="734" width="416" height="48" rx="8" fill="#5B21B6" stroke="#A78BFA" stroke-width="1.5"/>
+    <text x="1478" y="754" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">ANY RASPBERRY PI 5 USB-A PORT</text>
+    <text x="1478" y="771" text-anchor="middle" fill="#DDD6FE" font-size="9.8">Powers RP2040-Zero via USB-A → USB-C (Zero 5V on Breadboard)</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- DIRECT JUMPER WIRES: BREADBOARD -> RASPBERRY PI 5 GPIO HEADER         -->
+  <!-- ===================================================================== -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- PORT 1 BANK 1 (Top cols 2,4,6,8,10 -> RPi5 Pins 11,12,13,15,16) -->
+    <!-- a2 -> Pin 11 (GPIO 17) -->
+    <path d="M 368 278 L 368 112 L 1228 112 L 1228 326 L 1268 326" stroke="#0F766E" stroke-width="2.5"/><circle cx="368" cy="278" r="3.8" fill="#0F766E"/>
+    <!-- a4 -> Pin 12 (GPIO 18, right lane x=1734) -->
+    <path d="M 420 278 L 420 104 L 1734 104 L 1734 326 L 1688 326" stroke="#16A34A" stroke-width="2.5"/><circle cx="420" cy="278" r="3.8" fill="#16A34A"/>
+    <!-- a6 -> Pin 13 (GPIO 27 / Pad 1A Fire) -->
+    <path d="M 472 278 L 472 122 L 1218 122 L 1218 356 L 1268 356" stroke="#0284C7" stroke-width="2.8"/><circle cx="472" cy="278" r="3.8" fill="#0284C7"/>
+    <!-- a8 -> Pin 15 (GPIO 22 / Pad 1B Fire) -->
+    <path d="M 524 278 L 524 132 L 1208 132 L 1208 386 L 1268 386" stroke="#0D9488" stroke-width="2.8"/><circle cx="524" cy="278" r="3.8" fill="#0D9488"/>
+    <!-- a10 -> Pin 16 (GPIO 23 / Joy 1 Fire, right lane x=1726) -->
+    <path d="M 576 278 L 576 142 L 1726 142 L 1726 386 L 1688 386" stroke="#15803D" stroke-width="2.5"/><circle cx="576" cy="278" r="3.8" fill="#15803D"/>
+
+    <!-- UART3: a27 (after R6 330 Ohm) -> Pin 21 (GPIO 9 / RXD3) -->
+    <path d="M 1018 278 L 1018 240 L 1238 240 L 1238 476 L 1268 476" stroke="#2563EB" stroke-width="3.2"/><circle cx="1018" cy="278" r="4.2" fill="#2563EB"/>
+
+    <!-- PORT 2 BANK 2 (Bottom cols 2,4,6,8,10 -> RPi5 Pins 29,31,32,33,35) -->
+    <!-- j2 -> Pin 29 (GPIO 5) -->
+    <path d="M 368 534 L 368 748 L 1200 748 L 1200 596 L 1268 596" stroke="#9333EA" stroke-width="2.5"/><circle cx="368" cy="534" r="3.8" fill="#9333EA"/>
+    <!-- j4 -> Pin 31 (GPIO 6) -->
+    <path d="M 420 534 L 420 758 L 1210 758 L 1210 626 L 1268 626" stroke="#7E22CE" stroke-width="2.5"/><circle cx="420" cy="534" r="3.8" fill="#7E22CE"/>
+    <!-- j6 -> Pin 32 (GPIO 12 / Pad 2A Fire, right lane x=1718) -->
+    <path d="M 472 534 L 472 790 L 1718 790 L 1718 626 L 1688 626" stroke="#DB2777" stroke-width="2.8"/><circle cx="472" cy="534" r="3.8" fill="#DB2777"/>
+    <!-- j8 -> Pin 33 (GPIO 13 / Pad 2B Fire) -->
+    <path d="M 524 534 L 524 768 L 1220 768 L 1220 656 L 1268 656" stroke="#C026D3" stroke-width="2.8"/><circle cx="524" cy="534" r="3.8" fill="#C026D3"/>
+    <!-- j10 -> Pin 35 (GPIO 19 / Joy 2 Fire) -->
+    <path d="M 576 534 L 576 778 L 1230 778 L 1230 686 L 1268 686" stroke="#6D28D9" stroke-width="2.5"/><circle cx="576" cy="534" r="3.8" fill="#6D28D9"/>
+
+    <!-- Common GND: Bottom Blue (-) Rail (col 29 = 1070, 604) -> Pin 6 (GND, right lane x=1710) -->
+    <path d="M 1070 604 L 1168 604 L 1168 722 L 1710 722 L 1710 236 L 1688 236" stroke="#1E293B" stroke-width="3.2"/><circle cx="1070" cy="604" r="4.2" fill="#1E293B"/>
+
+    <!-- USB-A -> USB-C Cable: RP2040 USB-C (950, 394) -> RPi 5 USB-A Port (1270, 758) -->
+    <path d="M 950 394 L 1180 394 L 1180 758 L 1270 758" stroke="#7C3AED" stroke-width="4.8"/>
+  </g>
+  <rect x="984" y="746" width="210" height="22" rx="11" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.4"/>
+  <text x="1089" y="761" text-anchor="middle" fill="#5B21B6" font-size="10" font-weight="800">USB-A → USB-C Power Cable</text>
+
+  <!-- ===================================================================== -->
+  <!-- BOTTOM PANEL 1: RESISTOR IDENTIFICATION GUIDE (ALL 7 RESISTORS)       -->
+  <!-- ===================================================================== -->
+  <rect x="24" y="810" width="860" height="286" rx="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.8"/>
+  <rect x="24" y="810" width="860" height="30" rx="10" fill="#1E293B"/><rect x="24" y="830" width="860" height="10" fill="#1E293B"/>
+  <text x="454" y="830" text-anchor="middle" fill="#F8FAFC" font-size="12.5" font-weight="800">
+    RESISTOR IDENTIFICATION GUIDE (7 REQUIRED RESISTORS — ¼W, 1% METAL FILM)
+  </text>
+
+  <!-- R1A & R1B (2x 470 Ohm) -->
+  <rect x="38" y="852" width="832" height="58" rx="6" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.2"/>
+  <text x="54" y="874" fill="#991B1B" font-size="12.5" font-weight="800">R1A &amp; R1B — 470 Ω</text>
+  <text x="54" y="892" fill="#B91C1C" font-size="9.5" font-weight="600">2× Independent 3.3V Prot.</text>
+  <line x1="196" y1="881" x2="294" y2="881" stroke="#94A3B8" stroke-width="3.5"/>
+  <rect x="212" y="870" width="66" height="22" rx="8" fill="url(#res-body-h)" stroke="#1E3A8A" stroke-width="1.2"/>
+  <rect x="221" y="870.5" width="5.5" height="21" fill="#FACC15"/><rect x="232" y="870.5" width="5.5" height="21" fill="#7C3AED"/><rect x="243" y="870.5" width="5.5" height="21" fill="#0F172A"/><rect x="254" y="870.5" width="5.5" height="21" fill="#0F172A"/><rect x="266" y="870.5" width="4.5" height="21" fill="#78350F"/>
+  <text x="310" y="872" fill="#0F172A" font-size="10.2" font-weight="700">R1A: i21 (3V3) → Bottom (+) Rail (J1 Pin 7)   |   R1B: h21 (3V3) → h25 (J2 Pin 7 at j25)</text>
+  <text x="310" y="889" fill="#475569" font-size="9.8">5-band: Yellow-Violet-Black-Black-Brown  (4-band: Yellow-Violet-Brown-Gold)</text>
+  <text x="310" y="903" fill="#991B1B" font-size="9">Separate resistors ensure a shorted joystick on one port cannot affect the other port.</text>
+
+  <!-- R2..R5 (4x 220 kOhm) -->
+  <rect x="38" y="918" width="832" height="58" rx="6" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.2"/>
+  <text x="54" y="940" fill="#92400E" font-size="12.5" font-weight="800">R2–R5 — 220 kΩ</text>
+  <text x="54" y="958" fill="#B45309" font-size="9.5" font-weight="600">4× Paddle Dividers (1%)</text>
+  <line x1="196" y1="947" x2="294" y2="947" stroke="#94A3B8" stroke-width="3.5"/>
+  <rect x="212" y="936" width="66" height="22" rx="8" fill="url(#res-body-h)" stroke="#1E3A8A" stroke-width="1.2"/>
+  <rect x="221" y="936.5" width="5.5" height="21" fill="#DC2626"/><rect x="232" y="936.5" width="5.5" height="21" fill="#DC2626"/><rect x="243" y="936.5" width="5.5" height="21" fill="#0F172A"/><rect x="254" y="936.5" width="5.5" height="21" fill="#F97316"/><rect x="266" y="936.5" width="4.5" height="21" fill="#78350F"/>
+  <text x="310" y="938" fill="#0F172A" font-size="10.2" font-weight="700">R2: j17 (POT0) • R3: j18 (POT1) • R4: j19 (POT2) • R5: j20 (POT3) → Bottom (−) GND</text>
+  <text x="310" y="955" fill="#475569" font-size="9.8">5-band: Red-Red-Black-Orange-Brown  (4-band: Red-Red-Yellow-Gold)</text>
+  <text x="310" y="969" fill="#78350F" font-size="9">Optional C1–C4 (0.01 µF ceramic): across GP26–GP29 to (−) GND to smooth scratchy vintage pots.</text>
+
+  <!-- R6 (1x 330 Ohm) -->
+  <rect x="38" y="984" width="832" height="50" rx="6" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
+  <text x="54" y="1005" fill="#1E40AF" font-size="12.5" font-weight="800">R6 — 330 Ω</text>
+  <text x="54" y="1022" fill="#1D4ED8" font-size="9.5" font-weight="600">UART3 RX Protection</text>
+  <line x1="196" y1="1009" x2="294" y2="1009" stroke="#94A3B8" stroke-width="3.5"/>
+  <rect x="212" y="998" width="66" height="22" rx="8" fill="url(#res-body-h)" stroke="#1E3A8A" stroke-width="1.2"/>
+  <rect x="221" y="998.5" width="5.5" height="21" fill="#F97316"/><rect x="232" y="998.5" width="5.5" height="21" fill="#F97316"/><rect x="243" y="998.5" width="5.5" height="21" fill="#0F172A"/><rect x="254" y="998.5" width="5.5" height="21" fill="#0F172A"/><rect x="266" y="998.5" width="4.5" height="21" fill="#78350F"/>
+  <text x="310" y="1003" fill="#0F172A" font-size="10.2" font-weight="700">Breadboard Holes: b23 (RP2040 GP0 TX) → b27 (Jumper a27 → RPi 5 Pin 21 GPIO 9 RXD3)</text>
+  <text x="310" y="1020" fill="#475569" font-size="9.8">5-band: Orange-Orange-Black-Black-Brown  (4-band: Orange-Orange-Brown-Gold)</text>
+
+  <!-- Note bar -->
+  <rect x="38" y="1042" width="832" height="42" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="52" y="1059" fill="#0F172A" font-size="10" font-weight="700">No Pull-Ups on Digital Lines (Cols 2,4,6,8,10 Top &amp; Bottom) • RP2040 Mounting:</text>
+  <text x="52" y="1075" fill="#475569" font-size="9.5">BMA800XL enables internal pull-ups on all 10 GPIO lines. Solder ONLY the two 9-pin side headers on RP2040-Zero (rows c &amp; g).</text>
+
+  <!-- ===================================================================== -->
+  <!-- BOTTOM PANEL 2: COMPLETE DUAL-PORT HOOKUP TABLE                       -->
+  <!-- ===================================================================== -->
+  <rect x="900" y="810" width="836" height="286" rx="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.8"/>
+  <rect x="900" y="810" width="836" height="30" rx="10" fill="#0F766E"/><rect x="900" y="830" width="836" height="10" fill="#0F766E"/>
+  <text x="1318" y="830" text-anchor="middle" fill="#F8FAFC" font-size="12.5" font-weight="800">
+    COMPLETE DUAL DE-9 HOOKUP TABLE (PORT 1 BANK 1 &amp; PORT 2 BANK 2)
+  </text>
+
+  <!-- Left Sub-Table: Port 1 (Bank 1) -->
+  <g font-size="9.5">
+    <text x="916" y="857" fill="#0F766E" font-weight="800">PORT 1 (J1 → BANK 1)</text>
+    <text x="1054" y="857" fill="#475569" font-weight="800">BOARD</text>
+    <text x="1156" y="857" fill="#475569" font-weight="800">RP2040 / RPi 5</text>
+    <line x1="914" y1="862" x2="1308" y2="862" stroke="#CBD5E1" stroke-width="1"/>
+
+    <text x="916" y="878" fill="#0F766E" font-weight="700">Pin 1: Joy 1 Up</text><text x="1054" y="878" fill="#334155">e2 ↔ a2</text><text x="1156" y="878" fill="#0F766E" font-weight="700">RPi5 Pin 11 (GPIO 17)</text>
+    <text x="916" y="896" fill="#16A34A" font-weight="700">Pin 2: Joy 1 Down</text><text x="1054" y="896" fill="#334155">e4 ↔ a4</text><text x="1156" y="896" fill="#166534" font-weight="700">RPi5 Pin 12 (GPIO 18)</text>
+    <text x="916" y="914" fill="#0284C7" font-weight="800">Pin 3: Lt / Pad 1A F</text><text x="1054" y="914" fill="#334155">e6 ↔ a6</text><text x="1156" y="914" fill="#0369A1" font-weight="800">RPi5 Pin 13 (GPIO 27)</text>
+    <text x="916" y="932" fill="#0D9488" font-weight="800">Pin 4: Rt / Pad 1B F</text><text x="1054" y="932" fill="#334155">e8 ↔ a8</text><text x="1156" y="932" fill="#115E59" font-weight="800">RPi5 Pin 15 (GPIO 22)</text>
+    <text x="916" y="950" fill="#15803D" font-weight="700">Pin 6: Joy 1 Fire</text><text x="1054" y="950" fill="#334155">e10 ↔ a10</text><text x="1156" y="950" fill="#14532D" font-weight="700">RPi5 Pin 16 (GPIO 23)</text>
+    <text x="916" y="970" fill="#D97706" font-weight="800">Pin 9: Pad 1A POT0</text><text x="1054" y="970" fill="#92400E" font-weight="700">h17 + R2</text><text x="1156" y="970" fill="#B45309" font-weight="800">RP2040 GP26 (ADC0)</text>
+    <text x="916" y="988" fill="#EA580C" font-weight="800">Pin 5: Pad 1B POT1</text><text x="1054" y="988" fill="#9A3412" font-weight="700">i18 + R3</text><text x="1156" y="988" fill="#C2410C" font-weight="800">RP2040 GP27 (ADC1)</text>
+    <text x="916" y="1006" fill="#DC2626" font-weight="800">Pin 7: +3.3V Pots</text><text x="1054" y="1006" fill="#991B1B" font-weight="700">(+) ← R1A</text><text x="1156" y="1006" fill="#DC2626" font-weight="800">RP2040 3V3 (g21)</text>
+    <text x="916" y="1024" fill="#0F172A" font-weight="800">Pin 8: Ground</text><text x="1054" y="1024" fill="#0F172A" font-weight="700">(−) Rail</text><text x="1156" y="1024" fill="#0F172A" font-weight="800">RP2040 GND &amp; RPi5 Pin 6</text>
+  </g>
+
+  <!-- Vertical divider -->
+  <line x1="1318" y1="848" x2="1318" y2="1034" stroke="#CBD5E1" stroke-width="1.2"/>
+
+  <!-- Right Sub-Table: Port 2 (Bank 2) -->
+  <g font-size="9.5">
+    <text x="1332" y="857" fill="#7E22CE" font-weight="800">PORT 2 (J2 → BANK 2)</text>
+    <text x="1472" y="857" fill="#475569" font-weight="800">BOARD</text>
+    <text x="1572" y="857" fill="#475569" font-weight="800">RP2040 / RPi 5</text>
+    <line x1="1330" y1="862" x2="1722" y2="862" stroke="#CBD5E1" stroke-width="1"/>
+
+    <text x="1332" y="878" fill="#9333EA" font-weight="700">Pin 1: Joy 2 Up</text><text x="1472" y="878" fill="#334155">f2 ↔ j2</text><text x="1572" y="878" fill="#6B21A8" font-weight="700">RPi5 Pin 29 (GPIO 5)</text>
+    <text x="1332" y="896" fill="#7E22CE" font-weight="700">Pin 2: Joy 2 Down</text><text x="1472" y="896" fill="#334155">f4 ↔ j4</text><text x="1572" y="896" fill="#581C87" font-weight="700">RPi5 Pin 31 (GPIO 6)</text>
+    <text x="1332" y="914" fill="#DB2777" font-weight="800">Pin 3: Lt / Pad 2A F</text><text x="1472" y="914" fill="#334155">f6 ↔ j6</text><text x="1572" y="914" fill="#9D174D" font-weight="800">RPi5 Pin 32 (GPIO 12)</text>
+    <text x="1332" y="932" fill="#C026D3" font-weight="800">Pin 4: Rt / Pad 2B F</text><text x="1472" y="932" fill="#334155">f8 ↔ j8</text><text x="1572" y="932" fill="#86198F" font-weight="800">RPi5 Pin 33 (GPIO 13)</text>
+    <text x="1332" y="950" fill="#6D28D9" font-weight="700">Pin 6: Joy 2 Fire</text><text x="1472" y="950" fill="#334155">f10 ↔ j10</text><text x="1572" y="950" fill="#4C1D95" font-weight="700">RPi5 Pin 35 (GPIO 19)</text>
+    <text x="1332" y="970" fill="#CA8A04" font-weight="800">Pin 9: Pad 2A POT2</text><text x="1472" y="970" fill="#854D0E" font-weight="700">h19 + R4</text><text x="1572" y="970" fill="#A16207" font-weight="800">RP2040 GP28 (ADC2)</text>
+    <text x="1332" y="988" fill="#E11D48" font-weight="800">Pin 5: Pad 2B POT3</text><text x="1472" y="988" fill="#9F1239" font-weight="700">i20 + R5</text><text x="1572" y="988" fill="#BE123C" font-weight="800">RP2040 GP29 (ADC3)</text>
+    <text x="1332" y="1006" fill="#DC2626" font-weight="800">Pin 7: +3.3V Pots</text><text x="1472" y="1006" fill="#991B1B" font-weight="700">j25 ← R1B</text><text x="1572" y="1006" fill="#DC2626" font-weight="800">RP2040 3V3 (g21)</text>
+    <text x="1332" y="1024" fill="#0F172A" font-weight="800">Pin 8: Ground</text><text x="1472" y="1024" fill="#0F172A" font-weight="700">(−) Rail</text><text x="1572" y="1024" fill="#0F172A" font-weight="800">Common GND Rail</text>
+  </g>
+
+  <!-- Shared UART3 & SD Card Note Bar -->
+  <rect x="914" y="1042" width="808" height="42" rx="6" fill="#EFF6FF" stroke="#60A5FA" stroke-width="1.2"/>
+  <text x="928" y="1059" fill="#1E40AF" font-size="10" font-weight="800">Shared 4-Paddle UART3 Bridge (POT0–POT3 @ 921,600 baud): RP2040 GP0 (c23) → R6 (330 Ω, b23→b27) → RPi 5 Pin 21 (GPIO 9 RXD3)</text>
+  <text x="928" y="1075" fill="#1D4ED8" font-size="9.5">BMA800XL SD card enables gpio_joysticks=1 in cmdline.txt; select Joystick or Paddles independently per port in F1 → Controllers.</text>
+</svg>
