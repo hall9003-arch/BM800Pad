@@ -17,9 +17,9 @@ Upload **`build/pcb/bma800xl-rpi5-dual-de9-hat-gerbers.zip`** directly to **JLCP
 | `*-F_Silkscreen.gto` | Top Silkscreen |
 | `*-B_Silkscreen.gbo` | Bottom Silkscreen |
 | `*-Edge_Cuts.gm1` | Board Outline (`65.0 × 70.0 mm`, `3.0 mm` rounded corners) |
-| `*-PTH.drl` | Plated Through-Hole Excellon Drill File |
-| `*-NPTH.drl` | Non-Plated Through-Hole Excellon Drill File (`4× Ø 2.75 mm` M2.5 Pi HAT mounting holes) |
-| `*.gbrjob` | Gerber Job Metadata (layer stackup & dimensions) |
+| `*-PTH.drl` / `bma800xl_dual_de9_hat.drl` | Excellon Drill File (all Plated Through-Hole vias/pads + `4× Ø 2.75 mm` NPTH M2.5 mounting holes with `MixedPlating` X2 tool attributes) |
+| `*-drl_map.pdf` | Drill Map PDF (human-readable hole size table & locations) |
+| `*-job.gbrjob` | Gerber Job Metadata (layer stackup, trace/clearance rules & dimensions) |
 
 ### Recommended Fab Settings (Default at JLCPCB / PCBWay)
 - **Layers:** 2 Layers
