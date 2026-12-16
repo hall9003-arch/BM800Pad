@@ -686,8 +686,10 @@ static int joystick_signature(void)
 {
 	unsigned port, signature = 2166136261u;
 	for (port = 0; port < 4; port++) {
+		int paddles = BMA_PadPaddles(port);
 		signature = (signature ^ (unsigned) joystick_state(port)) * 16777619u;
-		if (BMA_PadPaddles(port)) {
+		signature = (signature ^ (unsigned) (paddles ? 1u : 0u)) * 16777619u;
+		if (paddles) {
 			signature = (signature ^ (unsigned) (BMA_PaddlePosition(port, 0) + 1)) * 16777619u;
 			signature = (signature ^ (unsigned) (BMA_PaddlePosition(port, 1) + 1)) * 16777619u;
 		}

@@ -16,10 +16,12 @@ the machine and save states.
 
 Gamepads: D-pad and A to fire, Home (or Select+Start) for the menu.
 
-Real Atari DE-9 controllers (GPIO): gpio_joysticks=1 is enabled in cmdline.txt
-for GPIO Port 1 (Bank 1: GPIO 17/18/27/22/23) and Port 2 (Bank 2: GPIO
-5/6/12/13/19), plus 4-paddle RP2040 UART3 input on GPIO 9 (RXD3, 921600 baud).
-Choose Joystick or Paddles per port under F1 -> Controllers -> Joystick 1 / 2.
+Real Atari DE-9 controllers (GPIO): gpio_joysticks=1, joy1_mode=auto and
+joy2_mode=auto are enabled in cmdline.txt for GPIO Port 1 (Bank 1: GPIO
+17/18/27/22/23) and Port 2 (Bank 2: GPIO 5/6/12/13/19), plus 4-paddle RP2040
+UART3 input on GPIO 9 (RXD3, 921600 baud). Each port automatically switches
+between Joystick and Paddles as you plug them in; you can also override per
+port under F1 -> Controllers -> Joystick 1 / 2 -> Type.
 
 Put your files in the disks, programs, carts and tapes folders (or
 anywhere). Real Atari ROMs can go in the ROM folder; they are optional.

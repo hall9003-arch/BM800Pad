@@ -573,13 +573,13 @@
   <!-- R2..R5 (4x 220 kOhm) -->
   <rect x="38" y="918" width="832" height="58" rx="6" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.2"/>
   <text x="54" y="940" fill="#92400E" font-size="12.5" font-weight="800">R2–R5 — 220 kΩ</text>
-  <text x="54" y="958" fill="#B45309" font-size="9.5" font-weight="600">4× Paddle Dividers (1%)</text>
+  <text x="54" y="958" fill="#B45309" font-size="9.5" font-weight="600">4× Dividers + Auto-Detect</text>
   <line x1="196" y1="947" x2="294" y2="947" stroke="#94A3B8" stroke-width="3.5"/>
   <rect x="212" y="936" width="66" height="22" rx="8" fill="url(#res-body-h)" stroke="#1E3A8A" stroke-width="1.2"/>
   <rect x="221" y="936.5" width="5.5" height="21" fill="#DC2626"/><rect x="232" y="936.5" width="5.5" height="21" fill="#DC2626"/><rect x="243" y="936.5" width="5.5" height="21" fill="#0F172A"/><rect x="254" y="936.5" width="5.5" height="21" fill="#F97316"/><rect x="266" y="936.5" width="4.5" height="21" fill="#78350F"/>
   <text x="310" y="938" fill="#0F172A" font-size="10.2" font-weight="700">R2: j23 (POT0) • R3: j22 (POT1) • R4: j21 (POT2) • R5: j20 (POT3) → Bottom (−) GND</text>
   <text x="310" y="955" fill="#475569" font-size="9.8">5-band: Red-Red-Black-Orange-Brown  (4-band: Red-Red-Yellow-Gold)</text>
-  <text x="310" y="969" fill="#78350F" font-size="9">Optional C1–C4 (0.01 µF ceramic): across GP26–GP29 to (−) GND to smooth scratchy vintage pots.</text>
+  <text x="310" y="969" fill="#78350F" font-size="9">Also pulls open pins to 0 V for Joystick/Paddle Auto-Detect (no extra resistors!). Opt. C1–C4 (0.01 µF) across R2–R5.</text>
 
   <!-- R6 (1x 330 Ohm) -->
   <rect x="38" y="984" width="832" height="50" rx="6" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
@@ -647,5 +647,5 @@
   <!-- Shared UART3 & SD Card Note Bar -->
   <rect x="914" y="1042" width="808" height="42" rx="6" fill="#EFF6FF" stroke="#60A5FA" stroke-width="1.2"/>
   <text x="928" y="1059" fill="#1E40AF" font-size="10" font-weight="800">Shared 4-Paddle UART3 Bridge (POT0–POT3 @ 921,600 baud): RP2040 GP0 (c17) → R6 (330 Ω, b17→b21) → RPi 5 Pin 21 (GPIO 9 RXD3)</text>
-  <text x="928" y="1075" fill="#1D4ED8" font-size="9.5">BMA800XL SD card enables gpio_joysticks=1 in cmdline.txt; select Joystick or Paddles independently per port in F1 → Controllers.</text>
+  <text x="928" y="1075" fill="#1D4ED8" font-size="9.5">SD card sets gpio_joysticks=1 joy1_mode=auto joy2_mode=auto: auto-detects Joystick vs Paddles per port (override in F1 → Controllers).</text>
 </svg>

@@ -1,9 +1,11 @@
 # Waveshare RP2040-Zero 4-Paddle Firmware for BMA800XL
 
 Flashable firmware for the [Waveshare RP2040-Zero](https://www.waveshare.com/wiki/RP2040-Zero)
-that reads **4 Atari paddle potentiometers** (`GP26–GP29` / `ADC0–ADC3`) and streams
-6-byte binary frames (`[0xAA, 0x55, POT0, POT1, POT2, POT3]`, `0–228`) at **921,600 baud**
-(1000 Hz) over **UART0 (`GP0`/`GP1`)** to the Raspberry Pi 5 running BMA800XL.
+that reads **4 Atari paddle potentiometers** (`GP26–GP29` / `ADC0–ADC3`), automatically
+detects whether paddles or a joystick are plugged into each DE-9 port (using the existing
+`220 kΩ` pull-down resistors `R2–R5`, no extra parts required), and streams 6-byte binary
+frames (`[0xAA, 0x55, POT0, POT1, POT2, POT3]`, `0–228` when present or `0xFF` when absent)
+at **921,600 baud** (1000 Hz) over **UART0 (`GP0`/`GP1`)** to the Raspberry Pi 5 running BMA800XL.
 
 ---
 
@@ -65,9 +67,9 @@ All mode pins use internal pull-ups. Leave them unconnected for standard 2-wire 
 
 | Jumper | Mode | Status LED (`GP16`) | Notes |
 | :--- | :--- | :--- | :--- |
-| *(none)* | **2-wire 1 MΩ + `220 kΩ` divider** *(default)* | Dim Green | Linearizes `R_pot = 220 kΩ × (4095/ADC − 1)` across `0–228` |
-| `GP2` → `GND` | **2-wire 1 MΩ + `100 kΩ` divider** | Dim Cyan | Linearizes `R_pot = 100 kΩ × (4095/ADC − 1)` across `0–228` |
-| `GP3` → `GND` | **3-wire linear pot (0–3.3 V)** | Dim Blue | Direct linear scaling (`0 V` → `228`, `3.3 V` → `0`) |
+| *(none)* | **2-wire CX30 + `220 kΩ` divider** *(default)* | Dim Green | Linearizes `R_pot = 220 kΩ × (4095/ADC − 1)` across `0–228` (`850 kΩ` full-scale) + auto-detect (`0xFF` when unplugged) |
+| `GP2` → `GND` | **2-wire CX30 + `100 kΩ` divider** | Dim Cyan | Linearizes `R_pot = 100 kΩ × (4095/ADC − 1)` across `0–228` (`850 kΩ` full-scale) + auto-detect (`0xFF` when unplugged) |
+| `GP3` → `GND` | **3-wire linear pot (0–3.3 V)** | Dim Blue | Direct linear scaling (`0 V` → `228`, `3.3 V` → `0`; always reported present) |
 | `GP4` → `GND` | **Invert sweep direction** | *(any)* | Reverses output (`228 − POT`) |
 
 ---
@@ -77,8 +79,10 @@ All mode pins use internal pull-ups. Leave them unconnected for standard 2-wire 
 Plug the RP2040-Zero into a PC over USB-C and open its serial port (any baud rate) to view live readings at 5 Hz without affecting the 921,600 baud UART0 stream:
 
 ```text
-POT[114 228 |  42 190]  ADC[1250    0 | 2180  875]  (2-wire 1M + 220k divider)
+POT[114 205 | --- ---]  ADC[1250  740 |    0    0]  (2-wire 1M + 220k divider)
 ```
+
+Channels showing `---` have no paddle detected (`ADC < 60`, transmitting `0xFF` so BMA800XL treats that DE-9 port as a joystick in `Auto (GPIO)` mode).
 
 Interactive commands: `1` (220 kΩ divider), `2` (100 kΩ divider), `3` (3-wire linear), `i` (invert), `c` (toggle RGB/GRB LED order), `r` (follow jumpers), `m` (toggle monitor), `h` (help).
 

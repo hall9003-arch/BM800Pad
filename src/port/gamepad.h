@@ -38,8 +38,15 @@ struct bma_pad_input_settings {
 	int source, axis, deadzone, diagonals;
 };
 
+enum {
+	BMA_PAD_MODE_JOYSTICK = 0,
+	BMA_PAD_MODE_PADDLES = 1,
+	BMA_PAD_MODE_AUTO = 2
+};
 void BMA_GetPadInputSettings(int port, struct bma_pad_input_settings *settings);
 int BMA_SavePadInputSettings(int port, const struct bma_pad_input_settings *settings);
+int BMA_PadMode(int port);
+int BMA_SavePadMode(int port, int mode);
 int BMA_PadPaddles(int port);
 int BMA_SavePadPaddles(int port, int paddles);
 int BMA_PaddlePosition(int port, int paddle);

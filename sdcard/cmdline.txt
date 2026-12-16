@@ -1,1 +1,1 @@
-fast=true audio_out=auto gpio_joysticks=1
+fast=true audio_out=auto gpio_joysticks=1 joy1_mode=auto joy2_mode=auto

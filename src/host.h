@@ -157,7 +157,8 @@ int host_gpio_joystick(int port);
 
 /* POT value (0-228) of paddle PADDLE (0 or 1) wired to GPIO port PORT (0 or 1)
    via the RP2040 UART3 (GPIO8/9) ADC bridge, or -1 if GPIO paddles are
-   disabled or no valid packet has been received yet. */
+   disabled, no valid packet has been received yet, or the RP2040 reports no
+   paddle connected on that channel (0xFF sentinel). */
 int host_gpio_paddle(int port, int paddle);
 
 /* Mouse buttons. */

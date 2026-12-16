@@ -900,8 +900,8 @@ int CKernel::GpioJoystick(int port) {
 // GPIO paddles (RP2040 ADC bridge on UART3, GPIO8 TX / GPIO9 RX, 921600 baud)
 //
 // Binary frame format (6 bytes): [0xAA, 0x55, POT0, POT1, POT2, POT3]
-//   POT0, POT1 -> GPIO port 1 paddles A & B
-//   POT2, POT3 -> GPIO port 2 paddles A & B
+//   POT0, POT1 -> GPIO port 1 paddles A & B (0..228, or 0xFF when absent)
+//   POT2, POT3 -> GPIO port 2 paddles A & B (0..228, or 0xFF when absent)
 //
 
 void CKernel::SetupGPIOPaddles(void) {
@@ -933,7 +933,8 @@ void CKernel::FeedGPIOPaddleBytes(const uint8_t *data, unsigned length) {
       }
       break;
     default:
-      m_PaddleFrame[m_PaddleParseState - 2] = b > 228 ? 228 : b;
+      m_PaddleFrame[m_PaddleParseState - 2] =
+          (b == 0xFF) ? 0xFF : (b > 228 ? 228 : b);
       m_PaddleParseState++;
       if (m_PaddleParseState == 6) {
         uint64_t packed = (UINT64_C(1) << 32) |
@@ -976,7 +977,8 @@ int CKernel::GpioPaddle(int port, int paddle) {
     return -1;
   }
   unsigned index = (unsigned)(port * 2 + paddle);
-  return (int)((packed >> (8 * index)) & 0xff);
+  uint8_t value = (uint8_t)((packed >> (8 * index)) & 0xff);
+  return value == 0xFF ? -1 : (int)value;
 }
 
 //

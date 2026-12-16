@@ -16,6 +16,8 @@
  *   Frame layout (6 bytes, 1000 Hz):
  *     [0xAA, 0x55, POT0, POT1, POT2, POT3]
  *       0xAA, 0x55 : 2-byte sync header validated by BMA800XL src/kernel.cpp
+ *       POT0..POT3 : 0..228 when a paddle is detected, or 0xFF when absent
+ *                    (unplugged / joystick), enabling BMA800XL Auto mode!
  *       POT0 (GP26 / ADC0): Port 1, Paddle A (J1 DE-9 Pin 9, R2 = 220 kOhm -> GND)
  *       POT1 (GP27 / ADC1): Port 1, Paddle B (J1 DE-9 Pin 5, R3 = 220 kOhm -> GND)
  *       POT2 (GP28 / ADC2): Port 2, Paddle A (J2 DE-9 Pin 9, R4 = 220 kOhm -> GND)
@@ -108,13 +110,28 @@
 #define RING_LEN             4u
 #define ADC_HYSTERESIS       4
 
-/* Frame pacing & Atari POKEY / resistor network constants */
+/* Frame pacing & Atari POKEY / resistor network constants.
+ * Vintage Atari CX30 1 MOhm carbon pots typically measure ~850-950 kOhm at
+ * full CCW; scaling POKEY_MAX (228) to 850 kOhm lets real paddles reach the
+ * full 0..228 sweep without manual per-paddle calibration. */
 #define FRAME_PERIOD_US      1000u     /* 1000 Hz (1 ms per 6-byte UART frame) */
 #define POKEY_MAX            228u      /* Atari 8-bit POKEY POT0..POT3 max     */
-#define ATARI_POT_MAX_OHM    1000000u  /* Nominal Atari CX30 paddle = 1 MOhm   */
+#define POT_ABSENT_BYTE      0xFFu     /* Sentinel: no paddle on this channel  */
+#define ATARI_POT_MAX_OHM    850000u   /* Full-scale resistance for POT = 228  */
 #define SUPPLY_PROT_OHM      470u      /* R1A / R1B series protection resistor */
 #define DIVIDER_220K_OHM     220000u   /* Default R2..R5 bottom divider (1%)   */
 #define DIVIDER_100K_OHM     100000u   /* Alternate R2..R5 bottom divider (1%) */
+
+/* Automatic paddle presence detection (2-wire Atari divider modes):
+ *   - Unplugged port / CX40 joystick: R2..R5 pull ADC to ~0 V (ADC ~0..15).
+ *   - Atari CX30 paddle (even at full CCW ~1.2 MOhm): ADC >= ~630 (220k)
+ *     or >= ~310 (100k).
+ *   - 150/60 count hysteresis + 150 ms attach / 400 ms detach debounce detects
+ *     hot-plugged paddles reliably while ignoring scratchy-pot wiper dropouts. */
+#define DETECT_HIGH_ADC      150
+#define DETECT_LOW_ADC       60
+#define DETECT_ATTACH_MS     150u
+#define DETECT_DETACH_MS     400u
 
 enum paddle_scale_mode {
     MODE_DIVIDER_220K = 0,   /* 2-wire 1 MOhm Atari pot + 220 kOhm to GND */
@@ -355,6 +372,8 @@ int main(void)
     uint32_t ring_sum[NUM_PADDLES];
     int32_t latched_adc[NUM_PADDLES];
     uint8_t prev_pot[NUM_PADDLES];
+    bool paddle_present[NUM_PADDLES];
+    uint16_t detect_ticks[NUM_PADDLES];
 
     for (uint ch = 0; ch < NUM_PADDLES; ch++) {
         uint16_t initial = read_adc_channel_burst(ch);
@@ -364,7 +383,9 @@ int main(void)
             ring_sum[ch] += initial;
         }
         latched_adc[ch] = (int32_t)initial;
-        prev_pot[ch] = POKEY_MAX;
+        paddle_present[ch] = ((int32_t)initial >= DETECT_HIGH_ADC);
+        detect_ticks[ch] = 0;
+        prev_pot[ch] = POT_ABSENT_BYTE;
     }
 
     /* Optional runtime overrides from the USB-C terminal (reset with 'r'). */
@@ -405,8 +426,37 @@ int main(void)
                 latched_adc[ch] = avg;
             }
 
-            /* 3. Convert filtered 12-bit ADC count to Atari POKEY range (0..228). */
-            uint8_t pot = scale_adc_to_pot((uint32_t)latched_adc[ch], mode, invert);
+            /* 3. Debounced paddle presence detection for 2-wire divider modes.
+             *    In 3-wire linear mode, 0 V is a valid endpoint, so always
+             *    report channels as present. */
+            if (mode == MODE_LINEAR_3WIRE) {
+                paddle_present[ch] = true;
+                detect_ticks[ch] = 0;
+            } else if (!paddle_present[ch]) {
+                if (avg >= DETECT_HIGH_ADC) {
+                    if (++detect_ticks[ch] >= DETECT_ATTACH_MS) {
+                        paddle_present[ch] = true;
+                        detect_ticks[ch] = 0;
+                    }
+                } else {
+                    detect_ticks[ch] = 0;
+                }
+            } else {
+                if (avg < DETECT_LOW_ADC) {
+                    if (++detect_ticks[ch] >= DETECT_DETACH_MS) {
+                        paddle_present[ch] = false;
+                        detect_ticks[ch] = 0;
+                    }
+                } else {
+                    detect_ticks[ch] = 0;
+                }
+            }
+
+            /* 4. Convert filtered 12-bit ADC count to Atari POKEY range (0..228),
+             *    or send POT_ABSENT_BYTE (0xFF) when no paddle is detected. */
+            uint8_t pot = paddle_present[ch]
+                ? scale_adc_to_pot((uint32_t)latched_adc[ch], mode, invert)
+                : (uint8_t)POT_ABSENT_BYTE;
             frame[2u + ch] = pot;
             if (pot != prev_pot[ch]) {
                 prev_pot[ch] = pot;
@@ -490,8 +540,16 @@ int main(void)
             }
             /* Print live readings at 5 Hz (every 200 ms) while monitor is enabled. */
             if (usb_monitor && (tick_count % 200u) == 0u) {
-                printf("POT[%3u %3u | %3u %3u]  ADC[%4ld %4ld | %4ld %4ld]  (%s%s)\r\n",
-                       frame[2], frame[3], frame[4], frame[5],
+                char pstr[NUM_PADDLES][4];
+                for (uint ch = 0; ch < NUM_PADDLES; ch++) {
+                    if (frame[2u + ch] == POT_ABSENT_BYTE) {
+                        pstr[ch][0] = '-'; pstr[ch][1] = '-'; pstr[ch][2] = '-'; pstr[ch][3] = '\0';
+                    } else {
+                        snprintf(pstr[ch], sizeof(pstr[ch]), "%3u", frame[2u + ch]);
+                    }
+                }
+                printf("POT[%s %s | %s %s]  ADC[%4ld %4ld | %4ld %4ld]  (%s%s)\r\n",
+                       pstr[0], pstr[1], pstr[2], pstr[3],
                        (long)latched_adc[0], (long)latched_adc[1],
                        (long)latched_adc[2], (long)latched_adc[3],
                        mode_name(mode), invert ? ", inv" : "");

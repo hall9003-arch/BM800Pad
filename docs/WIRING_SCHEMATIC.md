@@ -5,11 +5,11 @@ This direct-to-GPIO breadboard wiring architecture supports **2 independent Atar
 - **Two Independent DE-9 Ports (Mixed or Matched):**
   - **`J1` (Port 1 → RPi 5 GPIO Bank 1):** Plug in either **Joystick 1** OR **2 Paddles (1A & 1B: `POT0`/`POT1`)**.
   - **`J2` (Port 2 → RPi 5 GPIO Bank 2):** Plug in either **Joystick 2** OR **2 Paddles (2A & 2B: `POT2`/`POT3`)**.
-  - Mix freely (e.g., 2 Joysticks, 1 Joystick + 2 Paddles, or all 4 Paddles for *Warlords* / *Super Breakout*!) — choose *Joystick* or *Paddles* independently per port in **F1 → Controllers → Joystick 1 / 2 → Type**.
+  - Mix freely (e.g., 2 Joysticks, 1 Joystick + 2 Paddles, or all 4 Paddles for *Warlords* / *Super Breakout*!) — **Auto-Detection (`joy1_mode=auto`, `joy2_mode=auto`)** automatically switches each port between Joystick and Paddles as you plug them in, with manual *Joystick* / *Paddles* overrides in **F1 → Controllers → Joystick 1 / 2 → Type**.
 - **Direct Breadboard-to-GPIO Wiring:** No extra DE-9 output/input connectors or DE-9 extension cables required. *(For earlier single-port schematics, see [`wiring_breadboard_single_db9.svg`](wiring_breadboard_single_db9.svg) and [`wiring_schematic_single_db9.svg`](wiring_schematic_single_db9.svg).)*
-- **7 Required Resistors (¼W, 1% Metal Film):** Two independent `470 Ω` supply-protection resistors (`R1A`, `R1B`), four `220 kΩ` paddle divider resistors (`R2–R5`), and one `330 Ω` UART3 RX protection resistor (`R6`).
+- **7 Required Resistors (¼W, 1% Metal Film — No Extra Parts for Auto-Detect):** Two independent `470 Ω` supply-protection resistors (`R1A`, `R1B`), four `220 kΩ` paddle divider / auto-detect pull-down resistors (`R2–R5`), and one `330 Ω` UART3 RX protection resistor (`R6`).
 - **Zero 5V on Breadboard or Either DE-9:** Power the RP2040-Zero via a standard **USB-A → USB-C cable** from any Raspberry Pi 5 USB-A port. Do **not** connect RPi 5 Pin 2 (`5V`) to the breadboard.
-- **Ready Out of the Box on SD Card:** `sdcard/cmdline.txt` enables `gpio_joysticks=1` automatically on boot for both GPIO Bank 1 & Bank 2 plus the `921,600` baud **UART3** 4-paddle receiver (`GPIO 9 / RXD3`, Pin 21), keeping **UART0 (`GPIO 14/15`, Pins 8 & 10)** completely free for serial console logging.
+- **Ready Out of the Box on SD Card:** `sdcard/cmdline.txt` enables `gpio_joysticks=1 joy1_mode=auto joy2_mode=auto` automatically on boot for both GPIO Bank 1 & Bank 2 plus the `921,600` baud **UART3** 4-paddle receiver (`GPIO 9 / RXD3`, Pin 21), keeping **UART0 (`GPIO 14/15`, Pins 8 & 10)** completely free for serial console logging.
 
 ---
 
@@ -43,7 +43,7 @@ This direct-to-GPIO breadboard wiring architecture supports **2 independent Atar
 | **`R6`** | **`330 Ω`** | Orange – Orange – Black – Black – Brown | Orange – Orange – Brown – Gold | **`b17`** (`GP0 TX`) → **`b21`** *(jumper `a21` → RPi 5 Pin 21)* | Series ESD & fault protection (`< 10 mA`) for UART3 RX |
 | **`C1–C4`** *(opt.)* | **`0.01 µF`** (`10 nF`) | Ceramic disc (`103`) | — | Across **`R2–R5`** (`GP26–GP29` → `(−)` GND) | Optional ~72 Hz RC filter for scratchy vintage pots |
 
-> **No pull-up resistors needed on digital lines:** `src/kernel.cpp` enables internal pull-ups (`GPIOModeInputPullUp`) on all 10 Bank 1 & Bank 2 GPIOs. `GP1` / RPi 5 `Pin 24 (GPIO 8 TXD3)` is unused and omitted.
+> **No pull-up resistors needed on digital lines, and no extra resistors needed for Auto-Detection:** `src/kernel.cpp` enables internal pull-ups (`GPIOModeInputPullUp`) on all 10 Bank 1 & Bank 2 GPIOs. The existing `220 kΩ` resistors `R2–R5` already pull open DE-9 Pins 5/9 to `0 V` (`ADC ≈ 0`) when a standard Atari joystick (or nothing) is plugged in, vs. `≥ 0.55 V` (`ADC ≥ 600`) when CX30 paddles are connected — so the RP2040-Zero automatically reports absent channels as `0xFF` and BMA800XL hot-switches each port between Joystick and Paddles in `Auto (GPIO)` mode. *(If using an Atari 7800 ProLine or Sega Genesis controller that drives Pin 5/9, select manual `Joystick` in **F1 → Controllers**.)* `GP1` / RPi 5 `Pin 24 (GPIO 8 TXD3)` is unused and omitted.
 
 ---
 

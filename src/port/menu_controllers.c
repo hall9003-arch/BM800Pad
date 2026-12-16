@@ -309,7 +309,9 @@ static void joystick_menu(int port)
 	};
 	static const int axis_values[] = {-1, 0, 1, 2, 3};
 	static const char *const diagonals[] = {"Original", "None", "Narrow", "Wide", NULL};
-	static const char *const modes[] = {"Joystick", "Paddles", NULL};
+	static const char *const modes_gpio[] = {"Joystick", "Paddles", "Auto (GPIO)", NULL};
+	static const char *const modes_usb[] = {"Joystick", "Paddles", NULL};
+	const char *const *modes = port < 2 ? modes_gpio : modes_usb;
 	char text[80], title[32], axes[64], deadzone[16];
 	UI_tMenuItem items[] = {
 		UI_MENU_ACTION_PREFIX(0, "Device: ", text),
@@ -329,6 +331,7 @@ static void joystick_menu(int port)
 		char name[4][48];
 		const char *choices[6];
 		int i, selected = -1, connected, axis_x, axis_y, available, source = 0;
+		int mode = BMA_PadMode(port);
 		int paddles = BMA_PadPaddles(port);
 		int gpio_paddles = BMA_PortGpioPaddles(port);
 		snprintf(title, sizeof(title), paddles ? "Paddles %d" : "Joystick %d", port + 1);
@@ -355,7 +358,10 @@ static void joystick_menu(int port)
 		for (i = 1; i < 3; i++)
 			if (settings.source == source_values[i])
 				source = i;
-		items[1].item = (char *) modes[paddles];
+		if (mode == BMA_PAD_MODE_AUTO)
+			items[1].item = (char *) (paddles ? "Auto (Paddles)" : "Auto (Joystick)");
+		else
+			items[1].item = (char *) modes[mode];
 		items[2].item = (char *) sources[source];
 		items[5].item = (char *) diagonals[settings.diagonals];
 		/* Paddles take their positions from the axes, without directions. */
@@ -372,8 +378,9 @@ static void joystick_menu(int port)
 		else if (option == 1)
 			button_mapping(port);
 		else if (option == 6) {
-			i = BMA_MenuChoose("Type", modes, paddles);
-			if (i >= 0 && i != paddles && !BMA_SavePadPaddles(port, i))
+			int current = (port >= 2 && mode == BMA_PAD_MODE_AUTO) ? 0 : mode;
+			i = BMA_MenuChoose("Type", modes, current);
+			if (i >= 0 && i != mode && !BMA_SavePadMode(port, i))
 				UI_driver->fMessage("Cannot save joystick type", 1);
 		}
 		else if (option == 2) {

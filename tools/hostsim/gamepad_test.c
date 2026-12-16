@@ -952,6 +952,57 @@ static void gpio_paddles(void)
 	assert(PLATFORM_Keyboard() == UI_BASIC_KEY_REFRESH);
 	assert(PLATFORM_Keyboard() == AKEY_NONE);
 	BMA_GamepadMenuWatch(FALSE);
+
+	/* Auto mode: hot-swaps seamlessly between Joystick and Paddles per DE-9 port. */
+	reset();
+	port_pad[0] = port_pad[1] = -1;
+	assert(BMA_SavePadMode(0, BMA_PAD_MODE_AUTO));
+	assert(BMA_SavePadMode(1, BMA_PAD_MODE_AUTO));
+	assert(strcmp(saved_mode[0], "auto") == 0 && strcmp(saved_mode[1], "auto") == 0);
+	BMA_InputSettingsChanged();
+	assert(BMA_PadMode(0) == BMA_PAD_MODE_AUTO && BMA_PadMode(1) == BMA_PAD_MODE_AUTO);
+	/* No paddles detected (-1 / 0xFF): both ports behave as full 5-line joysticks. */
+	assert(!BMA_PadPaddles(0) && !BMA_PadPaddles(1));
+	assert(!BMA_PortGpioPaddles(0) && !BMA_PortGpioPaddles(1));
+	assert(Atari_POT(0) == 228 && Atari_POT(1) == 228);
+	gpio_joys[0] = HOST_JOY_UP | HOST_JOY_LEFT | HOST_JOY_FIRE;
+	gpio_joys[1] = HOST_JOY_DOWN | HOST_JOY_RIGHT | HOST_JOY_FIRE;
+	assert(BMA_JoystickState(0) == (HOST_JOY_UP | HOST_JOY_LEFT | HOST_JOY_FIRE));
+	assert(BMA_JoystickState(1) == (HOST_JOY_DOWN | HOST_JOY_RIGHT | HOST_JOY_FIRE));
+
+	/* Hot-plug paddles into Port 1: Port 1 becomes Paddles, Port 2 stays Joystick. */
+	sig1 = joystick_signature();
+	gpio_pots[0][0] = 85;
+	gpio_pots[0][1] = 170;
+	sig2 = joystick_signature();
+	assert(sig1 != sig2);
+	assert(BMA_PadPaddles(0) && !BMA_PadPaddles(1));
+	assert(BMA_PortGpioPaddles(0) && !BMA_PortGpioPaddles(1));
+	assert(Atari_POT(0) == 85 && Atari_POT(1) == 170);
+	assert(Atari_POT(2) == 228 && Atari_POT(3) == 228);
+	assert(BMA_JoystickState(0) == HOST_JOY_LEFT);
+	assert(BMA_JoystickState(1) == (HOST_JOY_DOWN | HOST_JOY_RIGHT | HOST_JOY_FIRE));
+
+	/* Single-paddle detection on Port 2 (only Paddle B present) activates Port 2 Paddles. */
+	gpio_pots[1][0] = -1;
+	gpio_pots[1][1] = 140;
+	assert(BMA_PadPaddles(1) && BMA_PortGpioPaddles(1));
+	assert(Atari_POT(2) == 228 && Atari_POT(3) == 140);
+	assert(BMA_JoystickState(1) == HOST_JOY_RIGHT);
+
+	/* Hot-unplug Port 1 paddles: returns immediately to Joystick mode. */
+	gpio_pots[0][0] = -1;
+	gpio_pots[0][1] = -1;
+	assert(!BMA_PadPaddles(0) && !BMA_PortGpioPaddles(0));
+	assert(Atari_POT(0) == 228 && Atari_POT(1) == 228);
+	assert(BMA_JoystickState(0) == (HOST_JOY_UP | HOST_JOY_LEFT | HOST_JOY_FIRE));
+
+	/* Explicit USB gamepad assignment suppresses Auto GPIO paddle takeover. */
+	gpio_pots[0][0] = 60;
+	assert(BMA_PadPaddles(0));
+	saved_pad_mode[0] = 1;
+	BMA_InputSettingsChanged();
+	assert(!BMA_PadPaddles(0));
 }
 
 static void persistence(void)

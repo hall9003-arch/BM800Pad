@@ -77,7 +77,13 @@ static const struct bma_pad_input_settings default_input = {
 	BMA_PAD_SOURCE_AUTO, -1, 50, BMA_PAD_DIAGONALS_ORIGINAL
 };
 static struct bma_pad_input_settings pad_input_settings[HOST_PADS];
-static int port_paddles[HOST_PADS];
+static int port_controller_mode[HOST_PADS];
+
+static int gpio_paddle_detected(int port)
+{
+	return port >= 0 && port < 2
+	    && (host_gpio_paddle(port, 0) >= 0 || host_gpio_paddle(port, 1) >= 0);
+}
 
 static int menu_watch;
 static int menu_connected[HOST_PADS], menu_ports[HOST_PADS];
@@ -109,7 +115,7 @@ int BMA_GamepadMenuChanged(void)
 		menu_ports[pad] = port_pad[pad];
 	}
 	for (pad = 0; pad < 2; pad++) {
-		int gpio_active = host_gpio_paddle(pad, 0) >= 0;
+		int gpio_active = gpio_paddle_detected(pad);
 		if (gpio_active != menu_gpio_paddles[pad])
 			changed = TRUE;
 		menu_gpio_paddles[pad] = gpio_active;
@@ -205,9 +211,21 @@ int BMA_SavePadInputSettings(int port, const struct bma_pad_input_settings *sett
 	return TRUE;
 }
 
+int BMA_PadMode(int port)
+{
+	return port >= 0 && port < HOST_PADS ? port_controller_mode[port]
+	                                     : BMA_PAD_MODE_JOYSTICK;
+}
+
 int BMA_PadPaddles(int port)
 {
-	return port >= 0 && port < HOST_PADS && port_paddles[port];
+	if (port < 0 || port >= HOST_PADS)
+		return FALSE;
+	if (port_controller_mode[port] == BMA_PAD_MODE_PADDLES)
+		return TRUE;
+	if (port_controller_mode[port] == BMA_PAD_MODE_AUTO)
+		return port_mode[port] <= 0 && gpio_paddle_detected(port);
+	return FALSE;
 }
 
 static void load_paddles(int port)
@@ -216,28 +234,51 @@ static void load_paddles(int port)
 	const char *value;
 	snprintf(name, sizeof(name), "joy%d_mode", port + 1);
 	value = host_option(name, "joystick");
-	port_paddles[port] = strcmp(value, "paddles") == 0;
-	if (!port_paddles[port] && strcmp(value, "joystick") != 0) {
-		char message[64];
-		snprintf(message, sizeof(message), "Invalid joy%d_mode; using joystick", port + 1);
-		host_log(message);
+	if (strcmp(value, "paddles") == 0)
+		port_controller_mode[port] = BMA_PAD_MODE_PADDLES;
+	else if (strcmp(value, "auto") == 0)
+		port_controller_mode[port] = BMA_PAD_MODE_AUTO;
+	else {
+		port_controller_mode[port] = BMA_PAD_MODE_JOYSTICK;
+		if (strcmp(value, "joystick") != 0) {
+			char message[64];
+			snprintf(message, sizeof(message), "Invalid joy%d_mode; using joystick", port + 1);
+			host_log(message);
+		}
 	}
 }
 
-int BMA_SavePadPaddles(int port, int paddles)
+int BMA_SavePadMode(int port, int mode)
 {
 	char name[24], previous[72];
+	const char *value;
+	if (port < 0 || port >= HOST_PADS)
+		return FALSE;
+	if (mode == BMA_PAD_MODE_PADDLES)
+		value = "paddles";
+	else if (mode == BMA_PAD_MODE_AUTO)
+		value = "auto";
+	else if (mode == BMA_PAD_MODE_JOYSTICK)
+		value = "joystick";
+	else
+		return FALSE;
 	snprintf(name, sizeof(name), "joy%d_mode", port + 1);
 	snprintf(previous, sizeof(previous), "%s", host_option(name, "joystick"));
-	if (!host_option_set(name, paddles ? "paddles" : "joystick"))
+	if (!host_option_set(name, value))
 		return FALSE;
 	if (!host_options_save()) {
 		if (!host_option_set(name, previous))
 			host_log("Cannot restore joystick mode after save failure");
 		return FALSE;
 	}
-	port_paddles[port] = paddles != 0;
+	port_controller_mode[port] = mode;
 	return TRUE;
+}
+
+int BMA_SavePadPaddles(int port, int paddles)
+{
+	return BMA_SavePadMode(port, paddles ? BMA_PAD_MODE_PADDLES
+	                                     : BMA_PAD_MODE_JOYSTICK);
 }
 
 /* The axis pair a port uses: its setting, or the device profile's. */
@@ -341,7 +382,7 @@ int BMA_PortGpioPaddles(int port)
 		return FALSE;
 	if (port_mode[port] > 0 && usb_paddle_position(port, 0) >= 0)
 		return FALSE;
-	return host_gpio_paddle(port, 0) >= 0;
+	return gpio_paddle_detected(port);
 }
 
 /* POT value (0-228) of paddle PADDLE (0 or 1) on Atari joystick PORT, or -1
@@ -605,13 +646,13 @@ void BMA_GamepadUpdate(void)
 			/* A paddle's position is never idle, so only its
 			   buttons claim a port. */
 			if (port >= 0) {
-				if (!port_paddles[port])
+				if (!BMA_PadPaddles(port))
 					s |= pad_directions(port, pad) != 0;
 			}
 			else
 				for (port = 0; port < HOST_PADS; port++)
 					if (port_mode[port] == 0 && port_pad[port] < 0
-					    && !port_paddles[port])
+					    && !BMA_PadPaddles(port))
 						s |= pad_directions(port, pad) != 0;
 		}
 		int prev = pad_prev[pad];
@@ -669,7 +710,7 @@ void BMA_GamepadInit(void)
 		pad_prev[port] = -1;
 		port_profile[port] = NULL;
 		pad_input_settings[port] = default_input;
-		port_paddles[port] = FALSE;
+		port_controller_mode[port] = BMA_PAD_MODE_JOYSTICK;
 	}
 }
 
@@ -721,9 +762,9 @@ void BMA_GamepadKeys(unsigned char *down)
 
 	if (gamepad_in_menu()) {
 		int gpio = 0;
-		if (!port_paddles[0])
+		if (!BMA_PadPaddles(0))
 			gpio |= host_gpio_joystick(0);
-		if (!port_paddles[1])
+		if (!BMA_PadPaddles(1))
 			gpio |= host_gpio_joystick(1);
 		if (gpio & HOST_JOY_UP) down[K_UP] = 1;
 		if (gpio & HOST_JOY_DOWN) down[K_DOWN] = 1;
