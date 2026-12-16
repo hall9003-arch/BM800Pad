@@ -101,7 +101,7 @@
     <line x1="298" y1="224" x2="1096" y2="224" stroke="#3B82F6" stroke-width="2.2" opacity="0.45"/>
     <text x="286" y="191" text-anchor="middle" fill="#EF4444" font-size="13" font-weight="800" opacity="0.5">+</text>
     <text x="286" y="216" text-anchor="middle" fill="#3B82F6" font-size="14" font-weight="800" opacity="0.5">−</text>
-    <text x="698" y="203" text-anchor="middle" fill="#94A3B8" font-size="10" font-weight="600">(Top Power Rails Unused — Kept Clear)</text>
+    <text x="470" y="203" text-anchor="middle" fill="#94A3B8" font-size="10" font-weight="600">(Top Power Rails Unused)</text>
 
     <!-- Bottom Power Rail Striping (ACTIVE!) -->
     <rect x="296" y="544" width="804" height="24" rx="4" fill="#FEE2E2" opacity="0.65"/>
@@ -129,15 +129,15 @@
     <g fill="#64748B" font-size="9.5" font-weight="700" text-anchor="middle">
       <text x="320" y="242">1</text><text x="372" y="242">3</text><text x="424" y="242">5</text>
       <text x="476" y="242">7</text><text x="528" y="242">9</text><text x="580" y="242">11</text>
-      <text x="684" y="242">15</text><text x="736" y="242">17</text><text x="762" y="242">18</text>
+      <text x="736" y="242">17</text><text x="762" y="242">18</text><text x="788" y="242">19</text>
       <text x="840" y="242">21</text><text x="866" y="242">22</text><text x="892" y="242">23</text>
-      <text x="996" y="242">27</text><text x="1074" y="242">30</text>
+      <text x="944" y="242">25</text><text x="1074" y="242">30</text>
 
       <text x="320" y="534">1</text><text x="372" y="534">3</text><text x="424" y="534">5</text>
       <text x="476" y="534">7</text><text x="528" y="534">9</text><text x="580" y="534">11</text>
-      <text x="684" y="534">15</text><text x="736" y="534">17</text><text x="762" y="534">18</text>
-      <text x="840" y="534">21</text><text x="866" y="534">22</text><text x="892" y="534">23</text>
-      <text x="996" y="534">27</text><text x="1074" y="534">30</text>
+      <text x="736" y="534">17</text><text x="762" y="534">18</text><text x="788" y="534">19</text>
+      <text x="840" y="534">21</text><text x="944" y="534">25</text>
+      <text x="1048" y="534">29</text><text x="1074" y="534">30</text>
     </g>
 
     <!-- 30 Terminal Columns (Cols 1..30) -->
@@ -165,12 +165,12 @@
       <line x1="476" y1="256" x2="476" y2="352" stroke="#0284C7"/>
       <line x1="528" y1="256" x2="528" y2="352" stroke="#0D9488"/>
       <line x1="580" y1="256" x2="580" y2="352" stroke="#15803D"/>
-      <line x1="892" y1="256" x2="892" y2="304" stroke="#2563EB"/>
-      <line x1="996" y1="256" x2="996" y2="352" stroke="#2563EB"/>
-      <line x1="736" y1="440" x2="736" y2="512" stroke="#D97706"/>
-      <line x1="762" y1="440" x2="762" y2="512" stroke="#EA580C"/>
-      <line x1="840" y1="440" x2="840" y2="512" stroke="#DC2626"/>
-      <line x1="866" y1="440" x2="866" y2="512" stroke="#1E293B"/>
+      <line x1="736" y1="256" x2="736" y2="304" stroke="#2563EB"/>
+      <line x1="840" y1="256" x2="840" y2="304" stroke="#2563EB"/>
+      <line x1="762" y1="440" x2="762" y2="512" stroke="#1E293B"/>
+      <line x1="788" y1="440" x2="788" y2="512" stroke="#DC2626"/>
+      <line x1="866" y1="440" x2="866" y2="512" stroke="#EA580C"/>
+      <line x1="892" y1="440" x2="892" y2="512" stroke="#D97706"/>
     </g>
   </g>
 
@@ -188,82 +188,83 @@
   </text>
 
   <!-- ===================================================================== -->
-  <!-- WAVESHARE RP2040-ZERO ON BREADBOARD (Cols 15..23, rows c & g)         -->
-  <!-- Component Side UP, USB-C Facing RIGHT (90° CW from USB-top)           -->
+  <!-- WAVESHARE RP2040-ZERO ON BREADBOARD (Cols 17..25, rows c & g)         -->
+  <!-- Component Side UP, USB-C Facing LEFT (90° CCW from USB-top)           -->
   <!-- ===================================================================== -->
   <g filter="url(#part-shadow)">
-    <!-- PCB Body (covers cols 15..23, x=668..908, y=292..452) -->
-    <rect x="668" y="292" width="242" height="160" rx="8" fill="#1E293B" stroke="#0F172A" stroke-width="2.2"/>
+    <!-- PCB Body (covers cols 17..25, x=720..962, y=292..452) -->
+    <rect x="720" y="292" width="242" height="160" rx="8" fill="#1E293B" stroke="#0F172A" stroke-width="2.2"/>
     <!-- Subtle dark inner board silkscreen border -->
-    <rect x="676" y="300" width="226" height="144" rx="5" fill="#0F172A" stroke="#334155" stroke-width="1"/>
+    <rect x="728" y="300" width="226" height="144" rx="5" fill="#0F172A" stroke="#334155" stroke-width="1"/>
 
-    <!-- USB-C Metal Connector on RIGHT edge -->
-    <rect x="898" y="344" width="30" height="56" rx="5" fill="url(#usbc-grad)" stroke="#475569" stroke-width="1.8"/>
-    <text x="913" y="376" text-anchor="middle" fill="#1E293B" font-size="8.5" font-weight="800" transform="rotate(-90 913 376)">USB-C</text>
-
-    <!-- RP2040 QFN Chip in center -->
-    <rect x="748" y="346" width="52" height="52" rx="3" fill="#334155" stroke="#64748B" stroke-width="1.2"/>
-    <text x="774" y="369" text-anchor="middle" fill="#F8FAFC" font-size="10" font-weight="800">RP2040</text>
-    <text x="774" y="382" text-anchor="middle" fill="#38BDF8" font-size="8.5" font-weight="700">ZERO</text>
-
-    <!-- Onboard WS2812 RGB LED (GP16) -->
-    <rect x="814" y="346" width="18" height="18" rx="3" fill="#14532D" stroke="#4ADE80" stroke-width="1.2"/>
-    <circle cx="823" cy="355" r="5" fill="#22C55E"/>
-    <text x="823" y="374" text-anchor="middle" fill="#86EFAC" font-size="7.5" font-weight="700">LED</text>
+    <!-- USB-C Metal Connector on LEFT edge -->
+    <rect x="692" y="344" width="30" height="56" rx="5" fill="url(#usbc-grad)" stroke="#475569" stroke-width="1.8"/>
+    <text x="707" y="376" text-anchor="middle" fill="#1E293B" font-size="8.5" font-weight="800" transform="rotate(-90 707 376)">USB-C</text>
 
     <!-- BOOT & RESET buttons -->
-    <rect x="844" y="345" width="22" height="16" rx="3" fill="#E2E8F0" stroke="#64748B" stroke-width="1"/>
-    <circle cx="855" cy="353" r="4" fill="#334155"/>
-    <text x="855" y="341" text-anchor="middle" fill="#94A3B8" font-size="7.5" font-weight="700">BOOT</text>
-    <rect x="844" y="381" width="22" height="16" rx="3" fill="#E2E8F0" stroke="#64748B" stroke-width="1"/>
-    <circle cx="855" cy="389" r="4" fill="#334155"/>
-    <text x="855" y="407" text-anchor="middle" fill="#94A3B8" font-size="7.5" font-weight="700">RST</text>
+    <rect x="754" y="345" width="22" height="16" rx="3" fill="#E2E8F0" stroke="#64748B" stroke-width="1"/>
+    <circle cx="765" cy="353" r="4" fill="#334155"/>
+    <text x="765" y="341" text-anchor="middle" fill="#94A3B8" font-size="7.5" font-weight="700">RST</text>
+    <rect x="754" y="381" width="22" height="16" rx="3" fill="#E2E8F0" stroke="#64748B" stroke-width="1"/>
+    <circle cx="765" cy="389" r="4" fill="#334155"/>
+    <text x="765" y="407" text-anchor="middle" fill="#94A3B8" font-size="7.5" font-weight="700">BOOT</text>
+
+    <!-- Onboard WS2812 RGB LED (GP16) -->
+    <rect x="790" y="376" width="18" height="18" rx="3" fill="#14532D" stroke="#4ADE80" stroke-width="1.2"/>
+    <circle cx="799" cy="385" r="5" fill="#22C55E"/>
+    <text x="799" y="370" text-anchor="middle" fill="#86EFAC" font-size="7.5" font-weight="700">LED</text>
+
+    <!-- RP2040 QFN Chip in center -->
+    <rect x="822" y="346" width="52" height="52" rx="3" fill="#334155" stroke="#64748B" stroke-width="1.2"/>
+    <text x="848" y="369" text-anchor="middle" fill="#F8FAFC" font-size="10" font-weight="800">RP2040</text>
+    <text x="848" y="382" text-anchor="middle" fill="#38BDF8" font-size="8.5" font-weight="700">ZERO</text>
 
     <!-- Board Subtitle -->
-    <text x="712" y="368" text-anchor="middle" fill="#CBD5E1" font-size="8.5" font-weight="700">Waveshare</text>
-    <text x="712" y="380" text-anchor="middle" fill="#94A3B8" font-size="7.5">Top View</text>
+    <text x="914" y="366" text-anchor="middle" fill="#CBD5E1" font-size="8.2" font-weight="700">USB-C LEFT</text>
+    <text x="914" y="378" text-anchor="middle" fill="#94A3B8" font-size="7.5">Top View</text>
 
-    <!-- TOP 9 HEADER PINS (row c, y=304, cols 15..23: GP8 down to GP0) -->
+    <!-- TOP 9 HEADER PINS (row c, y=304, cols 17..25: GP0..GP8) -->
     <g>
-      <circle cx="684" cy="304" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="684" y="320" text-anchor="middle" fill="#94A3B8" font-size="8">8</text>
-      <circle cx="710" cy="304" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="710" y="320" text-anchor="middle" fill="#94A3B8" font-size="8">7</text>
-      <circle cx="736" cy="304" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="736" y="320" text-anchor="middle" fill="#94A3B8" font-size="8">6</text>
-      <circle cx="762" cy="304" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="762" y="320" text-anchor="middle" fill="#94A3B8" font-size="8">5</text>
-      <circle cx="788" cy="304" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="788" y="320" text-anchor="middle" fill="#94A3B8" font-size="8">4</text>
-      <circle cx="814" cy="304" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="814" y="320" text-anchor="middle" fill="#94A3B8" font-size="8">3</text>
-      <circle cx="840" cy="304" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="840" y="320" text-anchor="middle" fill="#94A3B8" font-size="8">2</text>
-      <circle cx="866" cy="304" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="866" y="320" text-anchor="middle" fill="#94A3B8" font-size="8">1</text>
       <!-- Active GP0 Pin -->
-      <circle cx="892" cy="304" r="6" fill="#3B82F6" stroke="#DBEAFE" stroke-width="1.5"/>
-      <text x="892" y="323" text-anchor="middle" fill="#93C5FD" font-size="9.5" font-weight="800">GP0</text>
-      <text x="892" y="333" text-anchor="middle" fill="#60A5FA" font-size="7.5" font-weight="700">TX</text>
+      <circle cx="736" cy="304" r="6" fill="#3B82F6" stroke="#DBEAFE" stroke-width="1.5"/>
+      <text x="736" y="323" text-anchor="middle" fill="#93C5FD" font-size="9.5" font-weight="800">GP0</text>
+      <text x="736" y="333" text-anchor="middle" fill="#60A5FA" font-size="7.5" font-weight="700">TX</text>
+      <circle cx="762" cy="304" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="762" y="320" text-anchor="middle" fill="#94A3B8" font-size="8">1</text>
+      <circle cx="788" cy="304" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="788" y="320" text-anchor="middle" fill="#94A3B8" font-size="8">2</text>
+      <circle cx="814" cy="304" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="814" y="320" text-anchor="middle" fill="#94A3B8" font-size="8">3</text>
+      <circle cx="840" cy="304" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="840" y="320" text-anchor="middle" fill="#94A3B8" font-size="8">4</text>
+      <circle cx="866" cy="304" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="866" y="320" text-anchor="middle" fill="#94A3B8" font-size="8">5</text>
+      <circle cx="892" cy="304" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="892" y="320" text-anchor="middle" fill="#94A3B8" font-size="8">6</text>
+      <circle cx="918" cy="304" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="918" y="320" text-anchor="middle" fill="#94A3B8" font-size="8">7</text>
+      <circle cx="944" cy="304" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="944" y="320" text-anchor="middle" fill="#94A3B8" font-size="8">8</text>
     </g>
 
-    <!-- BOTTOM 9 HEADER PINS (row g, y=440, cols 15..23: GP14, GP15, GP26, GP27, GP28, GP29, 3V3, GND, 5V) -->
+    <!-- BOTTOM 9 HEADER PINS (row g, y=440, cols 17..25: 5V, GND, 3V3, GP29, GP28, GP27, GP26, GP15, GP14) -->
     <g>
-      <circle cx="684" cy="440" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="684" y="429" text-anchor="middle" fill="#94A3B8" font-size="7.5">14</text>
-      <circle cx="710" cy="440" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="710" y="429" text-anchor="middle" fill="#94A3B8" font-size="7.5">15</text>
-      <!-- Active GP26 -->
-      <circle cx="736" cy="440" r="6" fill="#F59E0B" stroke="#FEF3C7" stroke-width="1.5"/>
-      <text x="736" y="428" text-anchor="middle" fill="#FDE68A" font-size="8.5" font-weight="800">26</text>
-      <text x="736" y="418" text-anchor="middle" fill="#FBBF24" font-size="7" font-weight="700">A0</text>
-      <!-- Active GP27 -->
-      <circle cx="762" cy="440" r="6" fill="#EA580C" stroke="#FFEDD5" stroke-width="1.5"/>
-      <text x="762" y="428" text-anchor="middle" fill="#FED7AA" font-size="8.5" font-weight="800">27</text>
-      <text x="762" y="418" text-anchor="middle" fill="#FB923C" font-size="7" font-weight="700">A1</text>
-
-      <circle cx="788" cy="440" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="788" y="429" text-anchor="middle" fill="#94A3B8" font-size="7.5">28</text>
-      <circle cx="814" cy="440" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="814" y="429" text-anchor="middle" fill="#94A3B8" font-size="7.5">29</text>
-      <!-- Active 3V3 -->
-      <circle cx="840" cy="440" r="6" fill="#EF4444" stroke="#FEE2E2" stroke-width="1.5"/>
-      <text x="840" y="428" text-anchor="middle" fill="#FCA5A5" font-size="8.5" font-weight="800">3V3</text>
-      <!-- Active GND -->
-      <circle cx="866" cy="440" r="6" fill="#475569" stroke="#F8FAFC" stroke-width="1.5"/>
-      <text x="866" y="428" text-anchor="middle" fill="#E2E8F0" font-size="8.5" font-weight="800">GND</text>
       <!-- Unused 5V -->
-      <circle cx="892" cy="440" r="5.2" fill="#64748B" stroke="#CBD5E1" stroke-width="1"/>
-      <text x="892" y="428" text-anchor="middle" fill="#94A3B8" font-size="8">5V</text>
-      <text x="892" y="418" text-anchor="middle" fill="#64748B" font-size="7">NC</text>
+      <circle cx="736" cy="440" r="5.2" fill="#64748B" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="736" y="428" text-anchor="middle" fill="#94A3B8" font-size="8">5V</text>
+      <text x="736" y="418" text-anchor="middle" fill="#64748B" font-size="7">NC</text>
+      <!-- Active GND -->
+      <circle cx="762" cy="440" r="6" fill="#475569" stroke="#F8FAFC" stroke-width="1.5"/>
+      <text x="762" y="428" text-anchor="middle" fill="#E2E8F0" font-size="8.5" font-weight="800">GND</text>
+      <!-- Active 3V3 -->
+      <circle cx="788" cy="440" r="6" fill="#EF4444" stroke="#FEE2E2" stroke-width="1.5"/>
+      <text x="788" y="428" text-anchor="middle" fill="#FCA5A5" font-size="8.5" font-weight="800">3V3</text>
+
+      <circle cx="814" cy="440" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="814" y="429" text-anchor="middle" fill="#94A3B8" font-size="7.5">29</text>
+      <circle cx="840" cy="440" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="840" y="429" text-anchor="middle" fill="#94A3B8" font-size="7.5">28</text>
+      <!-- Active GP27 -->
+      <circle cx="866" cy="440" r="6" fill="#EA580C" stroke="#FFEDD5" stroke-width="1.5"/>
+      <text x="866" y="428" text-anchor="middle" fill="#FED7AA" font-size="8.5" font-weight="800">27</text>
+      <text x="866" y="418" text-anchor="middle" fill="#FB923C" font-size="7" font-weight="700">A1</text>
+      <!-- Active GP26 -->
+      <circle cx="892" cy="440" r="6" fill="#F59E0B" stroke="#FEF3C7" stroke-width="1.5"/>
+      <text x="892" y="428" text-anchor="middle" fill="#FDE68A" font-size="8.5" font-weight="800">26</text>
+      <text x="892" y="418" text-anchor="middle" fill="#FBBF24" font-size="7" font-weight="700">A0</text>
+
+      <circle cx="918" cy="440" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="918" y="429" text-anchor="middle" fill="#94A3B8" font-size="7.5">15</text>
+      <circle cx="944" cy="440" r="5.2" fill="#FBBF24" stroke="#78350F" stroke-width="1"/><text x="944" y="429" text-anchor="middle" fill="#94A3B8" font-size="7.5">14</text>
     </g>
   </g>
 
@@ -271,88 +272,83 @@
   <!-- 4 IDENTIFIED AXIAL RESISTORS ON THE BREADBOARD (WITH 1% COLOR BANDS!) -->
   <!-- ===================================================================== -->
 
-  <!-- R4: 330 Ohm (1% 5-band: Orange-Orange-Black-Black-Brown) b23 (892,280) -> b27 (996,280) -->
+  <!-- R4: 330 Ohm (1% 5-band: Orange-Orange-Black-Black-Brown) b17 (736,280) -> b21 (840,280) -->
   <g filter="url(#part-shadow)">
-    <!-- Leads into b23 and b27 -->
-    <line x1="892" y1="280" x2="996" y2="280" stroke="#94A3B8" stroke-width="3.2" stroke-linecap="round"/>
-    <circle cx="892" cy="280" r="3.8" fill="#475569"/>
-    <circle cx="996" cy="280" r="3.8" fill="#475569"/>
-    <!-- Blue 1% Metal-Film Body -->
-    <rect x="916" y="271" width="56" height="18" rx="7" fill="url(#res-body-h)" stroke="#1E3A8A" stroke-width="1.2"/>
-    <!-- 5-Band Color Code: Orange, Orange, Black, Black, Brown -->
-    <rect x="924" y="271.5" width="4.5" height="17" fill="#F97316"/>
-    <rect x="933" y="271.5" width="4.5" height="17" fill="#F97316"/>
-    <rect x="942" y="271.5" width="4.5" height="17" fill="#0F172A"/>
-    <rect x="951" y="271.5" width="4.5" height="17" fill="#0F172A"/>
-    <rect x="961" y="271.5" width="4" height="17" fill="#78350F"/>
+    <line x1="736" y1="280" x2="840" y2="280" stroke="#94A3B8" stroke-width="3.2" stroke-linecap="round"/>
+    <circle cx="736" cy="280" r="3.8" fill="#475569"/>
+    <circle cx="840" cy="280" r="3.8" fill="#475569"/>
+    <rect x="760" y="271" width="56" height="18" rx="7" fill="url(#res-body-h)" stroke="#1E3A8A" stroke-width="1.2"/>
+    <rect x="768" y="271.5" width="4.5" height="17" fill="#F97316"/>
+    <rect x="777" y="271.5" width="4.5" height="17" fill="#F97316"/>
+    <rect x="786" y="271.5" width="4.5" height="17" fill="#0F172A"/>
+    <rect x="795" y="271.5" width="4.5" height="17" fill="#0F172A"/>
+    <rect x="805" y="271.5" width="4" height="17" fill="#78350F"/>
     <!-- R4 Identification Callout Badge -->
-    <rect x="900" y="232" width="90" height="31" rx="5" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/>
-    <text x="945" y="246" text-anchor="middle" fill="#1E40AF" font-size="11.5" font-weight="800">R4: 330 Ω</text>
-    <text x="945" y="258" text-anchor="middle" fill="#1D4ED8" font-size="8.5" font-weight="700">b23→b27 (UART)</text>
+    <line x1="788" y1="271" x2="788" y2="231" stroke="#2563EB" stroke-width="1.2"/>
+    <rect x="738" y="200" width="92" height="31" rx="5" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/>
+    <text x="784" y="214" text-anchor="middle" fill="#1E40AF" font-size="11.5" font-weight="800">R4: 330 Ω</text>
+    <text x="784" y="226" text-anchor="middle" fill="#1D4ED8" font-size="8.5" font-weight="700">b17→b21 (UART)</text>
   </g>
 
-  <!-- R2: 220 kOhm (1% 5-band: Red-Red-Black-Orange-Brown) j17 (736,512) -> GND rail (736,582) -->
+  <!-- R3: 220 kOhm (1% 5-band: Red-Red-Black-Orange-Brown) j22 (866,512) -> GND rail (866,582) -->
   <g filter="url(#part-shadow)">
-    <line x1="736" y1="512" x2="736" y2="582" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>
-    <circle cx="736" cy="512" r="3.6" fill="#475569"/>
-    <circle cx="736" cy="582" r="3.6" fill="#475569"/>
-    <rect x="729.5" y="523" width="13" height="44" rx="5" fill="url(#res-body-v)" stroke="#1E3A8A" stroke-width="1.1"/>
-    <!-- 5-Band: Red, Red, Black, Orange, Brown -->
-    <rect x="730" y="529" width="12" height="4" fill="#DC2626"/>
-    <rect x="730" y="536" width="12" height="4" fill="#DC2626"/>
-    <rect x="730" y="543" width="12" height="4" fill="#0F172A"/>
-    <rect x="730" y="550" width="12" height="4" fill="#F97316"/>
-    <rect x="730" y="558" width="12" height="3.5" fill="#78350F"/>
-    <!-- Callout pointer to left (cleanly in gap between col 11 & col 15) -->
-    <line x1="729" y1="534" x2="676" y2="534" stroke="#B45309" stroke-width="1.2"/>
-    <rect x="588" y="514" width="88" height="34" rx="5" fill="#FEF3C7" stroke="#D97706" stroke-width="1.4"/>
-    <text x="632" y="529" text-anchor="middle" fill="#92400E" font-size="11" font-weight="800">R2: 220 kΩ</text>
-    <text x="632" y="542" text-anchor="middle" fill="#B45309" font-size="8.5" font-weight="700">j17→GND (POT0)</text>
+    <line x1="866" y1="512" x2="866" y2="582" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="866" cy="512" r="3.6" fill="#475569"/>
+    <circle cx="866" cy="582" r="3.6" fill="#475569"/>
+    <rect x="859.5" y="523" width="13" height="44" rx="5" fill="url(#res-body-v)" stroke="#1E3A8A" stroke-width="1.1"/>
+    <rect x="860" y="529" width="12" height="4" fill="#DC2626"/>
+    <rect x="860" y="536" width="12" height="4" fill="#DC2626"/>
+    <rect x="860" y="543" width="12" height="4" fill="#0F172A"/>
+    <rect x="860" y="550" width="12" height="4" fill="#F97316"/>
+    <rect x="860" y="558" width="12" height="3.5" fill="#78350F"/>
+    <!-- Callout badge in unused cols 20..21 gap -->
+    <rect x="800" y="486" width="56" height="36" rx="5" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.3"/>
+    <text x="828" y="500" text-anchor="middle" fill="#9A3412" font-size="10.5" font-weight="800">R3</text>
+    <text x="828" y="511" text-anchor="middle" fill="#C2410C" font-size="9.5" font-weight="700">220 kΩ</text>
+    <text x="828" y="520" text-anchor="middle" fill="#9A3412" font-size="7.5">j22→GND</text>
+    <line x1="856" y1="510" x2="860" y2="532" stroke="#EA580C" stroke-width="1.2"/>
   </g>
 
-  <!-- R3: 220 kOhm (1% 5-band: Red-Red-Black-Orange-Brown) j18 (762,512) -> GND rail (762,582) -->
+  <!-- R2: 220 kOhm (1% 5-band: Red-Red-Black-Orange-Brown) j23 (892,512) -> GND rail (892,582) -->
   <g filter="url(#part-shadow)">
-    <line x1="762" y1="512" x2="762" y2="582" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>
-    <circle cx="762" cy="512" r="3.6" fill="#475569"/>
-    <circle cx="762" cy="582" r="3.6" fill="#475569"/>
-    <rect x="755.5" y="523" width="13" height="44" rx="5" fill="url(#res-body-v)" stroke="#1E3A8A" stroke-width="1.1"/>
-    <!-- 5-Band: Red, Red, Black, Orange, Brown -->
-    <rect x="756" y="529" width="12" height="4" fill="#DC2626"/>
-    <rect x="756" y="536" width="12" height="4" fill="#DC2626"/>
-    <rect x="756" y="543" width="12" height="4" fill="#0F172A"/>
-    <rect x="756" y="550" width="12" height="4" fill="#F97316"/>
-    <rect x="756" y="558" width="12" height="3.5" fill="#78350F"/>
-    <!-- Callout pointer to right (cleanly inside cols 19..20 gap) -->
-    <rect x="774" y="486" width="58" height="36" rx="5" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.3"/>
-    <text x="803" y="500" text-anchor="middle" fill="#9A3412" font-size="10.5" font-weight="800">R3</text>
-    <text x="803" y="511" text-anchor="middle" fill="#C2410C" font-size="9.5" font-weight="700">220 kΩ</text>
-    <text x="803" y="520" text-anchor="middle" fill="#9A3412" font-size="7.5">j18→GND</text>
-    <line x1="774" y1="510" x2="768" y2="532" stroke="#EA580C" stroke-width="1.2"/>
+    <line x1="892" y1="512" x2="892" y2="582" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="892" cy="512" r="3.6" fill="#475569"/>
+    <circle cx="892" cy="582" r="3.6" fill="#475569"/>
+    <rect x="885.5" y="523" width="13" height="44" rx="5" fill="url(#res-body-v)" stroke="#1E3A8A" stroke-width="1.1"/>
+    <rect x="886" y="529" width="12" height="4" fill="#DC2626"/>
+    <rect x="886" y="536" width="12" height="4" fill="#DC2626"/>
+    <rect x="886" y="543" width="12" height="4" fill="#0F172A"/>
+    <rect x="886" y="550" width="12" height="4" fill="#F97316"/>
+    <rect x="886" y="558" width="12" height="3.5" fill="#78350F"/>
+    <!-- Callout pointer to right -->
+    <line x1="899" y1="530" x2="948" y2="510" stroke="#B45309" stroke-width="1.2"/>
+    <rect x="948" y="490" width="90" height="34" rx="5" fill="#FEF3C7" stroke="#D97706" stroke-width="1.4"/>
+    <text x="993" y="505" text-anchor="middle" fill="#92400E" font-size="11" font-weight="800">R2: 220 kΩ</text>
+    <text x="993" y="518" text-anchor="middle" fill="#B45309" font-size="8.5" font-weight="700">j23→GND (POT0)</text>
   </g>
 
-  <!-- R1: 470 Ohm (1% 5-band: Yellow-Violet-Black-Black-Brown) j21 (840,512) -> +3.3V Prot Rail (840,556) -->
+  <!-- R1: 470 Ohm (1% 5-band: Yellow-Violet-Black-Black-Brown) i19 (788,488) -> +3.3V Prot Rail (788,556) -->
   <g filter="url(#part-shadow)">
-    <line x1="840" y1="488" x2="840" y2="556" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>
-    <circle cx="840" cy="488" r="3.6" fill="#475569"/>
-    <circle cx="840" cy="556" r="3.6" fill="#475569"/>
-    <rect x="833.5" y="497" width="13" height="46" rx="5" fill="url(#res-body-v)" stroke="#1E3A8A" stroke-width="1.1"/>
-    <!-- 5-Band: Yellow, Violet, Black, Black, Brown -->
-    <rect x="834" y="503" width="12" height="4" fill="#FACC15"/>
-    <rect x="834" y="510" width="12" height="4" fill="#7C3AED"/>
-    <rect x="834" y="517" width="12" height="4" fill="#0F172A"/>
-    <rect x="834" y="524" width="12" height="4" fill="#0F172A"/>
-    <rect x="834" y="532" width="12" height="3.5" fill="#78350F"/>
-    <!-- Callout badge to right of R1/GND (strictly above bottom col numbers) -->
-    <line x1="847" y1="510" x2="906" y2="510" stroke="#DC2626" stroke-width="1.2"/>
-    <rect x="906" y="490" width="96" height="33" rx="5" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.4"/>
-    <text x="954" y="504" text-anchor="middle" fill="#991B1B" font-size="11" font-weight="800">R1: 470 Ω</text>
-    <text x="954" y="517" text-anchor="middle" fill="#B91C1C" font-size="8.5" font-weight="700">i21→(+) 3.3V Prot</text>
+    <line x1="788" y1="488" x2="788" y2="556" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="788" cy="488" r="3.6" fill="#475569"/>
+    <circle cx="788" cy="556" r="3.6" fill="#475569"/>
+    <rect x="781.5" y="497" width="13" height="46" rx="5" fill="url(#res-body-v)" stroke="#1E3A8A" stroke-width="1.1"/>
+    <rect x="782" y="503" width="12" height="4" fill="#FACC15"/>
+    <rect x="782" y="510" width="12" height="4" fill="#7C3AED"/>
+    <rect x="782" y="517" width="12" height="4" fill="#0F172A"/>
+    <rect x="782" y="524" width="12" height="4" fill="#0F172A"/>
+    <rect x="782" y="532" width="12" height="3.5" fill="#78350F"/>
+    <!-- Callout badge to left of R1/GND -->
+    <line x1="781" y1="510" x2="704" y2="510" stroke="#DC2626" stroke-width="1.2"/>
+    <rect x="606" y="490" width="98" height="33" rx="5" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.4"/>
+    <text x="655" y="504" text-anchor="middle" fill="#991B1B" font-size="11" font-weight="800">R1: 470 Ω</text>
+    <text x="655" y="517" text-anchor="middle" fill="#B91C1C" font-size="8.5" font-weight="700">i19→(+) 3.3V Prot</text>
   </g>
 
-  <!-- Short GND Jumper on RP2040-Zero: h22 (866,464) -> Bottom Blue (-) GND Rail (866,582) -->
-  <path d="M 866 464 L 866 582" fill="none" stroke="#1E293B" stroke-width="3.2" stroke-linecap="round"/>
-  <circle cx="866" cy="464" r="4" fill="#0F172A"/>
-  <circle cx="866" cy="582" r="4" fill="#0F172A"/>
+  <!-- Short GND Jumper on RP2040-Zero: h18 (762,464) -> Bottom Blue (-) GND Rail (762,582) -->
+  <path d="M 762 464 L 762 582" fill="none" stroke="#1E293B" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="762" cy="464" r="4" fill="#0F172A"/>
+  <circle cx="762" cy="582" r="4" fill="#0F172A"/>
 
   <!-- ===================================================================== -->
   <!-- LEFT SIDE: SINGLE DE-9 MALE INPUT CONNECTOR                           -->
@@ -417,13 +413,13 @@
     <rect x="34" y="452" width="174" height="24" rx="4" fill="#FFFBEB" stroke="#D97706" stroke-width="1.4"/>
     <circle cx="48" cy="464" r="8.5" fill="#D97706"/><text x="48" y="468" text-anchor="middle" fill="#FFF" font-size="10">9</text>
     <text x="64" y="468" fill="#92400E">Pad 1A (POT0)</text>
-    <text x="200" y="468" text-anchor="end" fill="#B45309" font-size="9.5">→ h17</text>
+    <text x="200" y="468" text-anchor="end" fill="#B45309" font-size="9.5">→ h23</text>
 
     <!-- Pin 5 POT1 (y=494) -->
     <rect x="34" y="482" width="174" height="24" rx="4" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.4"/>
     <circle cx="48" cy="494" r="8.5" fill="#EA580C"/><text x="48" y="498" text-anchor="middle" fill="#FFF" font-size="10">5</text>
     <text x="64" y="498" fill="#9A3412">Pad 1B (POT1)</text>
-    <text x="200" y="498" text-anchor="end" fill="#C2410C" font-size="9.5">→ i18</text>
+    <text x="200" y="498" text-anchor="end" fill="#C2410C" font-size="9.5">→ i22</text>
 
     <!-- Pin 7 +3.3V Prot (y=556) -->
     <rect x="34" y="544" width="174" height="24" rx="4" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.4"/>
@@ -462,13 +458,13 @@
     <path d="M 208 412 L 568 412 Q 580 412 580 400 L 580 352" stroke="#15803D" stroke-width="3"/>
     <circle cx="580" cy="352" r="4.2" fill="#15803D"/>
 
-    <!-- Pin 9 (POT0) -> h17 (736, 464) -->
-    <path d="M 208 464 L 736 464" stroke="#D97706" stroke-width="3.2"/>
-    <circle cx="736" cy="464" r="4.4" fill="#D97706"/>
+    <!-- Pin 9 (POT0) -> h23 (892, 464) -->
+    <path d="M 208 464 L 892 464" stroke="#D97706" stroke-width="3.2"/>
+    <circle cx="892" cy="464" r="4.4" fill="#D97706"/>
 
-    <!-- Pin 5 (POT1) -> i18 (762, 488) routed cleanly below row i (y=500) so it never touches col 17 -->
-    <path d="M 208 494 L 246 494 Q 254 494 254 500 L 752 500 Q 762 500 762 494 L 762 488" stroke="#EA580C" stroke-width="3.2"/>
-    <circle cx="762" cy="488" r="4.4" fill="#EA580C"/>
+    <!-- Pin 5 (POT1) -> i22 (866, 488) -->
+    <path d="M 208 494 L 246 494 Q 254 494 254 488 L 866 488" stroke="#EA580C" stroke-width="3.2"/>
+    <circle cx="866" cy="488" r="4.4" fill="#EA580C"/>
 
     <!-- Pin 7 (+3.3V Prot) -> Bottom Red (+) Rail (col 2 = 346, 556) -->
     <path d="M 208 556 L 346 556" stroke="#DC2626" stroke-width="3.2"/>
@@ -556,7 +552,7 @@
     <!-- Row 11: Pin 21 (GPIO 9 RXD3 - ACTIVE!) | Pin 22 -->
     <circle cx="1410" cy="512" r="8.5" fill="#2563EB" stroke="#DBEAFE" stroke-width="1.8"/><text x="1410" y="516" text-anchor="middle" fill="#FFF" font-size="9" font-weight="800">21</text>
     <rect x="1232" y="501" width="152" height="22" rx="4" fill="#DBEAFE" stroke="#2563EB" stroke-width="1.4"/>
-    <text x="1308" y="516" text-anchor="middle" fill="#1E40AF" font-size="10" font-weight="800">GPIO 9 RXD3 ← a27</text>
+    <text x="1308" y="516" text-anchor="middle" fill="#1E40AF" font-size="10" font-weight="800">GPIO 9 RXD3 ← a21</text>
     <circle cx="1440" cy="512" r="7.5" fill="#334155"/><text x="1440" y="516" text-anchor="middle" fill="#94A3B8" font-size="9">22</text>
 
     <!-- Row 12: Pin 23 | Pin 24 (GPIO 8 TXD3 opt) -->
@@ -594,19 +590,19 @@
     <path d="M 580 256 L 580 178 L 1138 178 L 1138 570 L 1625 570 L 1625 422 L 1608 422" stroke="#15803D" stroke-width="2.8"/>
     <circle cx="580" cy="256" r="4.2" fill="#15803D"/>
 
-    <!-- Col 27 (a27 = 996,256) via R4 (330 Ohm) -> RPi 5 Pin 21 (GPIO 9 / RXD3) -->
-    <path d="M 996 256 L 996 226 L 1196 226 L 1196 512 L 1232 512" stroke="#2563EB" stroke-width="3.4"/>
-    <circle cx="996" cy="256" r="4.5" fill="#2563EB"/>
+    <!-- Col 21 (a21 = 840,256) via R4 (330 Ohm) -> RPi 5 Pin 21 (GPIO 9 / RXD3) -->
+    <path d="M 840 256 L 840 226 L 1196 226 L 1196 512 L 1232 512" stroke="#2563EB" stroke-width="3.4"/>
+    <circle cx="840" cy="256" r="4.5" fill="#2563EB"/>
 
     <!-- Common GND: Bottom Blue (-) Rail (col 29 = 1048, 582) -> RPi 5 Pin 6 (GND) dedicated right lane x=1633 -->
     <path d="M 1048 582 L 1633 582 L 1633 272 L 1608 272" stroke="#1E293B" stroke-width="3.4"/>
     <circle cx="1048" cy="582" r="4.5" fill="#1E293B"/>
 
-    <!-- USB-C Cable: RP2040-Zero USB-C (928, 372) -> RPi 5 USB-A Port (1234, 638) -->
-    <path d="M 928 372 L 1118 372 Q 1128 372 1128 382 L 1128 638 L 1234 638" stroke="#7C3AED" stroke-width="5"/>
+    <!-- USB-C Cable: RP2040-Zero USB-C (692, 372) -> up empty col 14 -> top rail -> RPi 5 USB-A Port (1234, 638) -->
+    <path d="M 692 372 L 658 372 L 658 186 L 1128 186 L 1128 638 L 1234 638" stroke="#7C3AED" stroke-width="5"/>
   </g>
-  <rect x="936" y="627" width="246" height="22" rx="11" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.4"/>
-  <text x="1059" y="642" text-anchor="middle" fill="#5B21B6" font-size="10.5" font-weight="800">USB-A → USB-C Power Cable</text>
+  <rect x="886" y="175" width="214" height="22" rx="11" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.4"/>
+  <text x="993" y="190" text-anchor="middle" fill="#5B21B6" font-size="10.5" font-weight="800">USB-A → USB-C Power Cable</text>
 
   <!-- ===================================================================== -->
   <!-- BOTTOM PANEL 1: RESISTOR IDENTIFICATION GUIDE (WITH COLOR BANDS!)     -->
@@ -630,7 +626,7 @@
   <rect x="223" y="744.5" width="5.5" height="21" fill="#0F172A"/>
   <rect x="234" y="744.5" width="5.5" height="21" fill="#0F172A"/>
   <rect x="246" y="744.5" width="4.5" height="21" fill="#78350F"/>
-  <text x="290" y="749" fill="#0F172A" font-size="10.5" font-weight="700">Breadboard Holes: i21 (RP2040 3V3) → Bottom (+) Rail</text>
+  <text x="290" y="749" fill="#0F172A" font-size="10.5" font-weight="700">Breadboard Holes: i19 (RP2040 3V3) → Bottom (+) Rail</text>
   <text x="290" y="766" fill="#475569" font-size="10">5-band: Yellow-Violet-Black-Black-Brown  (4-band: Yellow-Violet-Brown-Gold)</text>
 
   <!-- Resistor Card Row 2: R2 & R3 (220 kOhm) -->
@@ -645,9 +641,9 @@
   <rect x="223" y="806.5" width="5.5" height="21" fill="#0F172A"/>
   <rect x="234" y="806.5" width="5.5" height="21" fill="#F97316"/>
   <rect x="246" y="806.5" width="4.5" height="21" fill="#78350F"/>
-  <text x="290" y="807" fill="#0F172A" font-size="10.5" font-weight="700">R2: j17 (GP26 / POT0) → Bottom (−) GND   |   R3: j18 (GP27 / POT1) → Bottom (−) GND</text>
+  <text x="290" y="807" fill="#0F172A" font-size="10.5" font-weight="700">R2: j23 (GP26 / POT0) → Bottom (−) GND   |   R3: j22 (GP27 / POT1) → Bottom (−) GND</text>
   <text x="290" y="823" fill="#475569" font-size="10">5-band: Red-Red-Black-Orange-Brown  (4-band: Red-Red-Yellow-Gold)</text>
-  <text x="290" y="838" fill="#78350F" font-size="9.5">Optional C1/C2 (0.01 µF ceramic): plug i17→(−) &amp; i18→(−) to smooth scratchy vintage pots</text>
+  <text x="290" y="838" fill="#78350F" font-size="9.5">Optional C1/C2 (0.01 µF ceramic): plug i23→(−) &amp; i22→(−) to smooth scratchy vintage pots</text>
 
   <!-- Resistor Card Row 3: R4 (330 Ohm) -->
   <rect x="38" y="854" width="816" height="50" rx="6" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.2"/>
@@ -661,7 +657,7 @@
   <rect x="223" y="868.5" width="5.5" height="21" fill="#0F172A"/>
   <rect x="234" y="868.5" width="5.5" height="21" fill="#0F172A"/>
   <rect x="246" y="868.5" width="4.5" height="21" fill="#78350F"/>
-  <text x="290" y="873" fill="#0F172A" font-size="10.5" font-weight="700">Breadboard Holes: b23 (RP2040 GP0 TX) → b27 (Jumper a27 → RPi 5 Pin 21 GPIO 9)</text>
+  <text x="290" y="873" fill="#0F172A" font-size="10.5" font-weight="700">Breadboard Holes: b17 (RP2040 GP0 TX) → b21 (Jumper a21 → RPi 5 Pin 21 GPIO 9)</text>
   <text x="290" y="890" fill="#475569" font-size="10">5-band: Orange-Orange-Black-Black-Brown  (4-band: Orange-Orange-Brown-Gold)</text>
 
   <!-- Note bar -->
@@ -724,37 +720,37 @@
 
     <text x="902" y="861" fill="#D97706" font-weight="800">Pad 1A (POT0)</text>
     <text x="1032" y="861" fill="#0F172A" font-weight="700">Pin 9</text>
-    <text x="1114" y="861" fill="#92400E" font-weight="700">h17 + R2 (j17→GND)</text>
-    <text x="1250" y="861" fill="#B45309" font-weight="800">GP26 (ADC0, g17)</text>
+    <text x="1114" y="861" fill="#92400E" font-weight="700">h23 + R2 (j23→GND)</text>
+    <text x="1250" y="861" fill="#B45309" font-weight="800">GP26 (ADC0, g23)</text>
     <text x="1396" y="861" fill="#64748B">via UART3 stream</text>
 
     <text x="902" y="880" fill="#EA580C" font-weight="800">Pad 1B (POT1)</text>
     <text x="1032" y="880" fill="#0F172A" font-weight="700">Pin 5</text>
-    <text x="1114" y="880" fill="#9A3412" font-weight="700">i18 + R3 (j18→GND)</text>
-    <text x="1250" y="880" fill="#C2410C" font-weight="800">GP27 (ADC1, g18)</text>
+    <text x="1114" y="880" fill="#9A3412" font-weight="700">i22 + R3 (j22→GND)</text>
+    <text x="1250" y="880" fill="#C2410C" font-weight="800">GP27 (ADC1, g22)</text>
     <text x="1396" y="880" fill="#64748B">via UART3 stream</text>
 
     <text x="902" y="899" fill="#DC2626" font-weight="800">+3.3V Pots</text>
     <text x="1032" y="899" fill="#0F172A" font-weight="700">Pin 7</text>
-    <text x="1114" y="899" fill="#991B1B" font-weight="700">(+) Rail ← R1 (i21)</text>
-    <text x="1250" y="899" fill="#DC2626" font-weight="800">3V3 (g21)</text>
+    <text x="1114" y="899" fill="#991B1B" font-weight="700">(+) Rail ← R1 (i19)</text>
+    <text x="1250" y="899" fill="#DC2626" font-weight="800">3V3 (g19)</text>
     <text x="1396" y="899" fill="#B91C1C" font-weight="700">NOT wired to Pi 5V!</text>
 
     <text x="902" y="918" fill="#2563EB" font-weight="800">UART3 Data</text>
     <text x="1032" y="918" fill="#94A3B8">—</text>
-    <text x="1114" y="918" fill="#1E40AF" font-weight="700">R4 (b23→b27), a27</text>
-    <text x="1250" y="918" fill="#2563EB" font-weight="800">GP0 (TX, c23)</text>
+    <text x="1114" y="918" fill="#1E40AF" font-weight="700">R4 (b17→b21), a21</text>
+    <text x="1250" y="918" fill="#2563EB" font-weight="800">GP0 (TX, c17)</text>
     <text x="1396" y="918" fill="#1E40AF" font-weight="800">Pin 21 (GPIO 9 RXD3)</text>
 
     <text x="902" y="937" fill="#0F172A" font-weight="800">Common GND</text>
     <text x="1032" y="937" fill="#0F172A" font-weight="700">Pin 8</text>
     <text x="1114" y="937" fill="#0F172A" font-weight="700">Bottom (−) Rail</text>
-    <text x="1250" y="937" fill="#0F172A" font-weight="800">GND (g22→h22)</text>
+    <text x="1250" y="937" fill="#0F172A" font-weight="800">GND (g18→h18)</text>
     <text x="1396" y="937" fill="#0F172A" font-weight="800">Pin 6 (GND)</text>
   </g>
 
   <rect x="898" y="945" width="724" height="20" rx="4" fill="#FEF3C7"/>
   <text x="1260" y="959" text-anchor="middle" fill="#92400E" font-size="9" font-weight="700">
-    Tip: Solder ONLY the two 9-pin side headers on the RP2040-Zero (leave 5-pin end unpopulated) to mount cleanly in rows c &amp; g.
+    Mount RP2040-Zero component-side UP with USB-C LEFT (Cols 17–25, rows c &amp; g). Always verify pin labels on underside silkscreen.
   </text>
 </svg>

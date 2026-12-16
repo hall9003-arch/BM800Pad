@@ -25,6 +25,12 @@ that reads **4 Atari paddle potentiometers** (`GP26–GP29` / `ADC0–ADC3`) and
 
 ### RP2040-Zero Pinout
 
+> **Physical Orientation Check:** Waveshare's official pinout graphic shows the **underside** of the board (where the white pin numbers are printed). When mounted **component-side UP (USB-C, RP2040 chip, LED, BOOT/RST facing up) with USB-C pointing LEFT**:
+> - **Top row (left → right):** `GP0, GP1, GP2, GP3, GP4, GP5, GP6, GP7, GP8`
+> - **Bottom row (left → right):** `5V, GND, 3V3, GP29, GP28, GP27, GP26, GP15, GP14`
+>
+> Always verify against the white silkscreen labels on the underside of your RP2040-Zero before applying power.
+
 | RP2040-Zero Pin | Signal / Role | Connects To |
 | :--- | :--- | :--- |
 | **`5V`** | Board Power In | Leave NC when powered via USB-C from any Raspberry Pi 5 USB-A port |

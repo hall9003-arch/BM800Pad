@@ -23,9 +23,10 @@ This direct-to-GPIO breadboard wiring architecture supports **2 independent Atar
 
 ## 2. Mounting the RP2040-Zero on the Breadboard
 
-> **Mounting Tip:** Solder **only the two 9-pin side headers** on the Waveshare RP2040-Zero — leave the 5-pin end edge (`GP9–GP13`) unpopulated. Mount it across the center trench with **component side UP and USB-C facing RIGHT** across **Columns `15–23`**:
-> - **Top row (`row c`, Cols `15–23` left → right):** `GP8, GP7, GP6, GP5, GP4, GP3, GP2, GP1, GP0` (`a`, `b` open above).
-> - **Bottom row (`row g`, Cols `15–23` left → right):** `GP14, GP15, GP26, GP27, GP28, GP29, 3V3, GND, 5V` (`h`, `i`, `j` open below).
+> **Mounting Tip (Verified Physical Pinout):** Solder **only the two 9-pin side headers** on the Waveshare RP2040-Zero — leave the 5-pin end edge (`GP9–GP13`) unpopulated. Mount it across the center trench with **component side UP (USB-C, RP2040 chip, LED, BOOT/RST facing up) and USB-C facing LEFT** across **Columns `17–25`**:
+> - **Top row (`row c`, Cols `17–25` left → right):** `GP0, GP1, GP2, GP3, GP4, GP5, GP6, GP7, GP8` (`a`, `b` open above).
+> - **Bottom row (`row g`, Cols `17–25` left → right):** `5V, GND, 3V3, GP29, GP28, GP27, GP26, GP15, GP14` (`h`, `i`, `j` open below).
+> - *(Always double-check against the white silkscreen pin numbers printed on the flat underside of your RP2040-Zero — Waveshare's own pinout graphic shows the underside view, which is mirrored left-to-right compared to component-side up!)*
 
 ---
 
@@ -33,13 +34,13 @@ This direct-to-GPIO breadboard wiring architecture supports **2 independent Atar
 
 | Ref | Value | 5-Band Color Code (1%) | 4-Band Equiv. (5%) | Breadboard Holes | Purpose |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **`R1A`** | **`470 Ω`** | Yellow – Violet – Black – Black – Brown | Yellow – Violet – Brown – Gold | **`i21`** (`3V3`) → **Bottom `(+)` Rail** *(feeds `J1` Pin 7)* | Independent 3.3V short-circuit protection for **Port 1** |
-| **`R1B`** | **`470 Ω`** | Yellow – Violet – Black – Black – Brown | Yellow – Violet – Brown – Gold | **`h21`** (`3V3`) → **`h25`** *(feeds `J2` Pin 7 at `j25`)* | Independent 3.3V short-circuit protection for **Port 2** |
-| **`R2`** | **`220 kΩ`** | Red – Red – Black – Orange – Brown | Red – Red – Yellow – Gold | **`j17`** (`GP26 / ADC0`) → **Bottom `(−)` GND Rail** | Bottom divider for 1 MΩ **Port 1 Paddle A (`POT0`)** |
-| **`R3`** | **`220 kΩ`** | Red – Red – Black – Orange – Brown | Red – Red – Yellow – Gold | **`j18`** (`GP27 / ADC1`) → **Bottom `(−)` GND Rail** | Bottom divider for 1 MΩ **Port 1 Paddle B (`POT1`)** |
-| **`R4`** | **`220 kΩ`** | Red – Red – Black – Orange – Brown | Red – Red – Yellow – Gold | **`j19`** (`GP28 / ADC2`) → **Bottom `(−)` GND Rail** | Bottom divider for 1 MΩ **Port 2 Paddle A (`POT2`)** |
+| **`R1A`** | **`470 Ω`** | Yellow – Violet – Black – Black – Brown | Yellow – Violet – Brown – Gold | **`i19`** (`3V3`) → **Bottom `(+)` Rail** *(feeds `J1` Pin 7)* | Independent 3.3V short-circuit protection for **Port 1** |
+| **`R1B`** | **`470 Ω`** | Yellow – Violet – Black – Black – Brown | Yellow – Violet – Brown – Gold | **`h19`** (`3V3`) → **`h15`** *(feeds `J2` Pin 7 at `j15`)* | Independent 3.3V short-circuit protection for **Port 2** |
+| **`R2`** | **`220 kΩ`** | Red – Red – Black – Orange – Brown | Red – Red – Yellow – Gold | **`j23`** (`GP26 / ADC0`) → **Bottom `(−)` GND Rail** | Bottom divider for 1 MΩ **Port 1 Paddle A (`POT0`)** |
+| **`R3`** | **`220 kΩ`** | Red – Red – Black – Orange – Brown | Red – Red – Yellow – Gold | **`j22`** (`GP27 / ADC1`) → **Bottom `(−)` GND Rail** | Bottom divider for 1 MΩ **Port 1 Paddle B (`POT1`)** |
+| **`R4`** | **`220 kΩ`** | Red – Red – Black – Orange – Brown | Red – Red – Yellow – Gold | **`j21`** (`GP28 / ADC2`) → **Bottom `(−)` GND Rail** | Bottom divider for 1 MΩ **Port 2 Paddle A (`POT2`)** |
 | **`R5`** | **`220 kΩ`** | Red – Red – Black – Orange – Brown | Red – Red – Yellow – Gold | **`j20`** (`GP29 / ADC3`) → **Bottom `(−)` GND Rail** | Bottom divider for 1 MΩ **Port 2 Paddle B (`POT3`)** |
-| **`R6`** | **`330 Ω`** | Orange – Orange – Black – Black – Brown | Orange – Orange – Brown – Gold | **`b23`** (`GP0 TX`) → **`b27`** *(jumper `a27` → RPi 5 Pin 21)* | Series ESD & fault protection (`< 10 mA`) for UART3 RX |
+| **`R6`** | **`330 Ω`** | Orange – Orange – Black – Black – Brown | Orange – Orange – Brown – Gold | **`b17`** (`GP0 TX`) → **`b21`** *(jumper `a21` → RPi 5 Pin 21)* | Series ESD & fault protection (`< 10 mA`) for UART3 RX |
 | **`C1–C4`** *(opt.)* | **`0.01 µF`** (`10 nF`) | Ceramic disc (`103`) | — | Across **`R2–R5`** (`GP26–GP29` → `(−)` GND) | Optional ~72 Hz RC filter for scratchy vintage pots |
 
 > **No pull-up resistors needed on digital lines:** `src/kernel.cpp` enables internal pull-ups (`GPIOModeInputPullUp`) on all 10 Bank 1 & Bank 2 GPIOs. `GP1` / RPi 5 `Pin 24 (GPIO 8 TXD3)` is unused and omitted.
@@ -57,10 +58,10 @@ This direct-to-GPIO breadboard wiring architecture supports **2 independent Atar
 | **Port 1 Left** | Joystick 1 Left | **Paddle 1A Fire** | **Pin 3** | `e6` ↔ `a6` | — | **Pin 13 (`GPIO 27`)** |
 | **Port 1 Right** | Joystick 1 Right | **Paddle 1B Fire** | **Pin 4** | `e8` ↔ `a8` | — | **Pin 15 (`GPIO 22`)** |
 | **Port 1 Fire** | Joystick 1 Fire | Unused (masked) | **Pin 6** | `e10` ↔ `a10` | — | **Pin 16 (`GPIO 23`)** |
-| **Paddle 1A (`POT0`)** | — | Analog `0–228` | **Pin 9** | `h17` + **`R2`** (`j17`→`−`) | **`GP26` (`ADC0`, `g17`)** | *(via UART3)* |
-| **Paddle 1B (`POT1`)** | — | Analog `0–228` | **Pin 5** | `i18` + **`R3`** (`j18`→`−`) | **`GP27` (`ADC1`, `g18`)** | *(via UART3)* |
-| **+3.3V Pot Supply** | — | 3.3V ref | **Pin 7** | **Bottom `(+)` Rail** ← **`R1A`** (`i21`) | **`3V3` (`g21`)** | *(NOT connected to 5V!)* |
-| **Common GND** | Ground | Ground | **Pin 8** | **Bottom `(−)` Rail** | **`GND` (`g22`→`i22`→`−`)** | **Pin 6 (`GND`)** |
+| **Paddle 1A (`POT0`)** | — | Analog `0–228` | **Pin 9** | `h23` + **`R2`** (`j23`→`−`) | **`GP26` (`ADC0`, `g23`)** | *(via UART3)* |
+| **Paddle 1B (`POT1`)** | — | Analog `0–228` | **Pin 5** | `i22` + **`R3`** (`j22`→`−`) | **`GP27` (`ADC1`, `g22`)** | *(via UART3)* |
+| **+3.3V Pot Supply** | — | 3.3V ref | **Pin 7** | **Bottom `(+)` Rail** ← **`R1A`** (`i19`) | **`3V3` (`g19`)** | *(NOT connected to 5V!)* |
+| **Common GND** | Ground | Ground | **Pin 8** | **Bottom `(−)` Rail** | **`GND` (`g18`→`i18`→`−`)** | **Pin 6 (`GND`)** |
 
 ### B. Port 2 (`J2` DE-9 Male → RPi 5 GPIO Bank 2 + `GP28`/`GP29`)
 
@@ -71,17 +72,17 @@ This direct-to-GPIO breadboard wiring architecture supports **2 independent Atar
 | **Port 2 Left** | Joystick 2 Left | **Paddle 2A Fire** | **Pin 3** | `f6` ↔ `j6` | — | **Pin 32 (`GPIO 12`)** |
 | **Port 2 Right** | Joystick 2 Right | **Paddle 2B Fire** | **Pin 4** | `f8` ↔ `j8` | — | **Pin 33 (`GPIO 13`)** |
 | **Port 2 Fire** | Joystick 2 Fire | Unused (masked) | **Pin 6** | `f10` ↔ `j10` | — | **Pin 35 (`GPIO 19`)** |
-| **Paddle 2A (`POT2`)** | — | Analog `0–228` | **Pin 9** | `h19` + **`R4`** (`j19`→`−`) | **`GP28` (`ADC2`, `g19`)** | *(via UART3)* |
+| **Paddle 2A (`POT2`)** | — | Analog `0–228` | **Pin 9** | `h21` + **`R4`** (`j21`→`−`) | **`GP28` (`ADC2`, `g21`)** | *(via UART3)* |
 | **Paddle 2B (`POT3`)** | — | Analog `0–228` | **Pin 5** | `i20` + **`R5`** (`j20`→`−`) | **`GP29` (`ADC3`, `g20`)** | *(via UART3)* |
-| **+3.3V Pot Supply** | — | 3.3V ref | **Pin 7** | `j25` ← **`R1B`** (`h21`→`h25`) | **`3V3` (`g21`)** | *(NOT connected to 5V!)* |
-| **Common GND** | Ground | Ground | **Pin 8** | **Bottom `(−)` Rail** | **`GND` (`g22`→`i22`→`−`)** | **Pin 6 (`GND`)** *(opt. Pin 34)* |
+| **+3.3V Pot Supply** | — | 3.3V ref | **Pin 7** | `j15` ← **`R1B`** (`h19`→`h15`) | **`3V3` (`g19`)** | *(NOT connected to 5V!)* |
+| **Common GND** | Ground | Ground | **Pin 8** | **Bottom `(−)` Rail** | **`GND` (`g18`→`i18`→`−`)** | **Pin 6 (`GND`)** *(opt. Pin 34)* |
 
 ### C. Shared UART3 Data, USB-C Power & Free UART0 Console
 
 | Signal | Breadboard | RP2040-Zero | Raspberry Pi 5 |
 | :--- | :--- | :--- | :--- |
-| **4-Paddle UART3 Data (`921,600` 8N1)** | **`R6` (`330 Ω`, `b23`→`b27`)**, jumper `a27` | **`GP0` (`UART0 TX`, `c23`)** | **Pin 21 (`GPIO 9 / RXD3`)** |
-| **RP2040 Power** | *(Not on breadboard — `5V` pin `g23` NC)* | **USB-C Port** | **Any USB-A Port** |
+| **4-Paddle UART3 Data (`921,600` 8N1)** | **`R6` (`330 Ω`, `b17`→`b21`)**, jumper `a21` | **`GP0` (`UART0 TX`, `c17`)** | **Pin 21 (`GPIO 9 / RXD3`)** |
+| **RP2040 Power** | *(Not on breadboard — `5V` pin `g17` NC)* | **USB-C Port** | **Any USB-A Port** |
 | **Console UART0 (Log, `115200`)** | — | — | **Pin 8 (`GPIO 14`) & Pin 10 (`GPIO 15`) — FREE** |
 
 ---
@@ -90,9 +91,9 @@ This direct-to-GPIO breadboard wiring architecture supports **2 independent Atar
 
 Test with power **OFF** and no controllers plugged into `J1` or `J2`:
 
-1. **Common Ground (`0 Ω`):** Continuity between RPi 5 **Pin 6 (`GND`)**, **Bottom `(−)` Rail**, `J1` Pin 8, `J2` Pin 8, RP2040 **`GND` (`g22`)**, and bottom leads of `R2–R5`.
-2. **Zero 5V on Breadboard (`∞ Ω`):** Confirm RPi 5 **Pin 2 (`5V`)** is unconnected and RP2040 **`5V` (`g23`)** has no jumpers attached.
-3. **Independent `470 Ω` Supply Protection (`R1A`, `R1B`):** Measure **`470 Ω`** from RP2040 `3V3` (`g21`) to **`J1` Pin 7**, **`470 Ω`** from `3V3` to **`J2` Pin 7**, and **`~940 Ω`** between `J1` Pin 7 and `J2` Pin 7 (proving they are isolated via separate resistors).
+1. **Common Ground (`0 Ω`):** Continuity between RPi 5 **Pin 6 (`GND`)**, **Bottom `(−)` Rail**, `J1` Pin 8, `J2` Pin 8, RP2040 **`GND` (`g18`)**, and bottom leads of `R2–R5`.
+2. **Zero 5V on Breadboard (`∞ Ω`):** Confirm RPi 5 **Pin 2 (`5V`)** is unconnected and RP2040 **`5V` (`g17`)** has no jumpers attached.
+3. **Independent `470 Ω` Supply Protection (`R1A`, `R1B`):** Measure **`470 Ω`** from RP2040 `3V3` (`g19`) to **`J1` Pin 7**, **`470 Ω`** from `3V3` to **`J2` Pin 7**, and **`~940 Ω`** between `J1` Pin 7 and `J2` Pin 7 (proving they are isolated via separate resistors).
 4. **4× Divider Resistors (`220 kΩ`):** Measure **`~220 kΩ`** from each of `GP26` (`J1` Pin 9), `GP27` (`J1` Pin 5), `GP28` (`J2` Pin 9), and `GP29` (`J2` Pin 5) to `GND`.
-5. **UART3 Series Protection (`330 Ω`):** Measure **`330 Ω`** (`R6`) from RP2040 **`GP0` (`c23`)** to RPi 5 **Pin 21 (`GPIO 9 / RXD3`)**.
+5. **UART3 Series Protection (`330 Ω`):** Measure **`330 Ω`** (`R6`) from RP2040 **`GP0` (`c17`)** to RPi 5 **Pin 21 (`GPIO 9 / RXD3`)**.
 6. **Bank 1 & Bank 2 Pass-Through (`0 Ω`):** Confirm continuity from `J1` Pins `1, 2, 3, 4, 6` → RPi 5 **Pins `11, 12, 13, 15, 16`** (`GPIO 17, 18, 27, 22, 23`) and from `J2` Pins `1, 2, 3, 4, 6` → RPi 5 **Pins `29, 31, 32, 33, 35`** (`GPIO 5, 6, 12, 13, 19`).
