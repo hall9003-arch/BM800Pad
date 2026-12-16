@@ -1,0 +1,546 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1060" width="1600" height="1060" role="img" aria-label="BMA800XL Dual DE-9 Raspberry Pi 5 HAT Electrical Wiring Schematic">
+  <defs>
+    <style>
+      .sheet-bg { fill: #fcfcfd; }
+      .border-outer { fill: none; stroke: #1e293b; stroke-width: 2.2; }
+      .border-inner { fill: none; stroke: #475569; stroke-width: 1; }
+      .grid-lbl { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 11px; fill: #64748b; font-weight: 600; text-anchor: middle; }
+      .title-main { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 19px; font-weight: 700; fill: #0f172a; }
+      .title-sub { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 12px; fill: #475569; }
+      .block-body { fill: #fffef7; stroke: #1e293b; stroke-width: 2; rx: 6; }
+      .block-hdr-p1 { fill: #1d4ed8; }
+      .block-hdr-p2 { fill: #0f766e; }
+      .block-hdr-mcu { fill: #6d28d9; }
+      .block-hdr-rpi { fill: #be123c; }
+      .block-title { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 13px; font-weight: 700; fill: #ffffff; }
+      .block-sub { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 10px; fill: #e2e8f0; }
+      .pin-num { font-family: 'Consolas', 'Courier New', monospace; font-size: 11px; font-weight: 700; fill: #334155; }
+      .pin-lbl { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 11px; font-weight: 600; fill: #0f172a; }
+      .pin-note { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 10px; fill: #64748b; }
+      .sec-div { stroke: #cbd5e1; stroke-width: 1; stroke-dasharray: 4 3; }
+      .sec-tag { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 9px; font-weight: 700; fill: #64748b; letter-spacing: 0.5px; }
+      .net-lbl { font-family: 'Consolas', 'Courier New', monospace; font-size: 10.5px; font-weight: 700; }
+      .ref-des { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 11px; font-weight: 700; fill: #0f172a; }
+      .comp-val { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 10px; font-weight: 600; fill: #475569; }
+      .wire-p1 { fill: none; stroke: #2563eb; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+      .wire-p2 { fill: none; stroke: #0d9488; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+      .wire-pot { fill: none; stroke: #d97706; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+      .wire-3v3 { fill: none; stroke: #ea580c; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+      .wire-5v { fill: none; stroke: #dc2626; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+      .wire-uart { fill: none; stroke: #7c3aed; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+      .wire-gnd { fill: none; stroke: #0f172a; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .sym-stroke { fill: none; stroke: #0f172a; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .sym-fill { fill: #0f172a; stroke: #0f172a; stroke-width: 1.5; stroke-linejoin: round; }
+      .opt-box { fill: #f8fafc; fill-opacity: 0.55; stroke: #94a3b8; stroke-width: 1.1; stroke-dasharray: 4 3; rx: 4; }
+      .callout-box { fill: #eff6ff; stroke: #93c5fd; stroke-width: 1.2; rx: 5; }
+      .callout-p2 { fill: #f0fdfa; stroke: #5eead4; stroke-width: 1.2; rx: 5; }
+      .callout-uart { fill: #f5f3ff; stroke: #c4b5fd; stroke-width: 1.2; rx: 5; }
+      .warn-box { fill: #fef2f2; stroke: #fca5a5; stroke-width: 1.4; rx: 5; }
+      .note-box { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.2; rx: 5; }
+      .callout-txt { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 10.5px; fill: #1e3a8a; font-weight: 600; }
+      .callout-p2-txt { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 10.5px; fill: #115e59; font-weight: 600; }
+      .callout-uart-txt { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 10px; fill: #5b21b6; font-weight: 600; }
+      .warn-txt { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 10px; fill: #991b1b; font-weight: 700; }
+      .note-h { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 10.5px; font-weight: 700; fill: #0f172a; }
+      .note-p { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 9.8px; fill: #334155; }
+      .tb-cell { fill: #ffffff; stroke: #334155; stroke-width: 1.2; }
+      .tb-lbl { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 8.5px; font-weight: 700; fill: #64748b; }
+      .tb-val { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 10.5px; font-weight: 700; fill: #0f172a; }
+      .pin-dot { fill: #ffffff; stroke: #0f172a; stroke-width: 1.6; }
+      .junc-dot { fill: #0f172a; }
+      .net-group { cursor: pointer; transition: opacity 0.15s ease; }
+    </style>
+  </defs>
+
+  <!-- Sheet Background & Engineering Border -->
+  <rect x="0" y="0" width="1600" height="1060" class="sheet-bg"/>
+  <rect x="14" y="14" width="1572" height="1032" class="border-outer"/>
+  <rect x="28" y="28" width="1544" height="1004" class="border-inner"/>
+
+  <!-- Grid Zone Markers (1-6 Horizontal, A-D Vertical) -->
+  <text x="155" y="24" class="grid-lbl">1</text><text x="415" y="24" class="grid-lbl">2</text>
+  <text x="675" y="24" class="grid-lbl">3</text><text x="935" y="24" class="grid-lbl">4</text>
+  <text x="1195" y="24" class="grid-lbl">5</text><text x="1450" y="24" class="grid-lbl">6</text>
+  <text x="155" y="1044" class="grid-lbl">1</text><text x="415" y="1044" class="grid-lbl">2</text>
+  <text x="675" y="1044" class="grid-lbl">3</text><text x="935" y="1044" class="grid-lbl">4</text>
+  <text x="1195" y="1044" class="grid-lbl">5</text><text x="1450" y="1044" class="grid-lbl">6</text>
+  <text x="21" y="160" class="grid-lbl">A</text><text x="21" y="400" class="grid-lbl">B</text>
+  <text x="21" y="650" class="grid-lbl">C</text><text x="21" y="900" class="grid-lbl">D</text>
+  <text x="1579" y="160" class="grid-lbl">A</text><text x="1579" y="400" class="grid-lbl">B</text>
+  <text x="1579" y="650" class="grid-lbl">C</text><text x="1579" y="900" class="grid-lbl">D</text>
+
+  <!-- Title & Legend Header -->
+  <text x="44" y="54" class="title-main">BMA800XL Dual DE-9 Atari Joystick &amp; 4-Paddle HAT — Electrical Wiring Schematic</text>
+  <text x="44" y="72" class="title-sub">Exact netlist for DRC-verified 2-Layer HAT PCB (65.0 × 70.0 mm) &amp; Breadboard • Auto Joystick/Paddle Detect • RPi 5 Pin 2 (+5V) via JP1 + 1N5819 • UART3 921.6k</text>
+  <g transform="translate(1048, 44)">
+    <line x1="0" y1="7" x2="20" y2="7" class="wire-p1"/><text x="26" y="11" class="pin-note">Port 1 Digital</text>
+    <line x1="104" y1="7" x2="124" y2="7" class="wire-p2"/><text x="130" y="11" class="pin-note">Port 2 Digital</text>
+    <line x1="208" y1="7" x2="228" y2="7" class="wire-pot"/><text x="234" y="11" class="pin-note">POT0–3 ADC</text>
+    <line x1="312" y1="7" x2="332" y2="7" class="wire-5v"/><text x="338" y="11" class="pin-note">+5V</text>
+    <line x1="370" y1="7" x2="390" y2="7" class="wire-3v3"/><text x="396" y="11" class="pin-note">+3.3V</text>
+    <line x1="436" y1="7" x2="456" y2="7" class="wire-uart"/><text x="462" y="11" class="pin-note">UART3</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- COMPONENT BLOCKS: J1, J2, U1, J3                                      -->
+  <!-- ===================================================================== -->
+
+  <!-- J1: PORT 1 DE-9 MALE -->
+  <g id="comp-J1">
+    <rect x="48" y="88" width="252" height="428" class="block-body"/>
+    <path d="M54,88 h240 a6,6 0 0 1 6,6 v30 h-252 v-30 a6,6 0 0 1 6,-6 z" class="block-hdr-p1"/>
+    <text x="60" y="106" class="block-title">J1 — PORT 1 (DE-9 Male)</text>
+    <text x="60" y="119" class="block-sub">Joystick 1  OR  Paddles 1A &amp; 1B (Auto-Detect)</text>
+
+    <text x="60" y="135" class="sec-tag">DIGITAL SWITCHES (ACTIVE-LOW TO GND)</text>
+    <text x="60" y="148" class="pin-lbl">UP</text><text x="288" y="148" class="pin-num" text-anchor="end">1</text>
+    <text x="60" y="170" class="pin-lbl">DOWN</text><text x="288" y="170" class="pin-num" text-anchor="end">2</text>
+    <text x="60" y="192" class="pin-lbl">LEFT / PAD 1A FIRE</text><text x="288" y="192" class="pin-num" text-anchor="end">3</text>
+    <text x="60" y="214" class="pin-lbl">RIGHT / PAD 1B FIRE</text><text x="288" y="214" class="pin-num" text-anchor="end">4</text>
+    <text x="60" y="236" class="pin-lbl">FIRE (JOYSTICK 1)</text><text x="288" y="236" class="pin-num" text-anchor="end">6</text>
+
+    <line x1="58" y1="252" x2="290" y2="252" class="sec-div"/>
+    <text x="60" y="268" class="sec-tag">ANALOG PADDLES &amp; PROTECTED +3.3V</text>
+    <text x="60" y="300" class="pin-lbl">PADDLE 1A WIPER (POT0)</text><text x="288" y="300" class="pin-num" text-anchor="end">9</text>
+    <text x="60" y="386" class="pin-lbl">PADDLE 1B WIPER (POT1)</text><text x="288" y="386" class="pin-num" text-anchor="end">5</text>
+    <text x="60" y="480" class="pin-lbl">+3.3V POT SUPPLY (PROT)</text><text x="288" y="480" class="pin-num" text-anchor="end">7</text>
+    <text x="60" y="506" class="pin-lbl">COMMON GND + SHELL</text><text x="288" y="506" class="pin-num" text-anchor="end">8, SH</text>
+  </g>
+
+  <!-- J2: PORT 2 DE-9 MALE -->
+  <g id="comp-J2">
+    <rect x="48" y="532" width="252" height="402" class="block-body"/>
+    <path d="M54,532 h240 a6,6 0 0 1 6,6 v30 h-252 v-30 a6,6 0 0 1 6,-6 z" class="block-hdr-p2"/>
+    <text x="60" y="550" class="block-title">J2 — PORT 2 (DE-9 Male)</text>
+    <text x="60" y="563" class="block-sub">Joystick 2  OR  Paddles 2A &amp; 2B (Auto-Detect)</text>
+
+    <text x="60" y="578" class="sec-tag">ANALOG PADDLES &amp; PROTECTED +3.3V</text>
+    <text x="60" y="590" class="pin-lbl">+3.3V POT SUPPLY (PROT)</text><text x="288" y="590" class="pin-num" text-anchor="end">7</text>
+    <text x="60" y="632" class="pin-lbl">PADDLE 2A WIPER (POT2)</text><text x="288" y="632" class="pin-num" text-anchor="end">9</text>
+    <text x="60" y="718" class="pin-lbl">PADDLE 2B WIPER (POT3)</text><text x="288" y="718" class="pin-num" text-anchor="end">5</text>
+
+    <line x1="58" y1="780" x2="290" y2="780" class="sec-div"/>
+    <text x="60" y="794" class="sec-tag">DIGITAL SWITCHES (ACTIVE-LOW TO GND)</text>
+    <text x="60" y="810" class="pin-lbl">UP</text><text x="288" y="810" class="pin-num" text-anchor="end">1</text>
+    <text x="60" y="832" class="pin-lbl">DOWN</text><text x="288" y="832" class="pin-num" text-anchor="end">2</text>
+    <text x="60" y="854" class="pin-lbl">LEFT / PAD 2A FIRE</text><text x="288" y="854" class="pin-num" text-anchor="end">3</text>
+    <text x="60" y="876" class="pin-lbl">RIGHT / PAD 2B FIRE</text><text x="288" y="876" class="pin-num" text-anchor="end">4</text>
+    <text x="60" y="898" class="pin-lbl">FIRE (JOYSTICK 2)</text><text x="288" y="898" class="pin-num" text-anchor="end">6</text>
+    <text x="60" y="922" class="pin-lbl">COMMON GND + SHELL</text><text x="288" y="922" class="pin-num" text-anchor="end">8, SH</text>
+  </g>
+
+  <!-- U1: WAVESHARE RP2040-ZERO -->
+  <g id="comp-U1">
+    <rect x="676" y="250" width="228" height="504" class="block-body"/>
+    <path d="M682,250 h216 a6,6 0 0 1 6,6 v30 h-228 v-30 a6,6 0 0 1 6,-6 z" class="block-hdr-mcu"/>
+    <text x="688" y="268" class="block-title">U1 — Waveshare RP2040-Zero</text>
+    <text x="688" y="281" class="block-sub">4× 12-bit ADC • Auto-Detect • UART0 TX</text>
+
+    <!-- Left side labels -->
+    <text x="688" y="300" class="pin-lbl">GP26 / ADC0</text>
+    <text x="688" y="386" class="pin-lbl">GP27 / ADC1</text>
+    <text x="688" y="536" class="pin-lbl">3V3 (LDO Out)</text>
+    <text x="688" y="632" class="pin-lbl">GP28 / ADC2</text>
+    <text x="688" y="718" class="pin-lbl">GP29 / ADC3</text>
+
+    <!-- Right side labels -->
+    <text x="892" y="348" class="pin-lbl" text-anchor="end">5V (VBUS In)</text>
+    <text x="892" y="484" class="pin-lbl" text-anchor="end">GP0 (UART0 TX)</text>
+    <text x="892" y="630" class="pin-lbl" text-anchor="end">GND</text>
+
+    <!-- Internal orientation & firmware note inside U1 -->
+    <rect x="690" y="408" width="200" height="44" class="note-box"/>
+    <text x="790" y="424" class="note-h" text-anchor="middle">Physical HAT Orientation</text>
+    <text x="790" y="438" class="note-p" text-anchor="middle">Component-Side UP • USB-C Left</text>
+    <text x="790" y="449" class="note-p" text-anchor="middle">2× 9-Pin Side Headers (GP1–15 NC)</text>
+
+    <rect x="690" y="556" width="200" height="44" class="callout-uart"/>
+    <text x="790" y="572" class="callout-uart-txt" text-anchor="middle">Firmware: rp2040_paddles.uf2</text>
+    <text x="790" y="586" class="note-p" text-anchor="middle">R_POT_MAX = 850 kΩ → 0–228</text>
+    <text x="790" y="597" class="note-p" text-anchor="middle">ADC &lt; 60 (400 ms) → 0xFF Absent</text>
+
+    <rect x="690" y="728" width="200" height="18" rx="3" fill="#f1f5f9" stroke="#cbd5e1"/>
+    <text x="790" y="741" class="pin-note" text-anchor="middle">USB-C Port: Reflash / 115.2k Debug</text>
+  </g>
+
+  <!-- J3: RASPBERRY PI 5 40-PIN GPIO HAT HEADER -->
+  <g id="comp-J3">
+    <rect x="1236" y="88" width="314" height="846" class="block-body"/>
+    <path d="M1242,88 h302 a6,6 0 0 1 6,6 v30 h-314 v-30 a6,6 0 0 1 6,-6 z" class="block-hdr-rpi"/>
+    <text x="1248" y="106" class="block-title">J3 — Raspberry Pi 5 (40-Pin GPIO)</text>
+    <text x="1248" y="119" class="block-sub">2×20 Female Socket (Underside of HAT) • 3.3 V Logic</text>
+
+    <text x="1248" y="135" class="sec-tag">GPIO BANK 1 — PORT 1 (INTERNAL PULL-UPS ON)</text>
+    <text x="1248" y="148" class="pin-num">11</text><text x="1276" y="148" class="pin-lbl">GPIO 17 — Port 1 UP</text>
+    <text x="1248" y="170" class="pin-num">12</text><text x="1276" y="170" class="pin-lbl">GPIO 18 — Port 1 DOWN</text>
+    <text x="1248" y="192" class="pin-num">13</text><text x="1276" y="192" class="pin-lbl">GPIO 27 — Port 1 LEFT / PAD 1A</text>
+    <text x="1248" y="214" class="pin-num">15</text><text x="1276" y="214" class="pin-lbl">GPIO 22 — Port 1 RIGHT / PAD 1B</text>
+    <text x="1248" y="236" class="pin-num">16</text><text x="1276" y="236" class="pin-lbl">GPIO 23 — Port 1 FIRE</text>
+
+    <line x1="1246" y1="262" x2="1540" y2="262" class="sec-div"/>
+    <text x="1248" y="280" class="sec-tag">POWER, UART3 4-PADDLE RX &amp; GROUND</text>
+    <text x="1248" y="348" class="pin-num">2</text><text x="1276" y="348" class="pin-lbl">+5V Power Rail (Feeds RP2040)</text>
+    <text x="1248" y="484" class="pin-num">21</text><text x="1276" y="484" class="pin-lbl">GPIO 9 — UART3 RX (RXD3)</text>
+
+    <rect x="1248" y="534" width="290" height="44" class="opt-box"/>
+    <text x="1258" y="551" class="pin-num">8, 10</text><text x="1302" y="551" class="pin-lbl">GPIO 14 / 15 — UART0 Console</text>
+    <text x="1258" y="568" class="pin-note">NOT CONNECTED — Kept 100% free for kernel log</text>
+
+    <text x="1248" y="630" class="pin-num">6,9,14,20,</text>
+    <text x="1248" y="644" class="pin-num">25,30,34,39</text>
+    <text x="1338" y="637" class="pin-lbl">Common GND (B.Cu Plane)</text>
+
+    <rect x="1248" y="676" width="290" height="58" class="note-box"/>
+    <text x="1258" y="693" class="note-h">SD Card cmdline.txt (Auto-Enabled)</text>
+    <text x="1258" y="708" class="net-lbl" fill="#0f172a">gpio_joysticks=1</text>
+    <text x="1258" y="723" class="net-lbl" fill="#0f172a">joy1_mode=auto joy2_mode=auto</text>
+
+    <line x1="1246" y1="780" x2="1540" y2="780" class="sec-div"/>
+    <text x="1248" y="794" class="sec-tag">GPIO BANK 2 — PORT 2 (INTERNAL PULL-UPS ON)</text>
+    <text x="1248" y="810" class="pin-num">29</text><text x="1276" y="810" class="pin-lbl">GPIO 5  — Port 2 UP</text>
+    <text x="1248" y="832" class="pin-num">31</text><text x="1276" y="832" class="pin-lbl">GPIO 6  — Port 2 DOWN</text>
+    <text x="1248" y="854" class="pin-num">32</text><text x="1276" y="854" class="pin-lbl">GPIO 12 — Port 2 LEFT / PAD 2A</text>
+    <text x="1248" y="876" class="pin-num">33</text><text x="1276" y="876" class="pin-lbl">GPIO 13 — Port 2 RIGHT / PAD 2B</text>
+    <text x="1248" y="898" class="pin-num">35</text><text x="1276" y="898" class="pin-lbl">GPIO 19 — Port 2 FIRE</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- WIRES, SYMBOLS, & NET LABELS (ZERO CROSSINGS)                         -->
+  <!-- ===================================================================== -->
+
+  <!-- PORT 1 DIGITAL CALLOUT -->
+  <rect x="490" y="96" width="556" height="28" class="callout-box"/>
+  <text x="768" y="114" class="callout-txt" text-anchor="middle">Port 1 Digital Bus — Direct 3.3 V Active-LOW to RPi 5 Internal Pull-Ups (No External Pull-Up Resistors Needed)</text>
+
+  <!-- PORT 1 DIGITAL NETS (Y = 144, 166, 188, 210, 232) -->
+  <g class="net-group" data-net="P1_UP">
+    <line x1="300" y1="144" x2="1236" y2="144" class="wire-p1"/>
+    <circle cx="300" cy="144" r="3.5" class="pin-dot"/><circle cx="1236" cy="144" r="3.5" class="pin-dot"/>
+    <text x="768" y="140" class="net-lbl" fill="#1d4ed8" text-anchor="middle">P1_UP</text>
+  </g>
+  <g class="net-group" data-net="P1_DOWN">
+    <line x1="300" y1="166" x2="1236" y2="166" class="wire-p1"/>
+    <circle cx="300" cy="166" r="3.5" class="pin-dot"/><circle cx="1236" cy="166" r="3.5" class="pin-dot"/>
+    <text x="768" y="162" class="net-lbl" fill="#1d4ed8" text-anchor="middle">P1_DOWN</text>
+  </g>
+  <g class="net-group" data-net="P1_LEFT">
+    <line x1="300" y1="188" x2="1236" y2="188" class="wire-p1"/>
+    <circle cx="300" cy="188" r="3.5" class="pin-dot"/><circle cx="1236" cy="188" r="3.5" class="pin-dot"/>
+    <text x="768" y="184" class="net-lbl" fill="#1d4ed8" text-anchor="middle">P1_LEFT  (Paddle 1A Fire)</text>
+  </g>
+  <g class="net-group" data-net="P1_RIGHT">
+    <line x1="300" y1="210" x2="1236" y2="210" class="wire-p1"/>
+    <circle cx="300" cy="210" r="3.5" class="pin-dot"/><circle cx="1236" cy="210" r="3.5" class="pin-dot"/>
+    <text x="768" y="206" class="net-lbl" fill="#1d4ed8" text-anchor="middle">P1_RIGHT  (Paddle 1B Fire)</text>
+  </g>
+  <g class="net-group" data-net="P1_FIRE">
+    <line x1="300" y1="232" x2="1236" y2="232" class="wire-p1"/>
+    <circle cx="300" cy="232" r="3.5" class="pin-dot"/><circle cx="1236" cy="232" r="3.5" class="pin-dot"/>
+    <text x="768" y="228" class="net-lbl" fill="#1d4ed8" text-anchor="middle">P1_FIRE</text>
+  </g>
+
+  <!-- POT0 (Y = 296) + R2 (220k) + Optional C1 (0.01uF) -->
+  <g class="net-group" data-net="POT0">
+    <line x1="300" y1="296" x2="676" y2="296" class="wire-pot"/>
+    <circle cx="300" cy="296" r="3.5" class="pin-dot"/><circle cx="676" cy="296" r="3.5" class="pin-dot"/>
+    <text x="355" y="290" class="net-lbl" fill="#b45309" text-anchor="middle">POT0</text>
+    <!-- R2 Vertical Divider/Pull-Down -->
+    <circle cx="415" cy="296" r="3.2" class="junc-dot"/>
+    <line x1="415" y1="296" x2="415" y2="309" class="wire-pot"/>
+    <polyline points="415,309 409,312 421,317 409,322 421,327 409,332 421,337 415,340" class="sym-stroke"/>
+    <line x1="415" y1="340" x2="415" y2="352" class="wire-gnd"/>
+    <line x1="405" y1="352" x2="425" y2="352" class="wire-gnd"/>
+    <line x1="409" y1="356" x2="421" y2="356" class="wire-gnd"/>
+    <line x1="413" y1="360" x2="417" y2="360" class="wire-gnd"/>
+    <text x="427" y="322" class="ref-des">R2</text>
+    <text x="427" y="335" class="comp-val">220 kΩ</text>
+    <!-- C1 Optional Noise Cap -->
+    <rect x="496" y="304" width="90" height="60" class="opt-box"/>
+    <circle cx="520" cy="296" r="3.2" class="junc-dot"/>
+    <line x1="520" y1="296" x2="520" y2="321" class="wire-pot"/>
+    <line x1="509" y1="321" x2="531" y2="321" class="sym-stroke"/>
+    <line x1="509" y1="328" x2="531" y2="328" class="sym-stroke"/>
+    <line x1="520" y1="328" x2="520" y2="352" class="wire-gnd"/>
+    <line x1="510" y1="352" x2="530" y2="352" class="wire-gnd"/>
+    <line x1="514" y1="356" x2="526" y2="356" class="wire-gnd"/>
+    <line x1="518" y1="360" x2="522" y2="360" class="wire-gnd"/>
+    <text x="537" y="321" class="ref-des">C1</text>
+    <text x="537" y="333" class="comp-val">0.01 µF</text>
+    <text x="537" y="344" class="pin-note">(OPT)</text>
+  </g>
+
+  <!-- POT1 (Y = 382) + R3 (220k) + Optional C2 (0.01uF) -->
+  <g class="net-group" data-net="POT1">
+    <line x1="300" y1="382" x2="676" y2="382" class="wire-pot"/>
+    <circle cx="300" cy="382" r="3.5" class="pin-dot"/><circle cx="676" cy="382" r="3.5" class="pin-dot"/>
+    <text x="355" y="376" class="net-lbl" fill="#b45309" text-anchor="middle">POT1</text>
+    <!-- R3 Vertical Divider/Pull-Down -->
+    <circle cx="415" cy="382" r="3.2" class="junc-dot"/>
+    <line x1="415" y1="382" x2="415" y2="395" class="wire-pot"/>
+    <polyline points="415,395 409,398 421,403 409,408 421,413 409,418 421,423 415,426" class="sym-stroke"/>
+    <line x1="415" y1="426" x2="415" y2="438" class="wire-gnd"/>
+    <line x1="405" y1="438" x2="425" y2="438" class="wire-gnd"/>
+    <line x1="409" y1="442" x2="421" y2="442" class="wire-gnd"/>
+    <line x1="413" y1="446" x2="417" y2="446" class="wire-gnd"/>
+    <text x="427" y="408" class="ref-des">R3</text>
+    <text x="427" y="421" class="comp-val">220 kΩ</text>
+    <!-- C2 Optional Noise Cap -->
+    <rect x="496" y="390" width="90" height="60" class="opt-box"/>
+    <circle cx="520" cy="382" r="3.2" class="junc-dot"/>
+    <line x1="520" y1="382" x2="520" y2="407" class="wire-pot"/>
+    <line x1="509" y1="407" x2="531" y2="407" class="sym-stroke"/>
+    <line x1="509" y1="414" x2="531" y2="414" class="sym-stroke"/>
+    <line x1="520" y1="414" x2="520" y2="438" class="wire-gnd"/>
+    <line x1="510" y1="438" x2="530" y2="438" class="wire-gnd"/>
+    <line x1="514" y1="442" x2="526" y2="442" class="wire-gnd"/>
+    <line x1="518" y1="446" x2="522" y2="446" class="wire-gnd"/>
+    <text x="537" y="407" class="ref-des">C2</text>
+    <text x="537" y="419" class="comp-val">0.01 µF</text>
+    <text x="537" y="430" class="pin-note">(OPT)</text>
+  </g>
+
+  <!-- +3.3V PROTECTED ANALOG SUPPLY: U1 3V3 (Y=532) -> R1A (470R -> J1.7 Y=476) & R1B (470R -> J2.7 Y=586) -->
+  <g class="net-group" data-net="+3V3_RP2040">
+    <line x1="676" y1="532" x2="594" y2="532" class="wire-3v3"/>
+    <polyline points="594,476 594,586" class="wire-3v3"/>
+    <line x1="594" y1="476" x2="508" y2="476" class="wire-3v3"/>
+    <line x1="594" y1="586" x2="508" y2="586" class="wire-3v3"/>
+    <circle cx="676" cy="532" r="3.5" class="pin-dot"/>
+    <circle cx="594" cy="532" r="3.5" class="junc-dot"/>
+    <text x="635" y="524" class="net-lbl" fill="#c2410c" text-anchor="middle">+3V3_RP2040</text>
+  </g>
+
+  <!-- R1A (470 Ohm) + P1_3V3_PROT (Y = 476) -->
+  <g class="net-group" data-net="P1_3V3_PROT">
+    <polyline points="508,476 503,469 496,483 489,469 482,483 475,469 468,483 463,476" class="sym-stroke"/>
+    <line x1="463" y1="476" x2="300" y2="476" class="wire-3v3"/>
+    <circle cx="300" cy="476" r="3.5" class="pin-dot"/>
+    <text x="486" y="463" class="ref-des" text-anchor="middle">R1A — 470 Ω</text>
+    <text x="380" y="470" class="net-lbl" fill="#c2410c" text-anchor="middle">P1_3V3_PROT</text>
+  </g>
+
+  <!-- R1B (470 Ohm) + P2_3V3_PROT (Y = 586) -->
+  <g class="net-group" data-net="P2_3V3_PROT">
+    <polyline points="508,586 503,579 496,593 489,579 482,593 475,579 468,593 463,586" class="sym-stroke"/>
+    <line x1="463" y1="586" x2="300" y2="586" class="wire-3v3"/>
+    <circle cx="300" cy="586" r="3.5" class="pin-dot"/>
+    <text x="486" y="573" class="ref-des" text-anchor="middle">R1B — 470 Ω</text>
+    <text x="380" y="580" class="net-lbl" fill="#c2410c" text-anchor="middle">P2_3V3_PROT</text>
+  </g>
+
+  <!-- J1 GND + SHELL (Y = 502) -->
+  <g class="net-group" data-net="GND">
+    <polyline points="300,502 332,502 332,513" class="wire-gnd"/>
+    <circle cx="300" cy="502" r="3.5" class="pin-dot"/>
+    <line x1="322" y1="513" x2="342" y2="513" class="wire-gnd"/>
+    <line x1="326" y1="517" x2="338" y2="517" class="wire-gnd"/>
+    <line x1="330" y1="521" x2="334" y2="521" class="wire-gnd"/>
+  </g>
+
+  <!-- POT2 (Y = 628) + R4 (220k) + Optional C3 (0.01uF) -->
+  <g class="net-group" data-net="POT2">
+    <line x1="300" y1="628" x2="676" y2="628" class="wire-pot"/>
+    <circle cx="300" cy="628" r="3.5" class="pin-dot"/><circle cx="676" cy="628" r="3.5" class="pin-dot"/>
+    <text x="355" y="622" class="net-lbl" fill="#b45309" text-anchor="middle">POT2</text>
+    <!-- R4 Vertical Divider/Pull-Down -->
+    <circle cx="415" cy="628" r="3.2" class="junc-dot"/>
+    <line x1="415" y1="628" x2="415" y2="641" class="wire-pot"/>
+    <polyline points="415,641 409,644 421,649 409,654 421,659 409,664 421,669 415,672" class="sym-stroke"/>
+    <line x1="415" y1="672" x2="415" y2="684" class="wire-gnd"/>
+    <line x1="405" y1="684" x2="425" y2="684" class="wire-gnd"/>
+    <line x1="409" y1="688" x2="421" y2="688" class="wire-gnd"/>
+    <line x1="413" y1="692" x2="417" y2="692" class="wire-gnd"/>
+    <text x="427" y="654" class="ref-des">R4</text>
+    <text x="427" y="667" class="comp-val">220 kΩ</text>
+    <!-- C3 Optional Noise Cap -->
+    <rect x="496" y="636" width="90" height="60" class="opt-box"/>
+    <circle cx="520" cy="628" r="3.2" class="junc-dot"/>
+    <line x1="520" y1="628" x2="520" y2="653" class="wire-pot"/>
+    <line x1="509" y1="653" x2="531" y2="653" class="sym-stroke"/>
+    <line x1="509" y1="660" x2="531" y2="660" class="sym-stroke"/>
+    <line x1="520" y1="660" x2="520" y2="684" class="wire-gnd"/>
+    <line x1="510" y1="684" x2="530" y2="684" class="wire-gnd"/>
+    <line x1="514" y1="688" x2="526" y2="688" class="wire-gnd"/>
+    <line x1="518" y1="692" x2="522" y2="692" class="wire-gnd"/>
+    <text x="537" y="653" class="ref-des">C3</text>
+    <text x="537" y="665" class="comp-val">0.01 µF</text>
+    <text x="537" y="676" class="pin-note">(OPT)</text>
+  </g>
+
+  <!-- POT3 (Y = 714) + R5 (220k) + Optional C4 (0.01uF) -->
+  <g class="net-group" data-net="POT3">
+    <line x1="300" y1="714" x2="676" y2="714" class="wire-pot"/>
+    <circle cx="300" cy="714" r="3.5" class="pin-dot"/><circle cx="676" cy="714" r="3.5" class="pin-dot"/>
+    <text x="355" y="708" class="net-lbl" fill="#b45309" text-anchor="middle">POT3</text>
+    <!-- R5 Vertical Divider/Pull-Down -->
+    <circle cx="415" cy="714" r="3.2" class="junc-dot"/>
+    <line x1="415" y1="714" x2="415" y2="727" class="wire-pot"/>
+    <polyline points="415,727 409,730 421,735 409,740 421,745 409,750 421,755 415,758" class="sym-stroke"/>
+    <line x1="415" y1="758" x2="415" y2="770" class="wire-gnd"/>
+    <line x1="405" y1="770" x2="425" y2="770" class="wire-gnd"/>
+    <line x1="409" y1="774" x2="421" y2="774" class="wire-gnd"/>
+    <line x1="413" y1="778" x2="417" y2="778" class="wire-gnd"/>
+    <text x="427" y="740" class="ref-des">R5</text>
+    <text x="427" y="753" class="comp-val">220 kΩ</text>
+    <!-- C4 Optional Noise Cap -->
+    <rect x="496" y="722" width="90" height="60" class="opt-box"/>
+    <circle cx="520" cy="714" r="3.2" class="junc-dot"/>
+    <line x1="520" y1="714" x2="520" y2="739" class="wire-pot"/>
+    <line x1="509" y1="739" x2="531" y2="739" class="sym-stroke"/>
+    <line x1="509" y1="746" x2="531" y2="746" class="sym-stroke"/>
+    <line x1="520" y1="746" x2="520" y2="770" class="wire-gnd"/>
+    <line x1="510" y1="770" x2="530" y2="770" class="wire-gnd"/>
+    <line x1="514" y1="774" x2="526" y2="774" class="wire-gnd"/>
+    <line x1="518" y1="778" x2="522" y2="778" class="wire-gnd"/>
+    <text x="537" y="739" class="ref-des">C4</text>
+    <text x="537" y="751" class="comp-val">0.01 µF</text>
+    <text x="537" y="762" class="pin-note">(OPT)</text>
+  </g>
+
+  <!-- 5V POWER PROTECTION CHAIN (Y = 344): J3.2 (+5V_PI) -> JP1 -> D1 (1N5819) -> U1 5V -->
+  <rect x="928" y="274" width="286" height="36" class="warn-box"/>
+  <text x="1071" y="290" class="warn-txt" text-anchor="middle">USB-C REFLASH SAFETY: PULL JP1 SHUNT OFF</text>
+  <text x="1071" y="303" class="note-p" text-anchor="middle">before connecting PC USB-C while mounted on powered RPi 5</text>
+
+  <g class="net-group" data-net="+5V_CHAIN">
+    <!-- +5V_PI: J3.2 to JP1.1 -->
+    <line x1="1236" y1="344" x2="1166" y2="344" class="wire-5v"/>
+    <circle cx="1236" cy="344" r="3.5" class="pin-dot"/>
+    <text x="1202" y="336" class="net-lbl" fill="#b91c1c" text-anchor="middle">+5V_PI</text>
+
+    <!-- JP1 2-Pin Disconnect Jumper Symbol -->
+    <rect x="1116" y="328" width="52" height="32" rx="4" fill="#ffffff" stroke="#b91c1c" stroke-width="1.4" stroke-dasharray="3 2"/>
+    <circle cx="1162" cy="344" r="4" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+    <circle cx="1122" cy="344" r="4" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+    <line x1="1126" y1="344" x2="1158" y2="344" stroke="#0f172a" stroke-width="3.2"/>
+    <text x="1142" y="374" class="ref-des" text-anchor="middle">JP1</text>
+    <text x="1142" y="386" class="comp-val" text-anchor="middle">2-Pin Shunt</text>
+
+    <!-- +5V_SW: JP1.2 to D1 Anode -->
+    <line x1="1118" y1="344" x2="1032" y2="344" class="wire-5v"/>
+    <text x="1076" y="336" class="net-lbl" fill="#b91c1c" text-anchor="middle">+5V_SW</text>
+
+    <!-- D1 1N5819 Schottky Diode Symbol (Anode RIGHT -> Cathode LEFT toward U1 5V) -->
+    <polygon points="1032,333 1032,355 1006,344" class="sym-fill"/>
+    <!-- Schottky S-hooked cathode bar -->
+    <polyline points="1010,331 1005,331 1005,357 1000,357" class="sym-stroke"/>
+    <text x="1019" y="374" class="ref-des" text-anchor="middle">D1 — 1N5819</text>
+    <text x="1019" y="386" class="comp-val" text-anchor="middle">Schottky (Band ← U1)</text>
+    <text x="1035" y="362" class="pin-note">A</text>
+    <text x="995" y="362" class="pin-note" text-anchor="end">K</text>
+
+    <!-- +5V_RP2040: D1 Cathode to U1 5V -->
+    <line x1="1005" y1="344" x2="904" y2="344" class="wire-5v"/>
+    <circle cx="904" cy="344" r="3.5" class="pin-dot"/>
+    <text x="954" y="336" class="net-lbl" fill="#b91c1c" text-anchor="middle">+5V_RP2040</text>
+  </g>
+
+  <!-- UART3 BRIDGE (Y = 480): U1 GP0 -> R6 (330 Ohm) -> J3.21 (GPIO 9 / RXD3) -->
+  <g class="net-group" data-net="UART3_BRIDGE">
+    <line x1="904" y1="480" x2="1030" y2="480" class="wire-uart"/>
+    <circle cx="904" cy="480" r="3.5" class="pin-dot"/>
+    <text x="965" y="472" class="net-lbl" fill="#6d28d9" text-anchor="middle">UART_TX_RAW</text>
+    <!-- R6 330 Ohm Resistor -->
+    <polyline points="1030,480 1035,473 1042,487 1049,473 1056,487 1063,473 1070,487 1075,480" class="sym-stroke"/>
+    <text x="1053" y="465" class="ref-des" text-anchor="middle">R6 — 330 Ω</text>
+    <text x="1053" y="501" class="comp-val" text-anchor="middle">Series ESD / Fault Limit</text>
+    <line x1="1075" y1="480" x2="1236" y2="480" class="wire-uart"/>
+    <circle cx="1236" cy="480" r="3.5" class="pin-dot"/>
+    <text x="1158" y="472" class="net-lbl" fill="#6d28d9" text-anchor="middle">UART3_RX</text>
+  </g>
+
+  <!-- UART3 Protocol Callout -->
+  <rect x="928" y="514" width="286" height="44" class="callout-uart"/>
+  <text x="1071" y="531" class="callout-uart-txt" text-anchor="middle">4-Paddle Telemetry • 921,600 baud 8N1 (1000 Hz)</text>
+  <text x="1071" y="547" class="note-p" text-anchor="middle">Frame: [0xAA, POT0, POT1, POT2, POT3, XOR] • 0xFF = Absent</text>
+
+  <!-- U1 GND & J3 GND Symbols (Y = 626) -->
+  <g class="net-group" data-net="GND">
+    <polyline points="904,626 948,626 948,644" class="wire-gnd"/>
+    <circle cx="904" cy="626" r="3.5" class="pin-dot"/>
+    <line x1="936" y1="644" x2="960" y2="644" class="wire-gnd"/>
+    <line x1="940" y1="649" x2="956" y2="649" class="wire-gnd"/>
+    <line x1="944" y1="654" x2="952" y2="654" class="wire-gnd"/>
+    <text x="948" y="668" class="pin-num" text-anchor="middle">GND</text>
+
+    <polyline points="1236,626 1190,626 1190,644" class="wire-gnd"/>
+    <circle cx="1236" cy="626" r="3.5" class="pin-dot"/>
+    <line x1="1178" y1="644" x2="1202" y2="644" class="wire-gnd"/>
+    <line x1="1182" y1="649" x2="1198" y2="649" class="wire-gnd"/>
+    <line x1="1186" y1="654" x2="1194" y2="654" class="wire-gnd"/>
+    <text x="1190" y="668" class="pin-num" text-anchor="middle">GND</text>
+  </g>
+
+  <!-- PORT 2 DIGITAL CALLOUT -->
+  <rect x="642" y="766" width="530" height="24" class="callout-p2"/>
+  <text x="907" y="782" class="callout-p2-txt" text-anchor="middle">Port 2 Digital Bus — Direct 3.3 V Active-LOW to RPi 5 Bank 2 Internal Pull-Ups</text>
+
+  <!-- PORT 2 DIGITAL NETS (Y = 806, 828, 850, 872, 894) -->
+  <g class="net-group" data-net="P2_UP">
+    <line x1="300" y1="806" x2="1236" y2="806" class="wire-p2"/>
+    <circle cx="300" cy="806" r="3.5" class="pin-dot"/><circle cx="1236" cy="806" r="3.5" class="pin-dot"/>
+    <text x="768" y="802" class="net-lbl" fill="#0f766e" text-anchor="middle">P2_UP</text>
+  </g>
+  <g class="net-group" data-net="P2_DOWN">
+    <line x1="300" y1="828" x2="1236" y2="828" class="wire-p2"/>
+    <circle cx="300" cy="828" r="3.5" class="pin-dot"/><circle cx="1236" cy="828" r="3.5" class="pin-dot"/>
+    <text x="768" y="824" class="net-lbl" fill="#0f766e" text-anchor="middle">P2_DOWN</text>
+  </g>
+  <g class="net-group" data-net="P2_LEFT">
+    <line x1="300" y1="850" x2="1236" y2="850" class="wire-p2"/>
+    <circle cx="300" cy="850" r="3.5" class="pin-dot"/><circle cx="1236" cy="850" r="3.5" class="pin-dot"/>
+    <text x="768" y="846" class="net-lbl" fill="#0f766e" text-anchor="middle">P2_LEFT  (Paddle 2A Fire)</text>
+  </g>
+  <g class="net-group" data-net="P2_RIGHT">
+    <line x1="300" y1="872" x2="1236" y2="872" class="wire-p2"/>
+    <circle cx="300" cy="872" r="3.5" class="pin-dot"/><circle cx="1236" cy="872" r="3.5" class="pin-dot"/>
+    <text x="768" y="868" class="net-lbl" fill="#0f766e" text-anchor="middle">P2_RIGHT  (Paddle 2B Fire)</text>
+  </g>
+  <g class="net-group" data-net="P2_FIRE">
+    <line x1="300" y1="894" x2="1236" y2="894" class="wire-p2"/>
+    <circle cx="300" cy="894" r="3.5" class="pin-dot"/><circle cx="1236" cy="894" r="3.5" class="pin-dot"/>
+    <text x="768" y="890" class="net-lbl" fill="#0f766e" text-anchor="middle">P2_FIRE</text>
+  </g>
+
+  <!-- J2 GND + SHELL (Y = 918) -->
+  <g class="net-group" data-net="GND">
+    <polyline points="300,918 332,918 332,929" class="wire-gnd"/>
+    <circle cx="300" cy="918" r="3.5" class="pin-dot"/>
+    <line x1="322" y1="929" x2="342" y2="929" class="wire-gnd"/>
+    <line x1="326" y1="933" x2="338" y2="933" class="wire-gnd"/>
+    <line x1="330" y1="937" x2="334" y2="937" class="wire-gnd"/>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- ENGINEERING NOTES & TITLE BLOCK (Y = 948 .. 1024)                     -->
+  <!-- ===================================================================== -->
+  <rect x="44" y="948" width="1008" height="76" class="note-box"/>
+  <text x="56" y="965" class="note-h">CIRCUIT &amp; AUTO-DETECTION DESIGN NOTES (ALL RESISTORS ¼W 1% METAL FILM):</text>
+  <text x="56" y="981" class="note-p">1. Auto-Detect: With no paddles (or Atari CX40 joystick), R2–R5 (220 kΩ) pull POT0–3 to 0 V (ADC ≈ 0 → 0xFF). Plugging CX30 paddles lifts wiper to ≥ 0.55 V (ADC ≥ 600), auto-switching port to Paddles.</text>
+  <text x="56" y="996" class="note-p">2. Dual 3.3 V Isolation: Separate R1A &amp; R1B (470 Ω) limit any shorted DE-9 Pin 7 to ~7 mA without disturbing the other port or RP2040-Zero LDO. NEVER wire +5V to DE-9 Pin 7 or any ADC input!</text>
+  <text x="56" y="1011" class="note-p">3. Ground Plane &amp; Optional Caps: All GND symbols tie directly to the solid bottom-layer copper pour (B.Cu). C1–C4 (0.01 µF ceramic) are optional ~72 Hz RC filters for noisy vintage paddle pots.</text>
+
+  <!-- Engineering Title Block -->
+  <g transform="translate(1064, 948)">
+    <rect x="0" y="0" width="494" height="76" class="tb-cell"/>
+    <line x1="0" y1="38" x2="494" y2="38" stroke="#334155" stroke-width="1"/>
+    <line x1="294" y1="0" x2="294" y2="76" stroke="#334155" stroke-width="1"/>
+    <line x1="398" y1="0" x2="398" y2="76" stroke="#334155" stroke-width="1"/>
+
+    <text x="8" y="13" class="tb-lbl">TITLE</text>
+    <text x="8" y="29" class="tb-val">BMA800XL Dual DE-9 Raspberry Pi 5 HAT</text>
+    <text x="8" y="51" class="tb-lbl">PROJECT / REPOSITORY</text>
+    <text x="8" y="67" class="tb-val">hall9003-arch / BM800Pad (experiment)</text>
+
+    <text x="302" y="13" class="tb-lbl">PCB FORM FACTOR</text>
+    <text x="302" y="29" class="tb-val">65×70 mm 2L THT</text>
+    <text x="302" y="51" class="tb-lbl">VERIFICATION</text>
+    <text x="302" y="67" class="tb-val" fill="#047857">KiCad 9 DRC Pass</text>
+
+    <text x="406" y="13" class="tb-lbl">REV</text>
+    <text x="406" y="29" class="tb-val">1.0</text>
+    <text x="406" y="51" class="tb-lbl">SHEET</text>
+    <text x="406" y="67" class="tb-val">1 of 1</text>
+  </g>
+</svg>

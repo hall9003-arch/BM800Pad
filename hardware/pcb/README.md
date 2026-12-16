@@ -2,6 +2,8 @@
 
 All-through-hole 2-layer Raspberry Pi 5 HAT (`65.0 mm × 70.0 mm`) that plugs directly onto the Raspberry Pi 5's 40-pin GPIO header and provides **two Atari DE-9 Male controller ports** (supporting **2 Joysticks, 1 Joystick + 2 Paddles, or 4 Paddles** with automatic Joystick/Paddle detection).
 
+- **Electrical Wiring Schematic:** [`docs/wiring_schematic_dual_db9_hat.svg`](../../docs/wiring_schematic_dual_db9_hat.svg)
+
 ---
 
 ## 1. Ready-to-Order Gerber Archive

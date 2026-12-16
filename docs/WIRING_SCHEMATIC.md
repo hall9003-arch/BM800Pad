@@ -17,7 +17,7 @@ This direct-to-GPIO breadboard wiring architecture supports **2 independent Atar
 
 ![Dual DE-9 Breadboard Wiring Diagram — Port 1 & Port 2 to RP2040-Zero to Direct RPi 5 GPIO](wiring_breadboard_dual_db9.svg)
 
-*(Open [`docs/wiring_breadboard_dual_db9.svg`](wiring_breadboard_dual_db9.svg) directly in a browser for lossless zoom and printing.)*
+*(Open [`docs/wiring_breadboard_dual_db9.svg`](wiring_breadboard_dual_db9.svg) directly in a browser for lossless zoom and printing, or see the full engineering schematic in [`docs/wiring_schematic_dual_db9_hat.svg`](wiring_schematic_dual_db9_hat.svg).)*
 
 ---
 
