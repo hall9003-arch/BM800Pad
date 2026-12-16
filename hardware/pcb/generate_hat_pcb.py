@@ -1052,39 +1052,36 @@ def build_clean_board() -> tuple:
     # P2_3V3_PROT: R1B.2 (50.00, 31.16) -> down B.Cu -> X=47.115 (midway between J2.2 & J2.3) -> J2.7 (47.115, 60.30)
     pcb.add_track("P2_3V3_PROT", [r1b_2, (50.00, 33.40), (47.115, 36.285), j2[7]], width=0.40, layer="B.Cu")
 
-    # --- 6. Analog Paddles POT0..POT3 (U1 -> R2..R5 on F.Cu; R2..R5 -> C1..C4 & J1/J2 on B.Cu) ---
+    # --- 6. Analog Paddles POT0..POT3 (U1 -> R2..R5 on F.Cu; nested non-crossing B.Cu bus to C1..C4 & J1/J2) ---
     pcb.add_track("POT3", [u1["GP29"], (11.50, 33.36), r5_1], width=0.30, layer="F.Cu")
     pcb.add_track("POT2", [u1["GP28"], (14.16, 36.66), r4_1], width=0.30, layer="F.Cu")
     pcb.add_track("POT1", [u1["GP27"], (16.70, 35.20), r3_1], width=0.30, layer="F.Cu")
     pcb.add_track("POT0", [u1["GP26"], (19.24, 34.40), (21.50, 34.40), (23.50, 36.40), r2_1], width=0.30, layer="F.Cu")
 
-    # POT0: R2.1 (23.50, 38.00) -> C1.1 (35.00, 27.08) on B.Cu, AND down X=21.50 -> J1.9 (20.655, 60.30)
-    pcb.add_track("POT0", [r2_1, (35.00, 38.00), c1_1], width=0.30, layer="B.Cu")
-    pcb.add_track("POT0", [r2_1, (21.50, 40.00), (21.50, 59.455), j1[9]], width=0.30, layer="B.Cu")
+    # Nested B.Cu horizontal bus (Y = 39.80, 41.20, 42.60, 44.00) with explicit T-junction nodes:
+    # POT0 (topmost rail Y=39.80): R2.1 -> C1.1, and F.Cu hop at X=34.20 -> B.Cu X=32.50 -> Y=63.20 -> J1.9
+    pcb.add_track("POT0", [r2_1, (23.50, 39.80), (34.20, 39.80), (35.00, 39.80), c1_1], width=0.30, layer="B.Cu")
+    pcb.add_via("POT0", 34.20, 39.80)
+    pcb.add_track("POT0", [(34.20, 39.80), (34.20, 45.60)], width=0.30, layer="F.Cu")
+    pcb.add_via("POT0", 34.20, 45.60)
+    pcb.add_track("POT0", [(34.20, 45.60), (34.20, 51.00), (32.50, 52.70), (32.50, 63.20), (20.655, 63.20), j1[9]], width=0.30, layer="B.Cu")
 
-    # POT1: R3.1 (19.50, 38.00) -> Y=39.60 -> X=38.50 -> C2.1 (38.50, 27.08) on B.Cu
-    #       AND down X=17.50 -> Y=55.60 -> X=23.60 -> J1.5 (22.04, 57.46)
-    # Wait: (17.50, 55.60) -> (23.60, 55.60) crosses POT0 at (21.50, 55.60)!
-    # Solution: drop POT1 down X=25.50 (RIGHT of R2.2 @ 23.50!) from (25.50, 39.60) -> (25.50, 54.00) -> J1.5 (22.04, 57.46)!!
-    # Check: X=25.50 is strictly RIGHT of POT0 (X=21.50) and strictly LEFT of POT2 (X=42.00) -> ZERO CROSSING!
-    pcb.add_track("POT1", [r3_1, (19.50, 39.60), (38.50, 39.60), c2_1], width=0.30, layer="B.Cu")
-    pcb.add_track("POT1", [(25.50, 39.60), (25.50, 54.00), j1[5]], width=0.30, layer="B.Cu")
+    # POT1 (rail Y=41.20): R3.1 -> C2.1, and F.Cu hop at X=32.60 -> B.Cu Y=49.80 -> X=22.04 -> J1.5
+    pcb.add_track("POT1", [r3_1, (19.50, 41.20), (32.60, 41.20), (38.50, 41.20), c2_1], width=0.30, layer="B.Cu")
+    pcb.add_via("POT1", 32.60, 41.20)
+    pcb.add_track("POT1", [(32.60, 41.20), (32.60, 45.60)], width=0.30, layer="F.Cu")
+    pcb.add_via("POT1", 32.60, 45.60)
+    pcb.add_track("POT1", [(32.60, 45.60), (32.60, 49.80), (22.04, 49.80), j1[5]], width=0.30, layer="B.Cu")
 
-    # POT2: R4.1 (15.50, 38.00) -> Y=41.20 -> X=42.00 -> C3.1 (42.00, 27.08) on B.Cu
-    #       AND from (42.00, 41.20) -> down X=42.00 -> Y=63.20 -> X=52.655 -> J2.9 (52.655, 60.30)!
-    # Wait: check J2.8 (GND @ 49.885, 60.30) and J2.7 (47.115, 60.30): going at Y=63.20 passes cleanly BELOW them!
-    # Wait: does X=42.00 cross J2.1 (42.96, 57.46) or J2.MH1 (36.005, 58.88)?
-    # Check X=40.50 (between J2.MH1 @ 36.005 r=2.30 -> 38.305 and J2.1 @ 42.96 r=0.90 -> 42.06)!
-    # X=40.20 has 1.75 mm clear of MH1 AND 1.71 mm clear of J2.1!!
-    pcb.add_track("POT2", [r4_1, (15.50, 41.20), (42.00, 41.20), c3_1], width=0.30, layer="B.Cu")
-    pcb.add_track("POT2", [(40.20, 41.20), (40.20, 63.20), (52.655, 63.20), j2[9]], width=0.30, layer="B.Cu")
+    # POT2 (rail Y=42.60): R4.1 -> C3.1, and F.Cu hop over POT3 at X=40.20 -> B.Cu Y=63.20 -> J2.9
+    pcb.add_track("POT2", [r4_1, (15.50, 42.60), (40.20, 42.60), (42.00, 42.60), c3_1], width=0.30, layer="B.Cu")
+    pcb.add_via("POT2", 40.20, 42.60)
+    pcb.add_track("POT2", [(40.20, 42.60), (40.20, 45.60)], width=0.30, layer="F.Cu")
+    pcb.add_via("POT2", 40.20, 45.60)
+    pcb.add_track("POT2", [(40.20, 45.60), (40.20, 63.20), (52.655, 63.20), j2[9]], width=0.30, layer="B.Cu")
 
-    # POT3: R5.1 (11.50, 38.00) -> Y=42.80 -> X=45.50 -> C4.1 (45.50, 27.08) on B.Cu
-    #       AND from (45.50, 42.80) -> hop on F.Cu or stay B.Cu?
-    #       Wait: P2_3V3_PROT runs vertically down B.Cu at X=47.115 (Y=36.285..60.30)!
-    #       So POT3 crossing X=47.115 to reach J2.5 (54.04, 57.46) simply uses a tiny F.Cu bridge at Y=41.80!
-    #       Check F.Cu at Y=41.80, X=45.50..53.50: completely EMPTY (P2_UP turns left at Y=43.40)!
-    pcb.add_track("POT3", [r5_1, (11.50, 42.80), (45.50, 42.80), c4_1], width=0.30, layer="B.Cu")
+    # POT3 (bottommost rail Y=44.00): R5.1 -> C4.1, and F.Cu hop over P2_3V3_PROT at Y=41.80 -> B.Cu -> J2.5
+    pcb.add_track("POT3", [r5_1, (11.50, 44.00), (45.50, 44.00), (45.50, 41.80), c4_1], width=0.30, layer="B.Cu")
     pcb.add_via("POT3", 45.50, 41.80)
     pcb.add_track("POT3", [(45.50, 41.80), (53.20, 41.80)], width=0.30, layer="F.Cu")
     pcb.add_via("POT3", 53.20, 41.80)
