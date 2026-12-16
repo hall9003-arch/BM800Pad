@@ -28,6 +28,12 @@
       <stop offset="100%" stop-color="#94A3B8"/>
     </linearGradient>
 
+    <linearGradient id="diode-body-h" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="45%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+
     <!-- 1% Metal-Film Blue Axial Resistor Body Gradient -->
     <linearGradient id="res-body-h" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" stop-color="#93C5FD"/>
@@ -70,17 +76,17 @@
     BMA800XL — Breadboard Wiring Diagram (Single DE-9 → RP2040-Zero → Direct RPi 5 GPIO)
   </text>
   <text x="44" y="77" fill="#94A3B8" font-size="13" font-weight="500">
-    Supports 1 Atari Joystick OR 2 Atari Paddles on 1 DE-9 Input  •  Direct Jumper Wiring to RPi 5 GPIO Bank 1 + UART3  •  Only 4 Resistors Required
+    Supports 1 Atari Joystick OR 2 Atari Paddles on 1 DE-9 Input  •  Direct Jumper Wiring to RPi 5 GPIO Bank 1 + UART3  •  4 Resistors + D1 (1N5819 5V)
   </text>
 
   <g transform="translate(1210, 37)">
     <rect x="0" y="0" width="130" height="40" rx="6" fill="#7F1D1D" stroke="#F87171" stroke-width="1.2"/>
-    <text x="65" y="17" text-anchor="middle" fill="#FECACA" font-size="10.5" font-weight="800">ZERO 5V ON RAIL</text>
-    <text x="65" y="32" text-anchor="middle" fill="#FCA5A5" font-size="9.5">USB-C Powers 2040</text>
+    <text x="65" y="17" text-anchor="middle" fill="#FECACA" font-size="10.5" font-weight="800">5V VIA D1 ONLY</text>
+    <text x="65" y="32" text-anchor="middle" fill="#FCA5A5" font-size="9.5">3.3V on DE-9 Pots</text>
 
     <rect x="140" y="0" width="130" height="40" rx="6" fill="#14532D" stroke="#4ADE80" stroke-width="1.2"/>
-    <text x="205" y="17" text-anchor="middle" fill="#DCFCE7" font-size="10.5" font-weight="800">4 RESISTORS</text>
-    <text x="205" y="32" text-anchor="middle" fill="#86EFAC" font-size="9.5">R1, R2, R3, R4</text>
+    <text x="205" y="17" text-anchor="middle" fill="#DCFCE7" font-size="10.5" font-weight="800">4 RES + 1 DIODE</text>
+    <text x="205" y="32" text-anchor="middle" fill="#86EFAC" font-size="9.5">R1–R4 + D1 1N5819</text>
 
     <rect x="280" y="0" width="130" height="40" rx="6" fill="#1E3A8A" stroke="#60A5FA" stroke-width="1.2"/>
     <text x="345" y="17" text-anchor="middle" fill="#DBEAFE" font-size="10.5" font-weight="800">1 DE-9 PORT</text>
@@ -129,13 +135,13 @@
     <g fill="#64748B" font-size="9.5" font-weight="700" text-anchor="middle">
       <text x="320" y="242">1</text><text x="372" y="242">3</text><text x="424" y="242">5</text>
       <text x="476" y="242">7</text><text x="528" y="242">9</text><text x="580" y="242">11</text>
-      <text x="736" y="242">17</text><text x="762" y="242">18</text><text x="788" y="242">19</text>
+      <text x="658" y="242">14</text><text x="736" y="242">17</text><text x="762" y="242">18</text><text x="788" y="242">19</text>
       <text x="840" y="242">21</text><text x="866" y="242">22</text><text x="892" y="242">23</text>
       <text x="944" y="242">25</text><text x="1074" y="242">30</text>
 
       <text x="320" y="534">1</text><text x="372" y="534">3</text><text x="424" y="534">5</text>
       <text x="476" y="534">7</text><text x="528" y="534">9</text><text x="580" y="534">11</text>
-      <text x="736" y="534">17</text><text x="762" y="534">18</text><text x="788" y="534">19</text>
+      <text x="658" y="534">14</text><text x="736" y="534">17</text><text x="762" y="534">18</text><text x="788" y="534">19</text>
       <text x="840" y="534">21</text><text x="944" y="534">25</text>
       <text x="1048" y="534">29</text><text x="1074" y="534">30</text>
     </g>
@@ -167,6 +173,8 @@
       <line x1="580" y1="256" x2="580" y2="352" stroke="#15803D"/>
       <line x1="736" y1="256" x2="736" y2="304" stroke="#2563EB"/>
       <line x1="840" y1="256" x2="840" y2="304" stroke="#2563EB"/>
+      <line x1="658" y1="416" x2="658" y2="512" stroke="#991B1B"/>
+      <line x1="736" y1="440" x2="736" y2="512" stroke="#991B1B"/>
       <line x1="762" y1="440" x2="762" y2="512" stroke="#1E293B"/>
       <line x1="788" y1="440" x2="788" y2="512" stroke="#DC2626"/>
       <line x1="866" y1="440" x2="866" y2="512" stroke="#EA580C"/>
@@ -241,10 +249,10 @@
 
     <!-- BOTTOM 9 HEADER PINS (row g, y=440, cols 17..25: 5V, GND, 3V3, GP29, GP28, GP27, GP26, GP15, GP14) -->
     <g>
-      <!-- Unused 5V -->
-      <circle cx="736" cy="440" r="5.2" fill="#64748B" stroke="#CBD5E1" stroke-width="1"/>
-      <text x="736" y="428" text-anchor="middle" fill="#94A3B8" font-size="8">5V</text>
-      <text x="736" y="418" text-anchor="middle" fill="#64748B" font-size="7">NC</text>
+      <!-- Active 5V In via D1 -->
+      <circle cx="736" cy="440" r="6" fill="#991B1B" stroke="#FECACA" stroke-width="1.5"/>
+      <text x="736" y="428" text-anchor="middle" fill="#FECACA" font-size="8.5" font-weight="800">5V</text>
+      <text x="736" y="418" text-anchor="middle" fill="#F87171" font-size="7" font-weight="700">IN</text>
       <!-- Active GND -->
       <circle cx="762" cy="440" r="6" fill="#475569" stroke="#F8FAFC" stroke-width="1.5"/>
       <text x="762" y="428" text-anchor="middle" fill="#E2E8F0" font-size="8.5" font-weight="800">GND</text>
@@ -338,11 +346,26 @@
     <rect x="782" y="517" width="12" height="4" fill="#0F172A"/>
     <rect x="782" y="524" width="12" height="4" fill="#0F172A"/>
     <rect x="782" y="532" width="12" height="3.5" fill="#78350F"/>
-    <!-- Callout badge to left of R1/GND -->
-    <line x1="781" y1="510" x2="704" y2="510" stroke="#DC2626" stroke-width="1.2"/>
-    <rect x="606" y="490" width="98" height="33" rx="5" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.4"/>
-    <text x="655" y="504" text-anchor="middle" fill="#991B1B" font-size="11" font-weight="800">R1: 470 Ω</text>
-    <text x="655" y="517" text-anchor="middle" fill="#B91C1C" font-size="8.5" font-weight="700">i19→(+) 3.3V Prot</text>
+    <!-- Callout badge below breadboard in open space -->
+    <line x1="788" y1="560" x2="788" y2="634" stroke="#DC2626" stroke-width="1.2" stroke-dasharray="3 2"/>
+    <rect x="738" y="634" width="102" height="33" rx="5" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.4"/>
+    <text x="789" y="648" text-anchor="middle" fill="#991B1B" font-size="11" font-weight="800">R1: 470 Ω</text>
+    <text x="789" y="661" text-anchor="middle" fill="#B91C1C" font-size="8.5" font-weight="700">i19→(+) 3.3V Prot</text>
+  </g>
+
+  <!-- D1: 1N5819 Schottky Diode (5V Reverse-Backfeed Protection) j14 (658,512 Anode) -> j17 (736,512 Cathode/Band) -->
+  <g filter="url(#part-shadow)">
+    <line x1="658" y1="512" x2="736" y2="512" stroke="#94A3B8" stroke-width="3.2" stroke-linecap="round"/>
+    <circle cx="658" cy="512" r="3.8" fill="#475569"/>
+    <circle cx="736" cy="512" r="3.8" fill="#475569"/>
+    <rect x="676" y="504" width="42" height="16" rx="4" fill="url(#diode-body-h)" stroke="#0F172A" stroke-width="1.2"/>
+    <rect x="708" y="504.5" width="6" height="15" fill="#E2E8F0"/>
+    <!-- D1 badge cleanly in empty cols 11..13 above trench -->
+    <line x1="648" y1="326" x2="658" y2="326" stroke="#991B1B" stroke-width="1.4"/>
+    <rect x="560" y="304" width="88" height="44" rx="5" fill="#FEF2F2" stroke="#991B1B" stroke-width="1.5"/>
+    <text x="604" y="318" text-anchor="middle" fill="#7F1D1D" font-size="10" font-weight="800">D1: 1N5819</text>
+    <text x="604" y="330" text-anchor="middle" fill="#991B1B" font-size="8" font-weight="700">j14→j17 (5V)</text>
+    <text x="604" y="342" text-anchor="middle" fill="#B91C1C" font-size="7.4" font-weight="700">Band → Col 17</text>
   </g>
 
   <!-- Short GND Jumper on RP2040-Zero: h18 (762,464) -> Bottom Blue (-) GND Rail (762,582) -->
@@ -489,11 +512,12 @@
     <rect x="1392" y="196" width="66" height="364" rx="6" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>
 
     <!-- Header Rows 1..12 (y = 212 + (row-1)*30) -->
-    <!-- Row 1: Pin 1 (3V3) | Pin 2 (5V - DO NOT USE) -->
+    <!-- Row 1: Pin 1 (3V3) | Pin 2 (5V -> D1 -> RP2040 5V) -->
     <circle cx="1410" cy="212" r="7.5" fill="#475569"/><text x="1410" y="216" text-anchor="middle" fill="#CBD5E1" font-size="9" font-weight="700">1</text>
     <text x="1384" y="216" text-anchor="end" fill="#94A3B8" font-size="9.5">3.3V (NC)</text>
-    <circle cx="1440" cy="212" r="7.5" fill="#7F1D1D" stroke="#F87171" stroke-width="1"/><text x="1440" y="216" text-anchor="middle" fill="#FECACA" font-size="9" font-weight="700">2</text>
-    <text x="1466" y="216" fill="#B91C1C" font-size="9.5" font-weight="800">5V — DO NOT WIRE!</text>
+    <circle cx="1440" cy="212" r="8.5" fill="#991B1B" stroke="#FECACA" stroke-width="1.6"/><text x="1440" y="216" text-anchor="middle" fill="#FFFFFF" font-size="9" font-weight="800">2</text>
+    <rect x="1464" y="201" width="144" height="22" rx="4" fill="#FEE2E2" stroke="#991B1B" stroke-width="1.3"/>
+    <text x="1536" y="216" text-anchor="middle" fill="#7F1D1D" font-size="9.5" font-weight="800">5V → f14 (via D1)</text>
 
     <!-- Row 2: Pin 3 | Pin 4 -->
     <circle cx="1410" cy="242" r="7.5" fill="#334155"/><text x="1410" y="246" text-anchor="middle" fill="#94A3B8" font-size="9">3</text>
@@ -560,10 +584,10 @@
     <circle cx="1440" cy="542" r="7.5" fill="#475569"/><text x="1440" y="546" text-anchor="middle" fill="#CBD5E1" font-size="9">24</text>
     <text x="1466" y="546" fill="#64748B" font-size="9.5">GPIO 8 TXD3 (not needed)</text>
 
-    <!-- USB-A Power Port Box at bottom of RPi 5 -->
-    <rect x="1234" y="616" width="370" height="44" rx="8" fill="#5B21B6" stroke="#A78BFA" stroke-width="1.5"/>
-    <text x="1419" y="635" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="800">ANY RASPBERRY PI 5 USB-A PORT</text>
-    <text x="1419" y="651" text-anchor="middle" fill="#DDD6FE" font-size="9.5">Powers RP2040-Zero via USB-A → USB-C (No 5V Jumper)</text>
+    <!-- USB-C Reflash Safety Notice at bottom of RPi 5 -->
+    <rect x="1234" y="616" width="370" height="44" rx="8" fill="#7F1D1D" stroke="#F87171" stroke-width="1.5"/>
+    <text x="1419" y="635" text-anchor="middle" fill="#FEF2F2" font-size="11" font-weight="800">NO USB-A CABLE NEEDED (5V FROM PIN 2 VIA D1)</text>
+    <text x="1419" y="651" text-anchor="middle" fill="#FECACA" font-size="9.2">Unplug Pin 2 (5V) jumper before connecting USB-C to a PC!</text>
   </g>
 
   <!-- ===================================================================== -->
@@ -598,11 +622,12 @@
     <path d="M 1048 582 L 1633 582 L 1633 272 L 1608 272" stroke="#1E293B" stroke-width="3.4"/>
     <circle cx="1048" cy="582" r="4.5" fill="#1E293B"/>
 
-    <!-- USB-C Cable: RP2040-Zero USB-C (692, 372) -> up empty col 14 -> top rail -> RPi 5 USB-A Port (1234, 638) -->
-    <path d="M 692 372 L 658 372 L 658 186 L 1128 186 L 1128 638 L 1234 638" stroke="#7C3AED" stroke-width="5"/>
+    <!-- 5V Power Jumper: RPi 5 Pin 2 (1608,212) -> right lane x=1620 -> top y=104 -> x=1128 -> y=186 -> f14 (658,416) -->
+    <path d="M 1608 212 L 1620 212 L 1620 104 L 1128 104 L 1128 186 L 658 186 L 658 416" stroke="#991B1B" stroke-width="3.6"/>
+    <circle cx="658" cy="416" r="4.4" fill="#991B1B"/>
   </g>
-  <rect x="886" y="175" width="214" height="22" rx="11" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.4"/>
-  <text x="993" y="190" text-anchor="middle" fill="#5B21B6" font-size="10.5" font-weight="800">USB-A → USB-C Power Cable</text>
+  <rect x="874" y="175" width="234" height="22" rx="11" fill="#FEF2F2" stroke="#991B1B" stroke-width="1.4"/>
+  <text x="991" y="190" text-anchor="middle" fill="#7F1D1D" font-size="9.8" font-weight="800">RPi 5 Pin 2 (+5V) → f14 → D1 (1N5819)</text>
 
   <!-- ===================================================================== -->
   <!-- BOTTOM PANEL 1: RESISTOR IDENTIFICATION GUIDE (WITH COLOR BANDS!)     -->
@@ -611,7 +636,7 @@
   <rect x="24" y="688" width="844" height="30" rx="10" fill="#1E293B"/>
   <rect x="24" y="708" width="844" height="10" fill="#1E293B"/>
   <text x="446" y="708" text-anchor="middle" fill="#F8FAFC" font-size="12.5" font-weight="800">
-    RESISTOR IDENTIFICATION &amp; BREADBOARD PLACEMENT GUIDE (ALL 4 REQUIRED RESISTORS — ¼W, 1% METAL FILM)
+    COMPONENT IDENTIFICATION &amp; BREADBOARD PLACEMENT GUIDE (4 RESISTORS ¼W 1% + DIODE D1)
   </text>
 
   <!-- Resistor Card Row 1: R1 (470 Ohm) -->
@@ -660,10 +685,10 @@
   <text x="290" y="873" fill="#0F172A" font-size="10.5" font-weight="700">Breadboard Holes: b17 (RP2040 GP0 TX) → b21 (Jumper a21 → RPi 5 Pin 21 GPIO 9)</text>
   <text x="290" y="890" fill="#475569" font-size="10">5-band: Orange-Orange-Black-Black-Brown  (4-band: Orange-Orange-Brown-Gold)</text>
 
-  <!-- Note bar -->
-  <rect x="38" y="914" width="816" height="46" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
-  <text x="52" y="932" fill="#0F172A" font-size="10.5" font-weight="700">No Pull-Up Resistors Needed on Digital Lines (Cols 3, 5, 7, 9, 11):</text>
-  <text x="52" y="948" fill="#475569" font-size="10">BMA800XL enables internal pull-ups on GPIO 17, 18, 27, 22, 23. GP1/GPIO 8 (TXD3) is unused and omitted for simplicity.</text>
+  <!-- D1 Diode Note bar -->
+  <rect x="38" y="912" width="816" height="50" rx="6" fill="#FEF2F2" stroke="#991B1B" stroke-width="1.2"/>
+  <text x="52" y="931" fill="#7F1D1D" font-size="10.5" font-weight="800">D1 — 1N5819 (or 1N5817) Schottky Diode: j14 (Anode ← RPi 5 Pin 2 at f14) → j17 (Band → RP2040 5V at g17)</text>
+  <text x="52" y="948" fill="#475569" font-size="9.8">Keep 5V off the (+) rail (3.3V only!). Unplug Pin 2 (5V) jumper before plugging USB-C into a PC. No pull-ups needed on digital lines.</text>
 
   <!-- ===================================================================== -->
   <!-- BOTTOM PANEL 2: QUICK WIRE-BY-WIRE HOOKUP TABLE & BUILD TIPS          -->
@@ -734,7 +759,7 @@
     <text x="1032" y="899" fill="#0F172A" font-weight="700">Pin 7</text>
     <text x="1114" y="899" fill="#991B1B" font-weight="700">(+) Rail ← R1 (i19)</text>
     <text x="1250" y="899" fill="#DC2626" font-weight="800">3V3 (g19)</text>
-    <text x="1396" y="899" fill="#B91C1C" font-weight="700">NOT wired to Pi 5V!</text>
+    <text x="1396" y="899" fill="#B91C1C" font-weight="700">3.3V ONLY (not 5V!)</text>
 
     <text x="902" y="918" fill="#2563EB" font-weight="800">UART3 Data</text>
     <text x="1032" y="918" fill="#94A3B8">—</text>
@@ -742,11 +767,11 @@
     <text x="1250" y="918" fill="#2563EB" font-weight="800">GP0 (TX, c17)</text>
     <text x="1396" y="918" fill="#1E40AF" font-weight="800">Pin 21 (GPIO 9 RXD3)</text>
 
-    <text x="902" y="937" fill="#0F172A" font-weight="800">Common GND</text>
-    <text x="1032" y="937" fill="#0F172A" font-weight="700">Pin 8</text>
-    <text x="1114" y="937" fill="#0F172A" font-weight="700">Bottom (−) Rail</text>
-    <text x="1250" y="937" fill="#0F172A" font-weight="800">GND (g18→h18)</text>
-    <text x="1396" y="937" fill="#0F172A" font-weight="800">Pin 6 (GND)</text>
+    <text x="902" y="937" fill="#0F172A" font-weight="800">GND &amp; 5V Power</text>
+    <text x="1032" y="937" fill="#0F172A" font-weight="700">Pin 8 / —</text>
+    <text x="1114" y="937" fill="#0F172A" font-weight="700">(−) Rail • f14→D1→j17</text>
+    <text x="1250" y="937" fill="#0F172A" font-weight="800">GND(g18), 5V(g17)</text>
+    <text x="1396" y="937" fill="#0F172A" font-weight="800">Pin 6 (GND), Pin 2 (5V)</text>
   </g>
 
   <rect x="898" y="945" width="724" height="20" rx="4" fill="#FEF3C7"/>

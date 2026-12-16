@@ -24,7 +24,9 @@
  *       POT3 (GP29 / ADC3): Port 2, Paddle B (J2 DE-9 Pin 5, R5 = 220 kOhm -> GND)
  *
  *   Power & Protection:
- *     - Power RP2040-Zero via USB-A -> USB-C from any Raspberry Pi 5 USB-A port.
+ *     - Power RP2040-Zero from RPi 5 Pin 2 (5V) through Schottky diode D1
+ *       (1N5819/1N5817, cathode band toward RP2040 5V pin). Always unplug the
+ *       5V jumper before connecting USB-C to a PC for flashing/diagnostics!
  *     - Feed J1 Pin 7 from RP2040 3V3 through R1A (470 Ohm).
  *     - Feed J2 Pin 7 from RP2040 3V3 through R1B (470 Ohm).
  *     - Connect GP0 (UART0 TX) to RPi 5 Pin 21 (GPIO 9 RXD3) through R6 (330 Ohm).

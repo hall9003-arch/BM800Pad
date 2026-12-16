@@ -35,7 +35,7 @@ at **921,600 baud** (1000 Hz) over **UART0 (`GP0`/`GP1`)** to the Raspberry Pi 5
 
 | RP2040-Zero Pin | Signal / Role | Connects To |
 | :--- | :--- | :--- |
-| **`5V`** | Board Power In | Leave NC when powered via USB-C from any Raspberry Pi 5 USB-A port |
+| **`5V`** | Board Power In | RPi 5 Pin 2 (`5V`) → **`D1` (`1N5819` Schottky diode, band → RP2040 `5V`)**. **Unplug `5V` jumper before plugging USB-C into a PC!** |
 | **`GND`** | Common Ground | Breadboard `(−)` rail ↔ RPi 5 Pin 6 (`GND`) + DE-9 Port 1 & 2 Pin 8 |
 | **`3V3`** | 3.3V Analog Supply | **`R1A = 470 Ω`** → DE-9 Port 1 Pin 7; **`R1B = 470 Ω`** → DE-9 Port 2 Pin 7 |
 | **`GP0`** | `UART0 TX` (921,600 8N1) | **`R6 = 330 Ω`** → Raspberry Pi 5 Pin 21 (`GPIO 9 / RXD3`) |
