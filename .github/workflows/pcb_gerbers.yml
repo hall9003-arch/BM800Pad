@@ -65,7 +65,6 @@ jobs:
           kicad-cli pcb export gerbers \
             --layers "F.Cu,B.Cu,F.Mask,B.Mask,F.Silkscreen,B.Silkscreen,Edge.Cuts" \
             --subtract-soldermask \
-            --use-protel-extensions \
             --output out/gerbers/ \
             out/bma800xl_dual_de9_hat.kicad_pcb
 
