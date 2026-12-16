@@ -5,7 +5,7 @@ KiCad 8 PCB (.kicad_pcb) with complete 2-layer routing, silkscreen, mounting
 holes, bottom GND copper pour, and built-in geometric clearance verification.
 
 Board specifications:
-  - Form factor : 65.0 mm x 68.0 mm Extended Raspberry Pi 5 HAT (3.0 mm radius)
+  - Form factor : 65.0 mm x 70.0 mm Extended Raspberry Pi 5 HAT (3.0 mm radius)
   - Mounting    : 4x official RPi 5 M2.5 NPTH holes at (3.5,3.5), (61.5,3.5),
                   (3.5,52.5), (61.5,52.5)
   - GPIO Header : Official 2x20 female HAT header (J3, bottom-mount) aligned to
@@ -686,231 +686,8 @@ class PCBBuilder:
         return "\n".join(parts) + "\n"
 
 
-def build_board() -> tuple:
-    W, H = 65.0, 68.0
-    pcb = PCBBuilder()
-    pcb.add_rounded_rect_outline(W, H, 3.0)
-
-    # 1. Official Raspberry Pi 5 M2.5 mounting holes
-    for ref, (mx, my) in (
-        ("H1", (3.5, 3.5)),
-        ("H2", (61.5, 3.5)),
-        ("H3", (3.5, 52.5)),
-        ("H4", (61.5, 52.5)),
-    ):
-        pcb.add_mounting_hole(ref, mx, my)
-
-    # 2. Official 40-pin Raspberry Pi 5 GPIO header (bottom-mounted female socket)
-    j3 = pcb.add_rpi_header("J3")
-
-    # 3. Waveshare RP2040-Zero (2x9 female sockets, USB-C pointing LEFT)
-    u1 = pcb.add_rp2040_zero("U1", x0=4.00, y_top=18.00)
-
-    # 4. Dual Right-Angle Male DE-9 Connectors along front edge (Y = 68.0 mm)
-    j1 = pcb.add_de9_male_ra(
-        "J1",
-        "PORT 1 (JOY1/PAD1)",
-        xc=16.50,
-        y_edge=H,
-        pin_nets={
-            1: "P1_UP",
-            2: "P1_DOWN",
-            3: "P1_LEFT",
-            4: "P1_RIGHT",
-            5: "POT1",
-            6: "P1_FIRE",
-            7: "P1_3V3_PROT",
-            8: "GND",
-            9: "POT0",
-        },
-    )
-    j2 = pcb.add_de9_male_ra(
-        "J2",
-        "PORT 2 (JOY2/PAD2)",
-        xc=48.50,
-        y_edge=H,
-        pin_nets={
-            1: "P2_UP",
-            2: "P2_DOWN",
-            3: "P2_LEFT",
-            4: "P2_RIGHT",
-            5: "POT3",
-            6: "P2_FIRE",
-            7: "P2_3V3_PROT",
-            8: "GND",
-            9: "POT2",
-        },
-    )
-
-    # 5. 5V Power Protection: JP1 (2-pin disconnect jumper) + D1 (1N5819 Schottky)
-    jp1_1, jp1_2 = pcb.add_jumper_2pin("JP1", x1=8.37, y1=9.80, net1="+5V_PI", net2="+5V_SW")
-    d1_a, d1_k = (14.16, 13.80), (4.00, 13.80)
-    pcb.add_diode_do41("D1", "1N5819", d1_a[0], d1_a[1], d1_k[0], d1_k[1], "+5V_SW", "+5V_RP2040")
-
-    # 6. R6 (330 Ohm UART3 RX Protection, horizontal between X=23.61 and X=33.77)
-    r6_1, r6_2 = (23.61, 13.80), (33.77, 13.80)
-    pcb.add_axial_resistor("R6", "330R", r6_1[0], r6_1[1], r6_2[0], r6_2[1], "UART_TX_RAW", "UART3_RX")
-
-    # 7. Analog Divider & 3.3V Protection Resistors (neat vertical row below U1)
-    r1a_1, r1a_2 = (7.50, 38.00), (7.50, 48.16)
-    r5_1, r5_2 = (11.50, 38.00), (11.50, 48.16)
-    r4_1, r4_2 = (15.50, 38.00), (15.50, 48.16)
-    r3_1, r3_2 = (19.50, 38.00), (19.50, 48.16)
-    r2_1, r2_2 = (23.50, 38.00), (23.50, 48.16)
-
-    pcb.add_axial_resistor("R1A", "470R", r1a_1[0], r1a_1[1], r1a_2[0], r1a_2[1], "+3V3_RP2040", "P1_3V3_PROT", ref_x=5.0, ref_y=43.0)
-    pcb.add_axial_resistor("R5", "220k", r5_1[0], r5_1[1], r5_2[0], r5_2[1], "POT3", "GND", ref_x=9.5, ref_y=43.0)
-    pcb.add_axial_resistor("R4", "220k", r4_1[0], r4_1[1], r4_2[0], r4_2[1], "POT2", "GND", ref_x=13.5, ref_y=43.0)
-    pcb.add_axial_resistor("R3", "220k", r3_1[0], r3_1[1], r3_2[0], r3_2[1], "POT1", "GND", ref_x=17.5, ref_y=43.0)
-    pcb.add_axial_resistor("R2", "220k", r2_1[0], r2_1[1], r2_2[0], r2_2[1], "POT0", "GND", ref_x=21.5, ref_y=43.0)
-
-    # 8. Upper-Right Bay (Y=20..31): Optional 10 nF ceramic caps (C1..C4) + R1B (470 Ohm Port 2)
-    c1_1, c1_2 = (35.00, 21.00), (35.00, 26.08)
-    c2_1, c2_2 = (38.50, 21.00), (38.50, 26.08)
-    c3_1, c3_2 = (42.00, 21.00), (42.00, 26.08)
-    c4_1, c4_2 = (45.50, 21.00), (45.50, 26.08)
-    pcb.add_ceramic_cap("C1", c1_1[0], c1_1[1], c1_2[1], "POT0", "GND")
-    pcb.add_ceramic_cap("C2", c2_1[0], c2_1[1], c2_2[1], "POT1", "GND")
-    pcb.add_ceramic_cap("C3", c3_1[0], c3_1[1], c3_2[1], "POT2", "GND")
-    pcb.add_ceramic_cap("C4", c4_1[0], c4_1[1], c4_2[1], "POT3", "GND")
-
-    r1b_1, r1b_2 = (50.00, 21.00), (50.00, 31.16)
-    pcb.add_axial_resistor("R1B", "470R", r1b_1[0], r1b_1[1], r1b_2[0], r1b_2[1], "+3V3_RP2040", "P2_3V3_PROT", ref_x=52.6, ref_y=26.0)
-
-    # =========================================================================
-    # COPPER ROUTING
-    # =========================================================================
-
-    # --- 1. 5V Power Chain: J3 Pin 2 -> JP1 -> D1 -> U1 5V (all F.Cu!) ---
-    pcb.add_track("+5V_PI", [j3[2], (6.40, 2.23), (6.40, 7.83), jp1_1], width=0.55, layer="F.Cu")
-    pcb.add_track("+5V_SW", [jp1_2, (14.16, 9.80), d1_a], width=0.55, layer="F.Cu")
-    pcb.add_track("+5V_RP2040", [d1_k, (2.00, 15.80), (2.00, 31.24), u1["5V"]], width=0.50, layer="F.Cu")
-
-    # --- 2. UART3 Bridge: U1 GP0 -> R6 -> J3 Pin 21 (all F.Cu!) ---
-    pcb.add_track("UART_TX_RAW", [u1["GP0"], (4.00, 16.00), (21.41, 16.00), r6_1], width=0.30, layer="F.Cu")
-    pcb.add_track("UART3_RX", [r6_2, j3[21]], width=0.30, layer="F.Cu")
-
-    # --- 3. Port 1 Digital Bus (J3 Pins 11,12,13,15,16 -> J1 Pins 1,2,3,4,6) ---
-    # Vertical bus columns in X = 26.2, 27.4, 28.6, 29.8, 31.0 (pass straight under R6 body!)
-    # Monotonic order for zero-crossing fan-out into J1:
-    #   X=26.20: P1_UP    -> J1.1 (10.96, 57.46)
-    #   X=27.40: P1_FIRE  -> J1.6 (12.345, 60.30) [passes cleanly between J1.1 & J1.2]
-    #   X=28.60: P1_DOWN  -> J1.2 (13.73, 57.46)
-    #   X=29.80: P1_LEFT  -> J1.3 (16.50, 57.46)
-    #   X=31.00: P1_RIGHT -> J1.4 (19.27, 57.46)
-    pcb.add_track("P1_UP", [j3[11], (21.07, 10.80), (26.20, 10.80), (26.20, 50.60), (10.96, 50.60), j1[1]], width=0.30, layer="F.Cu")
-
-    # P1_FIRE from J3.16 (26.15, 2.23) uses one short B.Cu bridge to land in X=27.40 cleanly
-    pcb.add_track("P1_FIRE", [j3[16], (27.40, 3.48), (27.40, 6.20)], width=0.30, layer="F.Cu")
-    pcb.add_via("P1_FIRE", 27.40, 6.20)
-    pcb.add_track("P1_FIRE", [(27.40, 6.20), (27.40, 11.40)], width=0.30, layer="B.Cu")
-    pcb.add_via("P1_FIRE", 27.40, 11.40)
-    pcb.add_track("P1_FIRE", [(27.40, 11.40), (27.40, 51.80), (12.345, 51.80), j1[6]], width=0.30, layer="F.Cu")
-
-    pcb.add_track("P1_DOWN", [j3[12], (22.34, 3.50), (22.34, 9.60), (28.60, 9.60), (28.60, 53.00), (13.73, 53.00), j1[2]], width=0.30, layer="F.Cu")
-    pcb.add_track("P1_LEFT", [j3[13], (23.61, 8.40), (29.80, 8.40), (29.80, 54.20), (16.50, 54.20), j1[3]], width=0.30, layer="F.Cu")
-    pcb.add_track("P1_RIGHT", [j3[15], (26.15, 7.20), (31.00, 7.20), (31.00, 55.40), (19.27, 55.40), j1[4]], width=0.30, layer="F.Cu")
-
-    # --- 4. Port 2 Digital Bus (J3 Pins 29,31,32,33,35 -> J2 Pins 1,2,3,4,6) ---
-    # Vertical bus on right side X = 54.6, 55.8, 57.0, 58.2, 59.4 (clears H2 & H4!)
-    # Monotonic order into J2 (turning left above H4 at Y = 43.4..48.2):
-    #   X=54.60: P2_UP    -> J2.1 (42.96, 57.46)
-    #   X=55.80: P2_FIRE  -> J2.6 (44.345, 60.30) [passes cleanly between J2.1 & J2.2]
-    #   X=57.00: P2_DOWN  -> J2.2 (45.73, 57.46)
-    #   X=58.20: P2_LEFT  -> J2.3 (48.50, 57.46)
-    #   X=59.40: P2_RIGHT -> J2.4 (51.27, 57.46)
-    pcb.add_track("P2_UP", [j3[29], (43.93, 10.80), (54.60, 10.80), (54.60, 43.40), (42.96, 43.40), j2[1]], width=0.30, layer="F.Cu")
-
-    # P2_FIRE from J3.35 (51.55, 4.77) hops under P2_DOWN/LEFT/RIGHT on short B.Cu bridge into X=55.80
-    pcb.add_track("P2_FIRE", [j3[35], (51.55, 6.20), (55.80, 6.20)], width=0.30, layer="F.Cu")
-    pcb.add_via("P2_FIRE", 55.80, 6.20)
-    pcb.add_track("P2_FIRE", [(55.80, 6.20), (55.80, 11.40)], width=0.30, layer="B.Cu")
-    pcb.add_via("P2_FIRE", 55.80, 11.40)
-    pcb.add_track("P2_FIRE", [(55.80, 11.40), (55.80, 44.60), (44.345, 44.60), j2[6]], width=0.30, layer="F.Cu")
-
-    pcb.add_track("P2_DOWN", [j3[31], (46.47, 9.60), (57.00, 9.60), (57.00, 45.80), (45.73, 45.80), j2[2]], width=0.30, layer="F.Cu")
-    pcb.add_track("P2_LEFT", [j3[32], (47.74, 3.50), (47.74, 8.40), (58.20, 8.40), (58.20, 47.00), (48.50, 47.00), j2[3]], width=0.30, layer="F.Cu")
-    pcb.add_track("P2_RIGHT", [j3[33], (49.01, 7.20), (59.40, 7.20), (59.40, 48.20), (51.27, 48.20), j2[4]], width=0.30, layer="F.Cu")
-
-    # --- 5. +3.3V Analog Supply (U1 3V3 -> R1A & R1B -> J1 Pin 7 & J2 Pin 7) ---
-    pcb.add_track("+3V3_RP2040", [u1["3V3"], (9.08, 36.42), r1a_1], width=0.45, layer="F.Cu")
-    # Branch to R1B p1 (50.00, 21.00) via B.Cu corridor Y=17.40 (above U1, below R6) -> X=50.00
-    pcb.add_via("+3V3_RP2040", 9.08, 35.40)
-    pcb.add_track("+3V3_RP2040", [(9.08, 35.40), (9.08, 30.80), (50.00, 30.80)], width=0.40, layer="B.Cu")
-    # Wait: R1B p2 is at (50.00, 31.16) (different net)! Route +3V3_RP2040 to R1B p1 (50.00, 21.00) at Y=19.20!
-    pcb.segments.pop()
-    pcb.geo_segs.pop()
-    pcb.segments.pop()
-    pcb.geo_segs.pop()
-    pcb.vias.pop()
-    pcb.geo_vias.pop()
-
-    # Clean B.Cu bridge for +3V3_RP2040 along Y=35.40 -> X=52.40 -> Y=21.00 -> R1B p1 (50.00, 21.00)
-    pcb.add_via("+3V3_RP2040", 9.08, 35.40)
-    pcb.add_track("+3V3_RP2040", [(9.08, 35.40), (52.40, 35.40), (52.40, 21.00), r1b_1], width=0.40, layer="B.Cu")
-
-    # P1_3V3_PROT: R1A p2 (7.50, 48.16) -> below J1 Pin 6 (Y=63.20) -> J1 Pin 7 (15.115, 60.30) on B.Cu
-    pcb.add_track("P1_3V3_PROT", [r1a_2, (7.50, 56.50), (9.60, 58.60), (9.60, 63.20), (15.115, 63.20), j1[7]], width=0.40, layer="B.Cu")
-
-    # P2_3V3_PROT: R1B p2 (50.00, 31.16) -> down B.Cu -> between J2.2 & J2.3 (X=47.115) -> J2 Pin 7 (47.115, 60.30)
-    pcb.add_track("P2_3V3_PROT", [r1b_2, (50.00, 33.40), (47.115, 36.285), j2[7]], width=0.40, layer="B.Cu")
-
-    # --- 6. Analog Paddles POT0..POT3 (U1 -> R2..R5 -> C1..C4 -> J1/J2 Pins 9 & 5) ---
-    # U1 bottom row (Y=33.24) -> R5..R2 top pads (Y=38.00) on F.Cu
-    pcb.add_track("POT3", [u1["GP29"], (11.50, 33.36), r5_1], width=0.30, layer="F.Cu")
-    pcb.add_track("POT2", [u1["GP28"], (14.16, 36.66), r4_1], width=0.30, layer="F.Cu")
-    pcb.add_track("POT1", [u1["GP27"], (16.70, 35.20), r3_1], width=0.30, layer="F.Cu")
-    pcb.add_track("POT0", [u1["GP26"], (19.24, 34.40), (21.50, 34.40), (23.50, 36.40), r2_1], width=0.30, layer="F.Cu")
-
-    # POT0 (R2.1 @ 23.50, 38.00):
-    #   -> up B.Cu to C1.1 (35.00, 21.00) via X=24.60, Y=29.20, X=35.00
-    #   -> down B.Cu between R3.2 & R2.2 (X=21.50) -> J1.9 (20.655, 60.30)
-    pcb.add_track("POT0", [r2_1, (23.50, 36.80), (33.60, 36.80), (33.60, 22.40), c1_1], width=0.30, layer="B.Cu")
-    pcb.add_track("POT0", [r2_1, (21.50, 40.00), (21.50, 59.455), j1[9]], width=0.30, layer="B.Cu")
-
-    # POT1 (R3.1 @ 19.50, 38.00):
-    #   -> B.Cu to C2.1 (38.50, 21.00) via Y=38.20 -> X=37.00 -> C2.1
-    #   -> down B.Cu between R4.2 & R3.2 (X=17.50) -> below J1.4 -> J1.5 (22.04, 57.46)
-    pcb.add_track("POT1", [r3_1, (19.50, 39.60), (20.40, 39.60), (20.40, 39.60)], width=0.30, layer="B.Cu")
-    pcb.segments.pop()
-    pcb.geo_segs.pop()
-    pcb.segments.pop()
-    pcb.geo_segs.pop()
-
-    # Clean non-crossing B.Cu routing for POT0..POT3 to C1..C4 & J1/J2:
-    # Remove the preliminary POT0 segments so all 4 POT nets follow one clean parallel bus!
-    for _ in range(7):
-        pcb.segments.pop()
-        pcb.geo_segs.pop()
-
-    # Parallel B.Cu horizontal bus between Y=38.00 (R2..R5 p1) and Y=48.16 (R2..R5 p2):
-    #   POT0 (R2.1 @ 23.50, 38.00): Y=38.00 -> X=35.00 -> up to C1.1 (35.00, 21.00)
-    #                               AND down X=21.50 -> (21.50, 59.455) -> J1.9 (20.655, 60.30)
-    #   POT1 (R3.1 @ 19.50, 38.00): Y=39.60 -> X=38.50 -> up to C2.1 (38.50, 21.00)
-    #                               AND down X=17.50 -> (17.50, 55.60) -> (23.60, 55.60) -> J1.5 (22.04, 57.46)
-    #   POT2 (R4.1 @ 15.50, 38.00): Y=41.20 -> X=42.00 -> up to C3.1 (42.00, 21.00)
-    #                               AND from (42.00, 41.20) -> down X=42.00 -> (42.00, 56.00) -> (52.655, 63.20) -> J2.9 (52.655, 60.30)
-    #   POT3 (R5.1 @ 11.50, 38.00): Y=42.80 -> X=45.50 -> up to C4.1 (45.50, 21.00)
-    #                               AND from (45.50, 42.80) -> (53.20, 42.80) -> (54.04, 43.64) -> J2.5 (54.04, 57.46)
-    # Check crossings among POT0..POT3 on B.Cu:
-    #   - POT0 horizontal at Y=38.00 (X=23.5..35.0): clears R2..R5 p1 (X<=23.5) and C1..C4 p2 (Y=26.08)!
-    #     Wait: POT0 vertical at X=35.00 goes UP to C1.1 (35.00, 21.00), passing THROUGH C1.2 (35.00, 26.08 GND)!
-    #     -> Step 1.75 mm left to X=33.25 around C1.2! Same for C2.2 (36.75), C3.2 (40.25), C4.2 (43.75)!
-    #   - Check +3V3_RP2040 B.Cu horizontal at Y=35.40 (X=9.08..52.40):
-    #     Wait: POT0..POT3 going UP from Y=38..42.8 to Y=21.00 would cross Y=35.40 on B.Cu!
-    #     -> Route +3V3_RP2040 branch to R1B on F.Cu ABOVE U1? No, P1 digital uses F.Cu!
-    #     -> Route +3V3_RP2040 branch on B.Cu at Y=19.20 (ABOVE C1..C4 at Y=21.00!!):
-    #        U1 3V3 (9.08, 33.24) -> via (9.08, 35.40)? No, put via at (9.08, 29.80) inside U1's empty body ->
-    #        straight UP B.Cu at X=9.08 to Y=19.20 -> right to X=50.00 -> R1B.1 (50.00, 21.00)!
-    #        ZERO crossings with POT0..POT3!!
-
-    # Replace +3V3_RP2040 B.Cu bridge cleanly at Y=19.20 (above C1..C4!):
-    # Pop the previous +3V3_RP2040 B.Cu track (3 segs) + via + P1/P2_3V3_PROT + POT3..0 F.Cu (actually pop cleanly by building cleanly!)
-    return pcb, W, H
-
-
 def build_clean_board() -> tuple:
-    W, H = 65.0, 68.0
+    W, H = 65.0, 70.0
     pcb = PCBBuilder()
     pcb.add_rounded_rect_outline(W, H, 3.0)
 
@@ -929,7 +706,7 @@ def build_clean_board() -> tuple:
     # 3. Waveshare RP2040-Zero (2x9 female sockets, USB-C pointing LEFT)
     u1 = pcb.add_rp2040_zero("U1", x0=4.00, y_top=18.00)
 
-    # 4. Dual Right-Angle Male DE-9 Connectors along front edge (Y = 68.0 mm)
+    # 4. Dual Right-Angle Male DE-9 Connectors along front edge (Y = 70.0 mm)
     j1 = pcb.add_de9_male_ra(
         "J1",
         "PORT 1 (JOY1/PAD1)",
@@ -1046,10 +823,10 @@ def build_clean_board() -> tuple:
     # (Strictly ABOVE C1..C4 GND pads at Y=22.00 -> ZERO crossings with POT0..POT3!)
     pcb.add_track("+3V3_RP2040", [u1["3V3"], (9.08, 19.80), (48.80, 19.80), r1b_1], width=0.40, layer="B.Cu")
 
-    # P1_3V3_PROT: R1A.2 (7.50, 48.16) -> below J1.6 (Y=63.20) -> J1.7 (15.115, 60.30) on B.Cu
-    pcb.add_track("P1_3V3_PROT", [r1a_2, (7.50, 56.50), (9.60, 58.60), (9.60, 63.20), (15.115, 63.20), j1[7]], width=0.40, layer="B.Cu")
+    # P1_3V3_PROT: R1A.2 (7.50, 48.16) -> below J1.6 (Y=65.20) -> J1.7 (15.115, 62.30) on B.Cu
+    pcb.add_track("P1_3V3_PROT", [r1a_2, (7.50, 58.50), (9.60, 60.60), (9.60, 65.20), (15.115, 65.20), j1[7]], width=0.40, layer="B.Cu")
 
-    # P2_3V3_PROT: R1B.2 (50.00, 31.16) -> down B.Cu -> X=47.115 (midway between J2.2 & J2.3) -> J2.7 (47.115, 60.30)
+    # P2_3V3_PROT: R1B.2 (50.00, 31.16) -> down B.Cu -> X=47.115 (midway between J2.2 & J2.3) -> J2.7 (47.115, 62.30)
     pcb.add_track("P2_3V3_PROT", [r1b_2, (50.00, 33.40), (47.115, 36.285), j2[7]], width=0.40, layer="B.Cu")
 
     # --- 6. Analog Paddles POT0..POT3 (U1 -> R2..R5 on F.Cu; nested non-crossing B.Cu bus to C1..C4 & J1/J2) ---
@@ -1059,12 +836,12 @@ def build_clean_board() -> tuple:
     pcb.add_track("POT0", [u1["GP26"], (19.24, 34.40), (21.50, 34.40), (23.50, 36.40), r2_1], width=0.30, layer="F.Cu")
 
     # Nested B.Cu horizontal bus (Y = 39.80, 41.20, 42.60, 44.00) with explicit T-junction nodes:
-    # POT0 (topmost rail Y=39.80): R2.1 -> C1.1, and F.Cu hop at X=34.20 -> B.Cu X=32.50 -> Y=63.20 -> J1.9
+    # POT0 (topmost rail Y=39.80): R2.1 -> C1.1, and F.Cu hop at X=34.20 -> B.Cu X=32.50 -> Y=65.20 -> J1.9
     pcb.add_track("POT0", [r2_1, (23.50, 39.80), (34.20, 39.80), (35.00, 39.80), c1_1], width=0.30, layer="B.Cu")
     pcb.add_via("POT0", 34.20, 39.80)
     pcb.add_track("POT0", [(34.20, 39.80), (34.20, 45.60)], width=0.30, layer="F.Cu")
     pcb.add_via("POT0", 34.20, 45.60)
-    pcb.add_track("POT0", [(34.20, 45.60), (34.20, 51.00), (32.50, 52.70), (32.50, 63.20), (20.655, 63.20), j1[9]], width=0.30, layer="B.Cu")
+    pcb.add_track("POT0", [(34.20, 45.60), (34.20, 51.00), (32.50, 52.70), (32.50, 65.20), (20.655, 65.20), j1[9]], width=0.30, layer="B.Cu")
 
     # POT1 (rail Y=41.20): R3.1 -> C2.1, and F.Cu hop at X=32.60 -> B.Cu Y=49.80 -> X=22.04 -> J1.5
     pcb.add_track("POT1", [r3_1, (19.50, 41.20), (32.60, 41.20), (38.50, 41.20), c2_1], width=0.30, layer="B.Cu")
@@ -1073,19 +850,19 @@ def build_clean_board() -> tuple:
     pcb.add_via("POT1", 32.60, 45.60)
     pcb.add_track("POT1", [(32.60, 45.60), (32.60, 49.80), (22.04, 49.80), j1[5]], width=0.30, layer="B.Cu")
 
-    # POT2 (rail Y=42.60): R4.1 -> C3.1, and F.Cu hop over POT3 at X=40.20 -> B.Cu Y=63.20 -> J2.9
+    # POT2 (rail Y=42.60): R4.1 -> C3.1, and F.Cu hop over POT3 at X=40.20 -> B.Cu Y=65.20 -> J2.9
     pcb.add_track("POT2", [r4_1, (15.50, 42.60), (40.20, 42.60), (42.00, 42.60), c3_1], width=0.30, layer="B.Cu")
     pcb.add_via("POT2", 40.20, 42.60)
     pcb.add_track("POT2", [(40.20, 42.60), (40.20, 45.60)], width=0.30, layer="F.Cu")
     pcb.add_via("POT2", 40.20, 45.60)
-    pcb.add_track("POT2", [(40.20, 45.60), (40.20, 63.20), (52.655, 63.20), j2[9]], width=0.30, layer="B.Cu")
+    pcb.add_track("POT2", [(40.20, 45.60), (40.20, 65.20), (52.655, 65.20), j2[9]], width=0.30, layer="B.Cu")
 
     # POT3 (bottommost rail Y=44.00): R5.1 -> C4.1, and F.Cu hop over P2_3V3_PROT at Y=41.80 -> B.Cu -> J2.5
     pcb.add_track("POT3", [r5_1, (11.50, 44.00), (45.50, 44.00), (45.50, 41.80), c4_1], width=0.30, layer="B.Cu")
     pcb.add_via("POT3", 45.50, 41.80)
     pcb.add_track("POT3", [(45.50, 41.80), (53.20, 41.80)], width=0.30, layer="F.Cu")
     pcb.add_via("POT3", 53.20, 41.80)
-    pcb.add_track("POT3", [(53.20, 41.80), (53.20, 56.62), j2[5]], width=0.30, layer="B.Cu")
+    pcb.add_track("POT3", [(53.20, 41.80), (53.20, 58.62), j2[5]], width=0.30, layer="B.Cu")
 
     # --- 7. Solid Bottom-Layer GND Plane ---
     pcb.add_gnd_zone(W, H)

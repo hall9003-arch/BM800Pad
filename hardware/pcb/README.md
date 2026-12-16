@@ -1,6 +1,6 @@
 # BMA800XL Dual DE-9 Raspberry Pi 5 HAT — PCB & Gerber Manufacturing Package
 
-All-through-hole 2-layer Raspberry Pi 5 HAT (`65.0 mm × 68.0 mm`) that plugs directly onto the Raspberry Pi 5's 40-pin GPIO header and provides **two Atari DE-9 Male controller ports** (supporting **2 Joysticks, 1 Joystick + 2 Paddles, or 4 Paddles** with automatic Joystick/Paddle detection).
+All-through-hole 2-layer Raspberry Pi 5 HAT (`65.0 mm × 70.0 mm`) that plugs directly onto the Raspberry Pi 5's 40-pin GPIO header and provides **two Atari DE-9 Male controller ports** (supporting **2 Joysticks, 1 Joystick + 2 Paddles, or 4 Paddles** with automatic Joystick/Paddle detection).
 
 ---
 
@@ -16,14 +16,14 @@ Upload **`build/pcb/bma800xl-rpi5-dual-de9-hat-gerbers.zip`** directly to **JLCP
 | `*-B_Mask.gbs` | Bottom Solder Mask |
 | `*-F_Silkscreen.gto` | Top Silkscreen |
 | `*-B_Silkscreen.gbo` | Bottom Silkscreen |
-| `*-Edge_Cuts.gm1` | Board Outline (`65.0 × 68.0 mm`, `3.0 mm` rounded corners) |
+| `*-Edge_Cuts.gm1` | Board Outline (`65.0 × 70.0 mm`, `3.0 mm` rounded corners) |
 | `*-PTH.drl` | Plated Through-Hole Excellon Drill File |
 | `*-NPTH.drl` | Non-Plated Through-Hole Excellon Drill File (`4× Ø 2.75 mm` M2.5 Pi HAT mounting holes) |
 | `*.gbrjob` | Gerber Job Metadata (layer stackup & dimensions) |
 
 ### Recommended Fab Settings (Default at JLCPCB / PCBWay)
 - **Layers:** 2 Layers
-- **Dimensions:** `65.0 mm × 68.0 mm` (auto-detected from `Edge_Cuts`)
+- **Dimensions:** `65.0 mm × 70.0 mm` (auto-detected from `Edge_Cuts`)
 - **Material:** FR-4 TG135–150
 - **Thickness:** `1.6 mm`
 - **Copper Weight:** `1 oz` (`35 µm`)
