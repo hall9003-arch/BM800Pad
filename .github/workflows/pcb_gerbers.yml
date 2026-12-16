@@ -1,0 +1,114 @@
+name: PCB Gerbers & KiCad DRC
+
+on:
+  push:
+    paths:
+      - 'hardware/pcb/**'
+      - '.github/workflows/pcb_gerbers.yml'
+  workflow_dispatch:
+
+jobs:
+  build-gerbers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install KiCad 8 CLI and Python pcbnew
+        run: |
+          sudo add-apt-repository --yes ppa:kicad/kicad-8.0-releases
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends kicad zip
+          kicad-cli --version
+
+      - name: Generate KiCad 8 PCB and run geometric self-DRC
+        run: |
+          mkdir -p out/gerbers
+          python3 hardware/pcb/generate_hat_pcb.py out/bma800xl_dual_de9_hat.kicad_pcb
+
+      - name: Fill B.Cu GND copper zone with KiCad pcbnew
+        run: |
+          python3 - <<'PY'
+          import pcbnew
+          path = "out/bma800xl_dual_de9_hat.kicad_pcb"
+          board = pcbnew.LoadBoard(path)
+          filler = pcbnew.ZONE_FILLER(board)
+          ok = filler.Fill(board.Zones())
+          assert ok, "Zone fill failed"
+          board.Save(path)
+          print(f"Filled {len(board.Zones())} copper zone(s) cleanly.")
+          PY
+
+      - name: Run KiCad DRC (zero errors and zero unconnected nets required)
+        run: |
+          kicad-cli pcb drc \
+            --severity-error \
+            --exit-code-violations \
+            --format json \
+            -o out/drc_report.json \
+            out/bma800xl_dual_de9_hat.kicad_pcb || (cat out/drc_report.json; exit 1)
+          python3 - <<'PY'
+          import json
+          with open("out/drc_report.json") as f:
+              rep = json.load(f)
+          viols = rep.get("violations", [])
+          unconn = rep.get("unconnected_items", [])
+          print(f"KiCad DRC summary: {len(viols)} violation(s), {len(unconn)} unconnected item(s)")
+          for v in viols:
+              print(f"  [{v.get('severity')}] {v.get('type')}: {v.get('description')}")
+          for u in unconn:
+              print(f"  [UNCONNECTED] {u.get('description')}")
+          if unconn:
+              raise SystemExit("DRC failed: unconnected items remain!")
+          PY
+
+      - name: Export RS-274X Gerbers, Excellon Drills, and SVG Previews
+        run: |
+          kicad-cli pcb export gerbers \
+            --layers "F.Cu,B.Cu,F.Mask,B.Mask,F.Silkscreen,B.Silkscreen,Edge.Cuts" \
+            --subtract-soldermask \
+            --use-protel-extensions \
+            --output out/gerbers/ \
+            out/bma800xl_dual_de9_hat.kicad_pcb
+
+          kicad-cli pcb export drill \
+            --format excellon \
+            --excellon-units mm \
+            --excellon-oval-format alternate \
+            --excellon-zeros-format decimal \
+            --generate-map \
+            --map-format pdf \
+            --output out/gerbers/ \
+            out/bma800xl_dual_de9_hat.kicad_pcb
+
+          kicad-cli pcb export svg \
+            --layers "F.Cu,F.Silkscreen,F.Mask,Edge.Cuts" \
+            --page-size-mode 2 \
+            --exclude-drawing-sheet \
+            --output out/preview_top.svg \
+            out/bma800xl_dual_de9_hat.kicad_pcb
+
+          kicad-cli pcb export svg \
+            --layers "B.Cu,B.Silkscreen,B.Mask,Edge.Cuts" \
+            --page-size-mode 2 \
+            --exclude-drawing-sheet \
+            --mirror \
+            --output out/preview_bottom.svg \
+            out/bma800xl_dual_de9_hat.kicad_pcb
+
+          ls -la out/gerbers/
+          (cd out/gerbers && zip -r ../bma800xl-rpi5-dual-de9-hat-gerbers.zip ./*)
+          cp hardware/pcb/BOM.csv hardware/pcb/README.md out/
+          ls -la out/
+
+      - name: Upload Gerber Package & KiCad Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: bma800xl-dual-de9-hat-pcb
+          path: |
+            out/bma800xl-rpi5-dual-de9-hat-gerbers.zip
+            out/bma800xl_dual_de9_hat.kicad_pcb
+            out/drc_report.json
+            out/preview_top.svg
+            out/preview_bottom.svg
+            out/BOM.csv
+            out/README.md
