@@ -1003,6 +1003,46 @@ static void gpio_paddles(void)
 	saved_pad_mode[0] = 1;
 	BMA_InputSettingsChanged();
 	assert(!BMA_PadPaddles(0));
+
+	/* Digital joystick fallback in Auto mode: if RP2040 still reports a non-0xFF
+	   reading (e.g. older firmware, ADC noise, or 7800/Sega stick), pressing
+	   Up/Down/Fire switches immediately to Joystick; turning a paddle knob
+	   switches back to Paddles, while Paddle fire (Left/Right) never triggers it. */
+	reset();
+	port_pad[0] = -1;
+	assert(BMA_SavePadMode(0, BMA_PAD_MODE_AUTO));
+	gpio_pots[0][0] = 228;
+	gpio_pots[0][1] = 228;
+	gpio_joys[0] = 0;
+	BMA_GamepadUpdate();
+	assert(BMA_PadPaddles(0) && BMA_PortGpioPaddles(0));
+	/* Paddle fire buttons (Left/Right) stay in Paddles mode. */
+	gpio_joys[0] = HOST_JOY_LEFT | HOST_JOY_RIGHT;
+	BMA_GamepadUpdate();
+	assert(BMA_PadPaddles(0));
+	assert(BMA_JoystickState(0) == (HOST_JOY_LEFT | HOST_JOY_RIGHT));
+	/* Pressing Up/Down/Fire switches immediately to Joystick and notifies menu watcher. */
+	UI_is_active = 1;
+	BMA_GamepadMenuWatch(TRUE);
+	gpio_joys[0] = HOST_JOY_UP | HOST_JOY_FIRE;
+	BMA_GamepadUpdate();
+	assert(!BMA_PadPaddles(0) && !BMA_PortGpioPaddles(0));
+	assert(BMA_JoystickState(0) == (HOST_JOY_UP | HOST_JOY_FIRE));
+	assert(BMA_GamepadMenuChanged());
+	BMA_GamepadMenuWatch(FALSE);
+	UI_is_active = 0;
+	/* Releasing stick and small POT jitter (< 8) stay in Joystick mode. */
+	gpio_joys[0] = HOST_JOY_LEFT;
+	gpio_pots[0][0] = 224;
+	BMA_GamepadUpdate();
+	assert(!BMA_PadPaddles(0));
+	assert(BMA_JoystickState(0) == HOST_JOY_LEFT);
+	/* Turning a paddle knob (>= 8 counts) while no Up/Down/Fire is held wakes Paddles. */
+	gpio_joys[0] = 0;
+	gpio_pots[0][0] = 210;
+	BMA_GamepadUpdate();
+	assert(BMA_PadPaddles(0) && BMA_PortGpioPaddles(0));
+	assert(Atari_POT(0) == 210);
 }
 
 static void persistence(void)

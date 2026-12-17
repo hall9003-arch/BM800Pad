@@ -126,7 +126,7 @@ CKernel::CKernel(void)
       m_MergedModifiers(0),
       m_KeyQueueHead(0), m_KeyQueueTail(0), m_USBSticks(0),
       m_bGPIOJoysticks(false), m_bGPIOPaddles(false),
-      m_PaddleParseState(0), m_GpioPaddlesPacked(0) {
+      m_PaddleParseState(0), m_GpioPaddlesLastTicks(0), m_GpioPaddlesPacked(0) {
   s_pThis = this;
   for (unsigned i = 0; i < HOST_USB_STICKS; i++) {
     m_pUSBStick[i] = 0;
@@ -943,6 +943,7 @@ void CKernel::FeedGPIOPaddleBytes(const uint8_t *data, unsigned length) {
                           ((uint64_t)m_PaddleFrame[2] << 16) |
                           ((uint64_t)m_PaddleFrame[3] << 24);
         __atomic_store_n(&m_GpioPaddlesPacked, packed, __ATOMIC_RELEASE);
+        m_GpioPaddlesLastTicks = CTimer::GetClockTicks();
         m_PaddleParseState = 0;
       }
       break;
@@ -965,6 +966,13 @@ void CKernel::PollGPIOPaddles(void) {
       continue;
     }
     FeedGPIOPaddleBytes(buf, (unsigned)n);
+  }
+  // If no valid frame arrives for 500 ms (e.g. RP2040 disconnected or reset),
+  // clear the snapshot so Auto mode returns to Joystick instead of latching.
+  uint64_t packed = __atomic_load_n(&m_GpioPaddlesPacked, __ATOMIC_RELAXED);
+  if ((packed & (UINT64_C(1) << 32)) != 0 &&
+      (CTimer::GetClockTicks() - m_GpioPaddlesLastTicks) > (CLOCKHZ / 2)) {
+    __atomic_store_n(&m_GpioPaddlesPacked, 0, __ATOMIC_RELEASE);
   }
 }
 

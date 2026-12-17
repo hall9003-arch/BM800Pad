@@ -250,6 +250,7 @@ private:
   bool m_bGPIOPaddles;
   unsigned m_PaddleParseState;
   uint8_t m_PaddleFrame[4];
+  unsigned m_GpioPaddlesLastTicks;
   // Atomic snapshot written on core 0 and read on core 1:
   // bit 32 = valid packet received, bytes 0..3 = POT0..POT3 (0..228).
   uint64_t m_GpioPaddlesPacked;

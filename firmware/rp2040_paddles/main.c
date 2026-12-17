@@ -100,14 +100,15 @@
 /* Signal Conditioning, Filtering & POKEY Scaling Constants                   */
 /* -------------------------------------------------------------------------- */
 
-/* High-Z breadboard mux settling + multi-stage noise suppression:
- *   1. Wait 5 us and discard 2 conversions after switching the ADC mux so the
- *      internal sample-and-hold capacitor settles cleanly across 220k/1M lines.
+/* High-Z breadboard/HAT mux settling + multi-stage noise suppression:
+ *   1. Wait 30 us and discard 4 conversions after switching the ADC mux so the
+ *      internal sample-and-hold capacitor settles cleanly across 220k/1M lines
+ *      (~7 RC time constants, eliminating inter-channel bleed).
  *   2. Average a burst of 8 samples per channel each 1 ms tick.
  *   3. Smooth across a 4 ms rolling ring buffer (effective 32-sample average).
  *   4. Apply +/-4 count hysteresis (~0.1% of 4095) to stop 1-LSB jitter. */
-#define ADC_SETTLE_US        5u
-#define ADC_DISCARD_SAMPLES  2u
+#define ADC_SETTLE_US        30u
+#define ADC_DISCARD_SAMPLES  4u
 #define BURST_SAMPLES        8u
 #define RING_LEN             4u
 #define ADC_HYSTERESIS       4
@@ -125,15 +126,19 @@
 #define DIVIDER_100K_OHM     100000u   /* Alternate R2..R5 bottom divider (1%) */
 
 /* Automatic paddle presence detection (2-wire Atari divider modes):
- *   - Unplugged port / CX40 joystick: R2..R5 pull ADC to ~0 V (ADC ~0..15).
- *   - Atari CX30 paddle (even at full CCW ~1.2 MOhm): ADC >= ~630 (220k)
- *     or >= ~310 (100k).
- *   - 150/60 count hysteresis + 150 ms attach / 400 ms detach debounce detects
- *     hot-plugged paddles reliably while ignoring scratchy-pot wiper dropouts. */
-#define DETECT_HIGH_ADC      150
-#define DETECT_LOW_ADC       60
+ *   - Unplugged port / CX40 joystick: R2..R5 pull ADC near 0 V (RP2040 zero-
+ *     scale offset ~15-30 counts, plus possible 60 Hz hum on 220k lines).
+ *   - Atari CX30 paddle (even a worn 1.5 MOhm pot at full CCW):
+ *     ADC >= ~520 (220k) or >= ~255 (100k).
+ *   - Mode-aware hysteresis + leaky-integrator 150 ms attach / 300 ms detach
+ *     debounce detects hot-plugged/unplugged paddles reliably without letting
+ *     60 Hz noise peaks reset the detach timer or scratchy wipers detach. */
+#define DETECT_HIGH_220K     260
+#define DETECT_LOW_220K      160
+#define DETECT_HIGH_100K     160
+#define DETECT_LOW_100K      100
 #define DETECT_ATTACH_MS     150u
-#define DETECT_DETACH_MS     400u
+#define DETECT_DETACH_MS     300u
 
 enum paddle_scale_mode {
     MODE_DIVIDER_220K = 0,   /* 2-wire 1 MOhm Atari pot + 220 kOhm to GND */
@@ -226,6 +231,16 @@ static const char *mode_name(enum paddle_scale_mode mode)
     case MODE_DIVIDER_220K:
     default:                return "2-wire 1M + 220k divider";
     }
+}
+
+static int32_t detect_high_threshold(enum paddle_scale_mode mode)
+{
+    return (mode == MODE_DIVIDER_100K) ? DETECT_HIGH_100K : DETECT_HIGH_220K;
+}
+
+static int32_t detect_low_threshold(enum paddle_scale_mode mode)
+{
+    return (mode == MODE_DIVIDER_100K) ? DETECT_LOW_100K : DETECT_LOW_220K;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -377,6 +392,8 @@ int main(void)
     bool paddle_present[NUM_PADDLES];
     uint16_t detect_ticks[NUM_PADDLES];
 
+    enum paddle_scale_mode init_mode = read_jumper_mode();
+    int32_t init_high_th = detect_high_threshold(init_mode);
     for (uint ch = 0; ch < NUM_PADDLES; ch++) {
         uint16_t initial = read_adc_channel_burst(ch);
         ring_sum[ch] = 0;
@@ -385,7 +402,8 @@ int main(void)
             ring_sum[ch] += initial;
         }
         latched_adc[ch] = (int32_t)initial;
-        paddle_present[ch] = ((int32_t)initial >= DETECT_HIGH_ADC);
+        paddle_present[ch] = (init_mode == MODE_LINEAR_3WIRE)
+            || ((int32_t)initial >= init_high_th);
         detect_ticks[ch] = 0;
         prev_pot[ch] = POT_ABSENT_BYTE;
     }
@@ -431,24 +449,36 @@ int main(void)
             /* 3. Debounced paddle presence detection for 2-wire divider modes.
              *    In 3-wire linear mode, 0 V is a valid endpoint, so always
              *    report channels as present. */
+            int32_t high_th = detect_high_threshold(mode);
+            int32_t low_th = detect_low_threshold(mode);
             if (mode == MODE_LINEAR_3WIRE) {
                 paddle_present[ch] = true;
                 detect_ticks[ch] = 0;
             } else if (!paddle_present[ch]) {
-                if (avg >= DETECT_HIGH_ADC) {
+                if (avg >= high_th) {
                     if (++detect_ticks[ch] >= DETECT_ATTACH_MS) {
                         paddle_present[ch] = true;
                         detect_ticks[ch] = 0;
                     }
+                } else if (detect_ticks[ch] >= 2u) {
+                    detect_ticks[ch] -= 2u;
                 } else {
                     detect_ticks[ch] = 0;
                 }
             } else {
-                if (avg < DETECT_LOW_ADC) {
+                if (avg < low_th) {
                     if (++detect_ticks[ch] >= DETECT_DETACH_MS) {
                         paddle_present[ch] = false;
                         detect_ticks[ch] = 0;
                     }
+                } else if (avg >= high_th) {
+                    /* Solid paddle voltage: reset detach counter so brief
+                     * scratchy-pot wiper dropouts never detach a live paddle. */
+                    detect_ticks[ch] = 0;
+                } else if (detect_ticks[ch] >= 2u) {
+                    /* Borderline noise: decay gradually so periodic 60 Hz hum
+                     * peaks cannot stall detach forever. */
+                    detect_ticks[ch] -= 2u;
                 } else {
                     detect_ticks[ch] = 0;
                 }

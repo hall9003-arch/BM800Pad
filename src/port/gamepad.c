@@ -79,10 +79,65 @@ static const struct bma_pad_input_settings default_input = {
 static struct bma_pad_input_settings pad_input_settings[HOST_PADS];
 static int port_controller_mode[HOST_PADS];
 
+/* DE-9 pins 1 (Up), 2 (Down), and 6 (Fire) are physically unconnected on
+   Atari paddles, so activity on any of them proves a joystick is connected
+   even if the RP2040 reports a non-0xFF reading (e.g. older RP2040 firmware,
+   ADC noise, or a 7800/Sega joystick driving pin 5/9). */
+#define GPIO_JOY_ONLY_MASK (HOST_JOY_UP | HOST_JOY_DOWN | HOST_JOY_FIRE)
+#define GPIO_PADDLE_WAKE_DELTA 8
+
+static int gpio_auto_joy_override[2];
+static int gpio_auto_snap[2][2];
+static int gpio_auto_prev_present[2];
+static int gpio_auto_prev_joy_only[2];
+
 static int gpio_paddle_detected(int port)
 {
 	return port >= 0 && port < 2
 	    && (host_gpio_paddle(port, 0) >= 0 || host_gpio_paddle(port, 1) >= 0);
+}
+
+static void update_gpio_auto(void)
+{
+	int port;
+	for (port = 0; port < 2; port++) {
+		int p0 = host_gpio_paddle(port, 0);
+		int p1 = host_gpio_paddle(port, 1);
+		int present = p0 >= 0 || p1 >= 0;
+		int joy_only = (host_gpio_joystick(port) & GPIO_JOY_ONLY_MASK) != 0;
+
+		if (port_controller_mode[port] != BMA_PAD_MODE_AUTO || port_mode[port] > 0) {
+			gpio_auto_joy_override[port] = FALSE;
+			gpio_auto_prev_present[port] = present;
+			gpio_auto_prev_joy_only[port] = joy_only;
+			continue;
+		}
+
+		if (!present) {
+			gpio_auto_joy_override[port] = FALSE;
+		} else if (!gpio_auto_prev_present[port]) {
+			/* Hardware attach (0xFF -> present): enter Paddles mode. */
+			gpio_auto_joy_override[port] = FALSE;
+		} else if (joy_only && !gpio_auto_prev_joy_only[port]) {
+			/* Joystick-only DE-9 line pressed: switch to Joystick and
+			   snapshot POT readings so turning a paddle later switches back. */
+			gpio_auto_joy_override[port] = TRUE;
+			gpio_auto_snap[port][0] = p0;
+			gpio_auto_snap[port][1] = p1;
+		} else if (gpio_auto_joy_override[port] && !joy_only) {
+			int moved = (p0 >= 0 && gpio_auto_snap[port][0] >= 0
+			             && abs(p0 - gpio_auto_snap[port][0]) >= GPIO_PADDLE_WAKE_DELTA)
+			         || (p1 >= 0 && gpio_auto_snap[port][1] >= 0
+			             && abs(p1 - gpio_auto_snap[port][1]) >= GPIO_PADDLE_WAKE_DELTA)
+			         || (p0 >= 0 && gpio_auto_snap[port][0] < 0)
+			         || (p1 >= 0 && gpio_auto_snap[port][1] < 0);
+			if (moved)
+				gpio_auto_joy_override[port] = FALSE;
+		}
+
+		gpio_auto_prev_present[port] = present;
+		gpio_auto_prev_joy_only[port] = joy_only;
+	}
 }
 
 static int menu_watch;
@@ -115,7 +170,9 @@ int BMA_GamepadMenuChanged(void)
 		menu_ports[pad] = port_pad[pad];
 	}
 	for (pad = 0; pad < 2; pad++) {
-		int gpio_active = gpio_paddle_detected(pad);
+		int gpio_active = gpio_paddle_detected(pad)
+		    && !(port_controller_mode[pad] == BMA_PAD_MODE_AUTO
+		         && gpio_auto_joy_override[pad]);
 		if (gpio_active != menu_gpio_paddles[pad])
 			changed = TRUE;
 		menu_gpio_paddles[pad] = gpio_active;
@@ -224,7 +281,8 @@ int BMA_PadPaddles(int port)
 	if (port_controller_mode[port] == BMA_PAD_MODE_PADDLES)
 		return TRUE;
 	if (port_controller_mode[port] == BMA_PAD_MODE_AUTO)
-		return port_mode[port] <= 0 && gpio_paddle_detected(port);
+		return port_mode[port] <= 0 && gpio_paddle_detected(port)
+		    && !gpio_auto_joy_override[port];
 	return FALSE;
 }
 
@@ -272,6 +330,8 @@ int BMA_SavePadMode(int port, int mode)
 		return FALSE;
 	}
 	port_controller_mode[port] = mode;
+	if (port < 2)
+		gpio_auto_joy_override[port] = FALSE;
 	return TRUE;
 }
 
@@ -638,6 +698,7 @@ static void init_pad_ports(void)
 void BMA_GamepadUpdate(void)
 {
 	int pad, port;
+	update_gpio_auto();
 	for (pad = 0; pad < HOST_PADS; pad++) {
 		int s = host_pad_state(pad);
 		port = pad_port(pad);
@@ -703,6 +764,10 @@ void BMA_GamepadInit(void)
 	menu_combo_key = 0;
 	pad_consol = INPUT_CONSOL_NONE;
 	memset(menu_gpio_paddles, 0, sizeof(menu_gpio_paddles));
+	memset(gpio_auto_joy_override, 0, sizeof(gpio_auto_joy_override));
+	memset(gpio_auto_snap, 0, sizeof(gpio_auto_snap));
+	memset(gpio_auto_prev_present, 0, sizeof(gpio_auto_prev_present));
+	memset(gpio_auto_prev_joy_only, 0, sizeof(gpio_auto_prev_joy_only));
 	memset(action_held, 0, sizeof(action_held));
 	memset(action_pending, 0, sizeof(action_pending));
 	for (port = 0; port < HOST_PADS; port++) {
