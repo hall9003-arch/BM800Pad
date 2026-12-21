@@ -21,18 +21,19 @@
 # Modified for BMA800XL from BMC64's build_sdcard.sh: rewritten for
 # BMA800XL's boards, the PC tests and BMA800XL's SD card files.
 #
-# Builds BMA800XL for the Raspberry Pi 5 (kernel_2712.img) and stages the files
-# for the SD card's boot partition in build/sdcard. Copy the contents of that
-# folder to the root of a FAT32 formatted SD card.
+# Builds BMA800XL for the Raspberry Pi 4 (kernel8-rpi4.img and
+# armstub8-rpi4.bin) and stages the files for the SD card's boot partition
+# in build/sdcard. Copy the contents of that folder to the root of a FAT32
+# formatted SD card.
 #
-#   ./build_sdcard.sh [pi5] [--skip-patches] [--skip-tests]
+#   ./build_sdcard.sh [pi4] [--skip-patches] [--skip-tests]
 #
 # The PC tests (tools/hostsim, tools/pi4kms, tools/pi4scaler, and
 # tools/update/test when the updater is built in) run first, and the build
 # stops if any of them fails. --skip-tests leaves them out.
 #
 # Without --skip-patches the build starts from clean_all.sh. With it, the
-# third party libraries already built for Pi 5 are kept and only the kernel
+# third party libraries already built for Pi 4 are kept and only the kernel
 # is rebuilt, which is much quicker while developing.
 #
 
@@ -51,10 +52,10 @@ SKIP_TESTS=0
 for arg in "$@"
 do
     case "$arg" in
-        pi5) ;;
+        pi4) ;;
         --skip-patches) SKIP_PATCHES=1 ;;
         --skip-tests) SKIP_TESTS=1 ;;
-        *) echo "Usage: $0 [pi5] [--skip-patches] [--skip-tests] (Raspberry Pi 5 only)" >&2; exit 1 ;;
+        *) echo "Usage: $0 [pi4] [--skip-patches] [--skip-tests] (Raspberry Pi 4 only)" >&2; exit 1 ;;
     esac
 done
 
@@ -63,9 +64,9 @@ cd "$SRC_DIR"
 built_board() {
     local raspi
     raspi=$(sed -n 's/^RASPPI = //p' "$CIRCLE_CONFIG" 2>/dev/null || true)
-    if [ "$raspi" = "5" ]
+    if [ "$raspi" = "4" ]
     then
-        echo "pi5"
+        echo "pi4"
     fi
 }
 
@@ -97,20 +98,25 @@ then
     fi
 fi
 
-# Build the Raspberry Pi 5 kernel first so submodules (needed by
+# Build the Raspberry Pi 4 kernel first so submodules (needed by
 # make_wifi_firmware.sh) are initialized before staging the SD card.
-KERNEL=kernel_2712.img
+KERNEL=kernel8-rpi4.img
+ARMSTUB="$SRC_DIR/third_party/circle-stdlib/libs/circle/boot/armstub8-rpi4.bin"
 echo "=============================================================="
-echo "BUILDING pi5 ($KERNEL)"
+echo "BUILDING pi4 ($KERNEL)"
 echo "=============================================================="
-if [ "$SKIP_PATCHES" -eq 1 ] && [ "$(built_board)" = "pi5" ]
+if [ "$SKIP_PATCHES" -eq 1 ] && [ "$(built_board)" = "pi4" ]
 then
     export BMA800XL_AARCH=64
     source "$SRC_DIR/get_gnu_toolchain.sh"
+    if [ ! -f "$ARMSTUB" ]
+    then
+        make -C "$SRC_DIR/third_party/circle-stdlib/libs/circle/boot" armstub64
+    fi
     make -j"$(nproc)"
 else
     ./clean_all.sh
-    ./make_all.sh pi5
+    ./make_all.sh pi4
 fi
 
 if [ ! -f "$SRC_DIR/$KERNEL" ]
@@ -118,11 +124,16 @@ then
     echo "Expected kernel was not created: $KERNEL" >&2
     exit 1
 fi
+if [ ! -f "$ARMSTUB" ]
+then
+    echo "Expected ARM stub was not created: $ARMSTUB" >&2
+    exit 1
+fi
 
 rm -rf "$STAGING_DIR"
 mkdir -p "$STAGING_DIR"
 
-# Raspberry Pi 5 device trees (with overlays/), Wi-Fi firmware and settings.
+# Raspberry Pi 4 firmware, device trees, Wi-Fi firmware and settings.
 cp -r "$SRC_DIR"/sdcard/firmware/* "$STAGING_DIR/"
 if ! "$SRC_DIR/make_wifi_firmware.sh" "$STAGING_DIR"
 then
@@ -131,7 +142,7 @@ then
 fi
 cp "$SRC_DIR/sdcard/config.txt" "$SRC_DIR/sdcard/cmdline.txt" \
    "$SRC_DIR/sdcard/wpa_supplicant.conf.example" "$STAGING_DIR/"
-cp "$SRC_DIR/$KERNEL" "$STAGING_DIR/"
+cp "$SRC_DIR/$KERNEL" "$ARMSTUB" "$STAGING_DIR/"
 cp "$SRC_DIR/LICENSE" "$STAGING_DIR/LICENSE.txt"
 # The notices and licences of other projects' code in the kernel
 # (docs/THIRD_PARTY.md).
@@ -169,4 +180,4 @@ then
     exit 1
 fi
 
-echo "Staged boot partition files for pi5 in $STAGING_DIR ($(tools/version.sh))"
+echo "Staged boot partition files for pi4 in $STAGING_DIR ($(tools/version.sh))"

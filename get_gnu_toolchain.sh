@@ -23,7 +23,7 @@
 # Pi 5.
 #
 # Source this file to put the 64-bit Arm GNU Toolchain (aarch64-none-elf)
-# used by BMA800XL on PATH (Raspberry Pi 5 only).
+# used by BMA800XL on PATH (Raspberry Pi 4).
 #
 #   source ./get_gnu_toolchain.sh
 #

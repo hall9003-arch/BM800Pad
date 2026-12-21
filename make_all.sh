@@ -23,10 +23,10 @@
 # boards, its patches and the atari800 library.
 #
 # Builds the third party libraries (circle-stdlib: Circle and newlib, and the
-# Circle addons) and then the BMA800XL kernel for the Raspberry Pi 5
-# (kernel_2712.img, 64-bit; see docs/PI5.md):
+# Circle addons) and then the BMA800XL kernel for the Raspberry Pi 4
+# (kernel8-rpi4.img and armstub8-rpi4.bin, 64-bit; see docs/PI4.md):
 #
-#   ./make_all.sh [pi5] [--skip-patches]
+#   ./make_all.sh [pi4] [--skip-patches]
 #
 # --skip-patches leaves Circle and atari800 as they are instead of resetting
 # them and applying src/patches/ again.
@@ -44,15 +44,15 @@ SKIP_PATCHES=0
 for arg in "$@"
 do
     case "$arg" in
-        pi5) ;;
+        pi4) ;;
         --skip-patches) SKIP_PATCHES=1 ;;
-        *) echo "Usage: $0 [pi5] [--skip-patches] (Raspberry Pi 5 only)" >&2; exit 1 ;;
+        *) echo "Usage: $0 [pi4] [--skip-patches] (Raspberry Pi 4 only)" >&2; exit 1 ;;
     esac
 done
 
-BOARD=pi5
-RASPI=5
-KERNEL=kernel_2712.img
+BOARD=pi4
+RASPI=4
+KERNEL=kernel8-rpi4.img
 export BMA800XL_AARCH=64
 CONFIGURE_PREFIX=(-p aarch64-none-elf-)
 
@@ -149,6 +149,14 @@ do
         make -C "$CIRCLE_HOME/addon/$addon" -j"$(nproc)"
     fi
 done
+
+# The ARM stub the Pi 4's firmware starts the 64-bit kernel with; built
+# from Circle's source (see Circle's boot/README, "FIQ support on
+# Raspberry Pi 4, 400, CM4").
+echo "=============================================================="
+echo "BUILD ARMSTUB"
+echo "=============================================================="
+make -C "$CIRCLE_HOME/boot" armstub64
 
 echo "=============================================================="
 echo "BUILD KERNEL"

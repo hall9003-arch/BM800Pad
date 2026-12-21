@@ -96,7 +96,7 @@ private:
   unsigned long m_ulPixelClockRate;
 
   // The port's registers.
-  uintptr m_Core, m_Ram, m_Mai;
+  uintptr m_Core, m_Phy, m_Ram, m_Mai;
 
   volatile State m_State;
   CDMAChannel *m_pDMAChannel;

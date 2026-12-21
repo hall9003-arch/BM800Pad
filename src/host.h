@@ -156,7 +156,7 @@ static inline uint32_t host_pad_generic_buttons(uint32_t buttons)
 int host_gpio_joystick(int port);
 
 /* POT value (0-228) of paddle PADDLE (0 or 1) wired to GPIO port PORT (0 or 1)
-   via the RP2040 UART3 (GPIO8/9) ADC bridge, or -1 if GPIO paddles are
+   via the RP2040 UART (GPIO8/9: UART4 on Pi 4, UART3 on Pi 5) ADC bridge, or -1 if GPIO paddles are
    disabled, no valid packet has been received yet, or the RP2040 reports no
    paddle connected on that channel (0xFF sentinel). */
 int host_gpio_paddle(int port, int paddle);

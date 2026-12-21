@@ -61,7 +61,11 @@
 
 #include "frameshare.h"
 #include "scaler.h"
+#if RASPPI >= 5
 #include "../kms/pi5/display.h"
+#else
+#include "../kms/pi4/display.h"
+#endif
 #include "../v3d/crt.h"
 
 #include <circle/bcmframebuffer.h>

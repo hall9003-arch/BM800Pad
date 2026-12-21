@@ -1,8 +1,8 @@
-BMA800XL - bare metal Atari 800XL emulator for the Raspberry Pi 5
+BMA800XL - bare metal Atari 800XL emulator for the Raspberry Pi 4
 =================================================================
 
 Copy everything here to the root of a FAT32 SD card and boot a Raspberry
-Pi 5, Pi 500 or Pi 500+ from it, with a USB keyboard or gamepad connected.
+Pi 4 B or Pi 400 from it, with a USB keyboard or gamepad connected.
 
 It starts in Atari BASIC (NTSC by default). Press F1 for the BMA800XL menu:
 network, controllers, video and sound settings, and the Emulator Menu
@@ -19,7 +19,7 @@ Gamepads: D-pad and A to fire, Home (or Select+Start) for the menu.
 Real Atari DE-9 controllers (GPIO): gpio_joysticks=1, joy1_mode=auto and
 joy2_mode=auto are enabled in cmdline.txt for GPIO Port 1 (Bank 1: GPIO
 17/18/27/22/23) and Port 2 (Bank 2: GPIO 5/6/12/13/19), plus 4-paddle RP2040
-UART3 input on GPIO 9 (RXD3, 921600 baud). Each port automatically switches
+UART4 input on GPIO 9 (RXD4, 921600 baud). Each port automatically switches
 between Joystick and Paddles as you plug them in; you can also override per
 port under F1 -> Controllers -> Joystick 1 / 2 -> Type.
 

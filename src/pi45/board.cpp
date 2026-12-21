@@ -35,6 +35,8 @@
 #include "board.h"
 #include "fan.h"
 
+#if RASPPI >= 5
+
 #include <circle/bcm2712.h>
 #include <circle/logger.h>
 #include <circle/memio.h>
@@ -72,3 +74,5 @@ void Pi45BoardPoll(void) {
     seen_up = false;
   }
 }
+
+#endif

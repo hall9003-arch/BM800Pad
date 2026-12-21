@@ -33,6 +33,8 @@
 
 #include "fan.h"
 
+#if RASPPI >= 5
+
 #include <circle/bcmpropertytags.h>
 #include <circle/gpiopin.h>
 #include <circle/logger.h>
@@ -125,3 +127,5 @@ void Pi45FanPoll(void) {
   }
   SetLevel(NextLevel(s_level, mc), mc);
 }
+
+#endif

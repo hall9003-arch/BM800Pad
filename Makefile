@@ -1,8 +1,9 @@
 #
-# Makefile for the BMA800XL kernel image (Raspberry Pi 5 only).
+# Makefile for the BMA800XL kernel image (Raspberry Pi 4 B and Pi 400).
 #
-# Run ./make_all.sh once first; it builds circle-stdlib and then kernel_2712.img.
-# After that "make" rebuilds kernel_2712.img.
+# Run ./make_all.sh once first; it builds circle-stdlib, armstub8-rpi4.bin,
+# and then kernel8-rpi4.img.
+# After that "make" rebuilds kernel8-rpi4.img.
 # ./build_sdcard.sh stages everything for the SD card in build/sdcard.
 #
 
@@ -15,8 +16,8 @@ endif
 include third_party/circle-stdlib/Config.mk
 include $(CIRCLEHOME)/Config.mk
 
-ifneq ($(RASPPI),5)
-$(error This project supports Raspberry Pi 5 only (got RASPPI=$(RASPPI)). Run ./clean_all.sh && ./make_all.sh)
+ifneq ($(RASPPI),4)
+$(error This branch supports Raspberry Pi 4 only (got RASPPI=$(RASPPI)). Run ./clean_all.sh && ./make_all.sh)
 endif
 
 BMA800XL_VERSION ?= $(shell tools/version.sh --semver)
@@ -57,13 +58,12 @@ else
 OBJS += src/update/update_stub.o
 endif
 
-# Raspberry Pi 5 display, sound, direct HVS/KMS driver, V3D 7.1 GPU, and board/fan support.
+# Raspberry Pi 4 display, sound, direct HVS/KMS driver, and V3D 4.2 GPU support.
 OBJS += src/av/video.o src/av/sound.o src/av/hdmisound.o src/av/scaler.o \
         src/kms/common/filter.o src/kms/common/modes.o \
-        src/kms/pi5/dlist.o src/kms/pi5/hvs.o src/kms/pi5/display.o \
-        src/kms/pi5/phy.o src/kms/pi5/modeset.o \
-        src/v3d/gpu.o src/v3d/draw.o src/v3d/crt.o src/v3d/shaders.o \
-        src/pi45/board.o src/pi45/fan.o
+        src/kms/pi4/dlist.o src/kms/pi4/hvs.o src/kms/pi4/display.o \
+        src/kms/pi4/phy.o src/kms/pi4/modeset.o \
+        src/v3d/gpu.o src/v3d/draw.o src/v3d/crt.o src/v3d/shaders.o
 
 # Smooth scaling and the CRT shader fallback are drawn by the ARM: -O3 lets
 # GCC turn their per-pixel loops into NEON code (tools/pi4scaler tests the same).
@@ -151,6 +151,7 @@ LIBS := $(A8_LIB) \
 
 EXTRACLEAN += $(OBJS) src/*.o src/port/*.d src/*.d src/webui/*.d src/sdcard/*.d \
               src/av/*.o src/av/*.d src/kms/common/*.o src/kms/common/*.d \
+              src/kms/pi4/*.o src/kms/pi4/*.d \
               src/kms/pi5/*.o src/kms/pi5/*.d src/v3d/*.o src/v3d/*.d \
               src/pi45/*.o src/pi45/*.d src/fujinet/*.d \
               $(UPDATER_OBJS) src/update/*.d src/update/update_stub.o third_party/zlib/*.d

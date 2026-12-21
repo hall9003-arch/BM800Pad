@@ -140,6 +140,7 @@ void *Gpu::Allocate(size_t bytes, size_t align) {
   return p;
 }
 
+#if RASPPI >= 5
 // The firmware turns the V3D clock on and sets it. The GRAFX power domain
 // is powered up (unless the firmware has), the V3D's reset released, and
 // its SMS taken out of power off and reset, as Linux does on the BCM2712.
@@ -205,7 +206,43 @@ bool Gpu::PowerUp(void) {
   }
   return Present(true);
 }
+#else
+// The firmware turns on the V3D power domain and its clock; if the GPU
+// still doesn't answer, its reset is released and its bus bridges opened,
+// as Linux does on the BCM2711.
+bool Gpu::PowerUp(void) {
+  CLogger *log = CLogger::Get();
+  CBcmPropertyTags tags;
+  TPropertyTagPowerState domain;
+  domain.nDeviceId = DomainV3d;
+  domain.nState = POWER_STATE_ON;
+  bool on = tags.GetTag(TagSetDomainState, &domain, sizeof domain, 8);
+  uint32_t rate = SetClock();
+  log->Write(FromGpu, LogNotice, "Power domain %s, clock %u Hz", on ? "on" : "not answered",
+             rate);
+  CTimer::SimpleMsDelay(1);
+  if (Present(false)) {
+    return true;
+  }
 
+  // On the BCM2711 the firmware leaves the GPU in reset; this is expected.
+  log->Write(FromGpu, LogNotice, "Releasing the reset and opening the bus bridges");
+  uintptr_t grafx = PmBase + PmGrafx;
+  write32(grafx, PmPassword | (read32(grafx) & 0x00FFFFFF) | PmV3dResetN);
+  CTimer::SimpleusDelay(1);
+  const uint32_t bridges[] = {AsbMasterCtrl, AsbSlaveCtrl};
+  for (uint32_t reg : bridges) {
+    uintptr_t ctrl = AsbBase + reg;
+    write32(ctrl, PmPassword | (read32(ctrl) & 0x00FFFFFF & ~AsbRequestStop));
+    if (!WaitClear(ctrl, AsbAck, 1000)) {
+      log->Write(FromGpu, LogWarning, "Bus bridge %02X didn't open", reg);
+    }
+  }
+  return Present(true);
+}
+#endif
+
+#if RASPPI >= 5
 // HUB_IDENT1 gives the version, 7.1 on the BCM2712, and HUB_IDENT3 the
 // revision; the core's IDENT1 its VPM size, which must be at least the
 // 16 KB the shaders were compiled for (tools/v3dshader).
@@ -225,6 +262,22 @@ bool Gpu::Present(bool log_failure) {
                         m_nRevision, (ident1 >> 8) & 0xF, vpm);
   return found;
 }
+#else
+// HUB_IDENT1 gives the version: 4.2 on the BCM2711. LOG_FAILURE: log what
+// was read even if it isn't a V3D 4.2.
+bool Gpu::Present(bool log_failure) {
+  uint32_t ident1 = Hub(HubIdent1);
+  unsigned tech = ident1 & 0xF, rev = (ident1 >> 4) & 0xF;
+  bool found = tech == 4 && rev == 2;
+  if (!found && !log_failure) {
+    return false;
+  }
+  CLogger::Get()->Write(FromGpu, LogNotice, "IDENT0 %08X IDENT1 %08X IDENT2 %08X: V3D %u.%u, %u core(s)",
+                        Hub(HubIdent0), ident1, Hub(HubIdent2), tech, rev,
+                        (ident1 >> 8) & 0xF);
+  return found;
+}
+#endif
 
 bool Gpu::SetUpMmu(void) {
   m_pPageTable = (uint32_t *)Allocate(TablePages * 4, 4096);

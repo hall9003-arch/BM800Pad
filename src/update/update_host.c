@@ -66,7 +66,18 @@ static int have_charset;
 const char *uh_version(void) { return BMA800XL_VERSION; }
 
 const char *uh_board_kernel(void) {
+  // The kernel each board's config.txt section boots (see make_all.sh).
+#if RASPPI == 1
+  return "kernel.img";
+#elif RASPPI == 2
+  return "kernel7.img";
+#elif RASPPI == 3
+  return "kernel8-32.img";
+#elif RASPPI == 4
+  return "kernel8-rpi4.img";
+#else
   return "kernel_2712.img";
+#endif
 }
 
 // ---- input ----

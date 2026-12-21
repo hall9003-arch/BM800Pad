@@ -25,8 +25,12 @@
 #ifndef BMC64_PI45_FAN_H_
 #define BMC64_PI45_FAN_H_
 
+#if RASPPI >= 5
+
 // Core 0, often: starts the fan's PWM the first time, then reads the
 // temperature once a second and sets the fan's speed.
 void Pi45FanPoll(void);
+
+#endif
 
 #endif

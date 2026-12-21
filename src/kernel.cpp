@@ -26,7 +26,9 @@
 #include "gamepad_profiles.h"
 #include "logging.h"
 #include "network.h"
+#if RASPPI >= 5
 #include "pi45/board.h"
+#endif
 #include "update/update.h"
 
 #include <assert.h>
@@ -112,12 +114,21 @@ void CEmulatorCore::Run(unsigned nCore) {
 // CKernel
 //
 
+#if RASPPI >= 5
+// Pi 5 RP1: UART3 is on GPIO8 (TX) / GPIO9 (RX), Circle device 3.
+static const unsigned kPaddleUartDevice = 3;
+static const char kPaddleUartName[] = "UART3";
+#else
+// Pi 4 BCM2711: UART4 (ALT4) is on GPIO8 (TX) / GPIO9 (RX), Circle device 4.
+static const unsigned kPaddleUartDevice = 4;
+static const char kPaddleUartName[] = "UART4";
+#endif
+
 CKernel::CKernel(void)
-    : // Circle's default UART on Pi 5 is the 3-pin debug connector, which the
-      // Pi 500 lacks. Device 0 is UART0 (GPIO14/15) for console logging;
-      // device 3 is UART3 (GPIO8 TX / GPIO9 RX) for the RP2040 paddle bridge.
+    : // Device 0 is UART0 (GPIO14/15) for console logging;
+      // kPaddleUartDevice is GPIO8 TX / GPIO9 RX for the RP2040 paddle bridge.
       mSerial(0, FALSE, 0),
-      mPaddleSerial(&mInterrupt, FALSE, 3),
+      mPaddleSerial(&mInterrupt, FALSE, kPaddleUartDevice),
       mLog(&mSerial), mTimer(&mInterrupt), mLogger(mKernelOptions.GetLogLevel(), &mTimer),
       mGPIOManager(&mInterrupt),
       mEMMC(&mInterrupt, &mTimer, &mActLED),
@@ -249,7 +260,7 @@ bool CKernel::Initialize(void) {
   } else if (strcmp(audio_out, "analog") == 0 || strcmp(audio_out, "headphones") == 0) {
     sound_output = Pi4Sound::Output::Headphones;
   }
-  // video_driver: kms (the default), hvs or firmware (docs/PI5.md).
+  // video_driver: kms (the default), hvs or firmware (docs/PI4.md).
   const char *video_driver = mOptions.Get("video_driver", "kms");
   Pi4Video::Driver driver = Pi4Video::Driver::Kms;
   if (strcmp(video_driver, "hvs") == 0) {
@@ -296,10 +307,10 @@ TShutdownMode CKernel::Run(void) {
 
   mEmulatorCore.Launch();
 
-  // The 3D GPU (V3D 7.1) draws the smooth and CRT pictures instead of the ARM
-  // (unless crt_gpu=0 in cmdline.txt; crt_gpu_test=1 also checks its pictures
-  // against the ARM's). Started here, with the emulator running on core 1,
-  // which also writes the log.
+  // The 3D GPU (V3D 4.2 on Pi 4, V3D 7.1 on Pi 5) draws the smooth and CRT
+  // pictures instead of the ARM (unless crt_gpu=0 in cmdline.txt;
+  // crt_gpu_test=1 also checks its pictures against the ARM's). Started here,
+  // with the emulator running on core 1, which also writes the log.
   if (mOptions.GetBool("crt_gpu", true) && mGpu.Initialize() && mGpu.ClearTest() &&
       mRenderer.Initialize(&mGpu, 4096, 2160) &&
       mCrt.Initialize(&mGpu, &mRenderer, 384, 288)) {
@@ -342,7 +353,9 @@ TShutdownMode CKernel::Run(void) {
         mLog.Flush();
       }
     }
+#if RASPPI >= 5
     Pi45BoardPoll();
+#endif
 
     asm volatile("wfi");
   }
@@ -897,7 +910,8 @@ int CKernel::GpioJoystick(int port) {
 }
 
 //
-// GPIO paddles (RP2040 ADC bridge on UART3, GPIO8 TX / GPIO9 RX, 921600 baud)
+// GPIO paddles (RP2040 ADC bridge on GPIO8 TX / GPIO9 RX, 921600 baud:
+// UART4 / device 4 on Raspberry Pi 4, UART3 / device 3 on Raspberry Pi 5)
 //
 // Binary frame format (6 bytes): [0xAA, 0x55, POT0, POT1, POT2, POT3]
 //   POT0, POT1 -> GPIO port 1 paddles A & B (0..228, or 0xFF when absent)
@@ -907,13 +921,14 @@ int CKernel::GpioJoystick(int port) {
 void CKernel::SetupGPIOPaddles(void) {
   if (!mPaddleSerial.Initialize(921600)) {
     mLogger.Write(FromKernel, LogWarning,
-                  "Cannot initialize UART3 for GPIO paddles");
+                  "Cannot initialize %s for GPIO paddles", kPaddleUartName);
     return;
   }
   mPaddleSerial.SetOptions(0);
   m_bGPIOPaddles = true;
   mLogger.Write(FromKernel, LogNotice,
-                "GPIO paddles UART3 receiver enabled (GPIO8/9, 921600 baud)");
+                "GPIO paddles %s receiver enabled (GPIO8/9, 921600 baud)",
+                kPaddleUartName);
 }
 
 void CKernel::FeedGPIOPaddleBytes(const uint8_t *data, unsigned length) {
@@ -1095,8 +1110,9 @@ void CKernel::PowerOff(void) {
   }
   // Then a restart into "partition 63", which the firmware takes as a halt:
   // the same as Linux's power off on the Raspberry Pi (bcm2835_wdt.c,
-  // bcm2835_power_off). The Pi 5, 500 and 500+ halt until their power
-  // button or key is pressed. Circle: CBcmWatchdog.
+  // bcm2835_power_off). The Pi 4 B's bootloader halts, waking on GPIO3;
+  // the Pi 400 switches off and its power key turns it back on. Circle:
+  // CBcmWatchdog.
   CBcmWatchdog watchdog;
   watchdog.Restart(CBcmWatchdog::PartitionHalt);
 }

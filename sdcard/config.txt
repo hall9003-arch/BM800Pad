@@ -1,26 +1,33 @@
 #
-# BMA800XL - bare metal Atari 800XL emulator for the Raspberry Pi 5
+# BMA800XL - bare metal Atari 800XL emulator for the Raspberry Pi 4 B and Pi 400
 #
-# Raspberry Pi 5 firmware settings. Emulator options are in cmdline.txt.
+# Raspberry Pi 4 firmware settings. Emulator options are in cmdline.txt.
 #
 
-# Raspberry Pi 5, Pi 500 and Pi 500+ (64-bit mode, kernel loaded at 0x80000).
-# The Pi 5 needs no ARM stub; its firmware sets the framebuffer depth from here.
+# Raspberry Pi 4 B and Pi 400 (64-bit mode, kernel loaded at 0x80000, with
+# Circle's ARM stub for FIQ support).
 arm_64bit=1
 kernel_address=0x80000
-kernel=kernel_2712.img
-framebuffer_depth=32
-framebuffer_ignore_alpha=1
+kernel=kernel8-rpi4.img
+armstub=armstub8-rpi4.bin
 
-# Video: NTSC (60 Hz) is the default.
-# On the Pi 5, BMA800XL's direct display driver (video_driver=kms) sets the
-# display to the Atari's exact refresh rate (59.92 Hz for NTSC, 49.86 Hz for
-# PAL) and ignores hdmi_mode; use the Resolution setting in the Video menu
-# (or resolution= in cmdline.txt) to choose 1080p or 720p.
-# These fallback settings prefer 60 Hz for NTSC.
+# Video: 1280x720 at 60 Hz, matching NTSC (the default).
+# On the Pi 4 and Pi 400, BMA800XL's direct display driver (video_driver=kms)
+# locks the display to the Atari's exact refresh rate (59.92 Hz for NTSC,
+# 49.86 Hz for PAL); hdmi_mode chooses the resolution.
 disable_overscan=1
 hdmi_group=1
 hdmi_mode=4
+
+# The same for the Pi 4's second HDMI port (HDMI1).
+hdmi_group:1=1
+hdmi_mode:1=4
+
+# Other useful modes (hdmi_group=1):
+#   hdmi_mode=4   720p  60 Hz        hdmi_mode=19  720p  50 Hz
+#   hdmi_mode=16  1080p 60 Hz        hdmi_mode=31  1080p 50 Hz
+# The CRT shader looks best at 1080p, especially with curvature; sharp
+# pixels then have black bars above and below.
 
 # Uncomment if you get no picture
 #hdmi_safe=1
@@ -29,7 +36,11 @@ hdmi_mode=4
 # some monitors
 #hdmi_drive=2
 
-# Composite video (if configured): sdtv_mode=0 is NTSC (default), sdtv_mode=2 is PAL.
+# Uncomment to boost the HDMI signal if you get interference
+#config_hdmi_boost=4
+
+# Composite video (the 3.5mm jack) instead of HDMI: sdtv_mode=0 is NTSC
+# (default), sdtv_mode=2 is PAL. Unplug HDMI to use it.
 sdtv_mode=0
 
 gpu_mem=64

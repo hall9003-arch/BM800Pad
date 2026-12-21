@@ -18,7 +18,7 @@
 // USB handlers, Run and the Circle device members) come from it and
 // viceapp.h; the rest is BMA800XL's.
 //
-// The Circle kernel for BMA800XL (Raspberry Pi 5): brings up the hardware,
+// The Circle kernel for BMA800XL (Raspberry Pi 4): brings up the hardware,
 // then runs the atari800 emulator on core 1 while core 0 services USB and
 // cores 2 and 3 assist with video scaling/CRT rendering.
 //
@@ -56,8 +56,8 @@
 #include "logging.h"
 #include "options.h"
 
-// Display and sound through Circle's framebuffer, Pi 5 HVS/KMS, V3D 7.1 GPU
-// and HDMI sound drivers (src/av/, src/kms/pi5/, src/v3d/).
+// Display and sound through Circle's framebuffer, Pi 4 HVS/KMS, V3D 4.2 GPU
+// and HDMI/headphone sound drivers (src/av/, src/kms/pi4/, src/v3d/).
 #include "av/sound.h"
 #include "av/video.h"
 #include "v3d/crt.h"
@@ -163,8 +163,9 @@ private:
   CInterruptSystem mInterrupt;
   // UART0 (GPIO14/15, Circle device 0) for console logging and serial monitor.
   CSerialDevice mSerial;
-  // UART3 (GPIO8 TX / GPIO9 RX, Circle device 3) for binary paddle frames
-  // from the RP2040 ADC bridge when GPIO controllers are enabled.
+  // UART4 on Pi 4 (Circle device 4) / UART3 on Pi 5 (Circle device 3),
+  // both on GPIO8 TX / GPIO9 RX, for binary paddle frames from the RP2040
+  // ADC bridge when GPIO controllers are enabled.
   CSerialDevice mPaddleSerial;
   // The logger and stdio write here; it passes it on to mSerial, a file or
   // nowhere.

@@ -1,7 +1,7 @@
 name: Build
 
-# Runs the PC tests, then builds the Raspberry Pi 5 kernel (kernel_2712.img)
-# and stages the FAT32 SD card files in build/sdcard/.
+# Runs the PC tests, then builds the Raspberry Pi 4 kernel (kernel8-rpi4.img
+# and armstub8-rpi4.bin) and stages the FAT32 SD card files in build/sdcard/.
 
 on:
   # Tags are built by release.yml.
@@ -59,12 +59,12 @@ jobs:
           path: ~/.cache/bma800xl/toolchains
           key: arm-gnu-toolchain-15.2.rel1-aarch64-none-elf
 
-      - name: Build Raspberry Pi 5 SD card files
-        run: ./build_sdcard.sh --skip-tests
+      - name: Build Raspberry Pi 4 SD card files
+        run: ./build_sdcard.sh pi4 --skip-tests
 
       - name: Upload SD card files
         uses: actions/upload-artifact@v4
         with:
-          name: bma800xl-rpi5-sdcard
+          name: bma800xl-rpi4-sdcard
           path: build/sdcard/
           if-no-files-found: error

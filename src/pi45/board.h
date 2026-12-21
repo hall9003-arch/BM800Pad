@@ -28,8 +28,12 @@
 #ifndef BMC64_PI45_BOARD_H_
 #define BMC64_PI45_BOARD_H_
 
+#if RASPPI >= 5
+
 // Core 0, often: the Pi 5's power button (the Pi 500's power key) as Shut
 // Down, as the menu does; the fan (fan.h).
 void Pi45BoardPoll(void);
+
+#endif
 
 #endif

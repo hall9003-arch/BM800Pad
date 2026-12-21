@@ -18,8 +18,8 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #
-# Tests the parts of the Pi 5 direct display driver (src/kms/common/,
-# src/kms/pi5/) that are pure calculation, on the PC.
+# Tests the parts of the Pi 4's and Pi 5's direct display drivers
+# (src/kms/pi4/, src/kms/pi5/) that are pure calculation, on the PC.
 #
 #   tools/pi4kms/run_tests.sh
 #
@@ -28,5 +28,5 @@ set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 make -s -C "$HERE"
-"$HERE/build/kms_common_test"
+"$HERE/build/pi4kms_test"
 "$HERE/build/pi5kms_test"

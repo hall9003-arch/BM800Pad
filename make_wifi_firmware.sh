@@ -34,6 +34,9 @@ WLAN_FIRMWARE=(
     brcmfmac43455-sdio.bin
     brcmfmac43455-sdio.clm_blob
     brcmfmac43455-sdio.txt
+    brcmfmac43456-sdio.bin
+    brcmfmac43456-sdio.txt
+    brcmfmac43456-sdio.clm_blob
 )
 
 WLAN_LICENSES=(
@@ -136,12 +139,10 @@ fi
 
 mkdir -p "$OUTPUT_DIRECTORY/firmware"
 
-# Circle looks for the Pi 5's (and Pi 500 / Pi 500+'s) firmware under its own
-# name: the 43455 files (Circle's firmware5 target downloads the same ones).
-for ext in bin txt clm_blob
+# Pi 4 B (43455) and Pi 400 (43456) Wi-Fi firmware files.
+for firmware in "${WLAN_FIRMWARE[@]}"
 do
-    cp "$firmware_cache_dir/brcmfmac43455-sdio.$ext" \
-        "$OUTPUT_DIRECTORY/firmware/brcmfmac43455-sdio.raspberrypi,5-model-b.$ext"
+    cp "$firmware_cache_dir/$firmware" "$OUTPUT_DIRECTORY/firmware/"
 done
 
 for license in "${WLAN_LICENSES[@]}"

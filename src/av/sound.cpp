@@ -25,6 +25,8 @@
 #include "hdmisound.h"
 
 #include <circle/logger.h>
+#include <circle/machineinfo.h>
+#include <circle/sound/pwmsoundbasedevice.h>
 
 static const char FromSound[] = "sound";
 
@@ -32,9 +34,15 @@ static const char FromSound[] = "sound";
 // latency it asks for (audio_buffer_ms), which must be less.
 static const unsigned QUEUE_MS = 200;
 
+// 2 x 384 samples: 384 stereo frames, 8 ms at 48 kHz, per DMA transfer.
+// Circle's default is ten times that, which would add 80 ms of delay.
 // The Pi 5's HDMI plays 8 ms transfers slightly slow (about 47.8 kHz),
-// which roughens the sound; 1536 stereo frames (32 ms) play cleanly at 48 kHz.
+// which roughens the sound; 1536 frames (32 ms) play at 48 kHz.
+#if RASPPI >= 5
 static const unsigned CHUNK_SIZE = 1536 * 2;
+#else
+static const unsigned CHUNK_SIZE = 384 * 2;
+#endif
 
 Pi4Sound::Pi4Sound(void)
     : m_pDevice(0), m_nChannels(1), m_nLatency(0), m_nGain(256) {}
@@ -69,8 +77,14 @@ bool Pi4Sound::Initialize(CInterruptSystem *pInterrupt, int volume, Output outpu
   }
   m_nGain = volume * 256 / 100;
 
-  if (output == Output::Headphones) {
+#if RASPPI >= 5
+  bool has_jack = false;
+#else
+  bool has_jack = CMachineInfo::Get()->GetMachineModel() != MachineModel400;
+#endif
+  if (output == Output::Headphones && !has_jack) {
     CLogger::Get()->Write(FromSound, LogWarning, "No headphone jack; sound goes to HDMI");
+    output = Output::Hdmi;
   }
 
   // The HDMI port with a display on it (HDMI0 if both, or neither).
@@ -78,8 +92,17 @@ bool Pi4Sound::Initialize(CInterruptSystem *pInterrupt, int volume, Output outpu
   if (port < 0) {
     port = 0;
   }
-  return Start(new Pi4HdmiSound(pInterrupt, (unsigned)port, SAMPLE_RATE, CHUNK_SIZE),
-               port == 0 ? "HDMI0" : "HDMI1");
+  if (output != Output::Headphones &&
+      Start(new Pi4HdmiSound(pInterrupt, (unsigned)port, SAMPLE_RATE, CHUNK_SIZE),
+            port == 0 ? "HDMI0" : "HDMI1")) {
+    return true;
+  }
+  if (output == Output::Hdmi || !has_jack) {
+    return false;
+  }
+  // The headphone jack: asked for, or HDMI takes no sound.
+  return Start(new CPWMSoundBaseDevice(pInterrupt, SAMPLE_RATE, CHUNK_SIZE),
+               "Headphone jack");
 }
 
 unsigned Pi4Sound::Open(int channels, unsigned latency_frames) {

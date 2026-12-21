@@ -18,10 +18,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // Tests of the shared mode setting calculations (src/kms/common/modes.*):
-// EDID, choosing the mode, the AVI InfoFrame and the audio clock.
+// EDID, choosing the mode, the AVI InfoFrame and the audio clock; and the
+// Pi 4 PHY's settings (src/kms/pi4/phy.*).
 //
 
 #include "../../src/kms/common/modes.h"
+#include "../../src/kms/pi4/phy.h"
 #include "tests.h"
 
 #include <math.h>
@@ -152,6 +154,48 @@ static void TestInfoFrame(void) {
   Check(words[2] == 31 && words[8] == 0, "avi", "packet RAM: 3 bytes, 4 bytes, ...");
 }
 
+static void TestPhy(void) {
+  PhySettings phy;
+  Check(ComputePhy(148500000, &phy) && phy.vco_divider == 3 &&
+            phy.vco_hz == 4455000000ull && !phy.vco_high,
+        "phy 148.5", "VCO 4.455 GHz, divider 3");
+  // 4.455 GHz x 2 x 2^22 / 54 MHz / 4 = 4.455e9 x 2^21 / 54e6.
+  double offset = 4455000000.0 * 2097152.0 / 54000000.0;
+  Check(phy.rm_offset == (uint32_t)offset, "phy 148.5", "rate manager offset");
+  Check(phy.icp == 0x18 && phy.vco_gain == 5, "phy 148.5",
+        "charge pump 0x18, VCO gain 5");
+  Check(phy.main_driver[0] == 0x09 && phy.res_sel[0] == 0x12 &&
+            phy.termination[0] == 0 && phy.main_driver[3] == 0x0C &&
+            phy.res_sel[3] == 0x18 && phy.termination[3] == 3,
+        "phy 148.5", "75-165 MHz lane settings");
+
+  Check(ComputePhy(74250000, &phy) && phy.vco_divider == 5 && phy.vco_gain == 6 &&
+            phy.icp == 0x18,
+        "phy 74.25", "VCO 3.7125 GHz, divider 5, gain 6");
+  Check(ComputePhy(25175000, &phy) && phy.vco_divider == 12 && phy.main_driver[0] == 0x0A,
+        "phy 25.175", "divider 12, slowest band");
+  Check(!ComputePhy(594000000, &phy), "phy 594", "refused (needs scrambling)");
+}
+
+static void TestPhyLanes(void) {
+  unsigned lanes[4];
+  PhyLanes(0, lanes);
+  Check(lanes[0] == 0 && lanes[1] == 1 && lanes[2] == 2 && lanes[3] == 3, "phy lanes",
+        "HDMI0 in order");
+  Check(PhyChannelSwap(0) == 0x3210, "phy lanes", "HDMI0 CHANNEL_SWAP 0x3210");
+  PhyLanes(1, lanes);
+  Check(lanes[0] == 1 && lanes[1] == 0 && lanes[2] == 3 && lanes[3] == 2, "phy lanes",
+        "HDMI1: lane 1, lane 0, clock, lane 2");
+  Check(PhyChannelSwap(1) == 0x2301, "phy lanes", "HDMI1 CHANNEL_SWAP 0x2301");
+  // HDMI1's TX2 output carries the clock, so takes the clock lane's
+  // settings; its clock output carries lane 2, a data lane.
+  PhySettings phy;
+  ComputePhy(148500000, &phy);
+  Check(phy.main_driver[lanes[2]] == 0x0C && phy.res_sel[lanes[2]] == 0x18 &&
+            phy.main_driver[lanes[3]] == 0x09 && phy.res_sel[lanes[3]] == 0x12,
+        "phy lanes", "HDMI1 TX2 gets the clock's settings, the clock output a data lane's");
+}
+
 static void TestAudio(void) {
   // HDMI's recommended pair for 148.5 MHz at 48 kHz: N 6144, CTS 148500.
   Check(AudioCts(148500000, 6144, 48000) == 148500, "audio", "CTS 148500 at 148.5 MHz");
@@ -162,5 +206,7 @@ void RunModeTests(void) {
   TestEdid();
   TestChooseMode();
   TestInfoFrame();
+  TestPhy();
+  TestPhyLanes();
   TestAudio();
 }

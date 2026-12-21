@@ -32,19 +32,21 @@
 
 SRC_DIR=$(cd "$(dirname "$0")" && pwd)
 
-# Raspberry Pi 5, Pi 500 and Pi 500+ (64-bit) kernel.
+# Raspberry Pi 4 B and Pi 400 (64-bit) kernel.
 KERNELS=(
-    "kernel_2712.img"
+    "kernel8-rpi4.img"
 )
 
 # Files that must be there and not empty.
 REQUIRED_FILES=(
-    # Raspberry Pi 5 device trees and settings (Pi 5 firmware is in EEPROM)
-    "bcm2712-rpi-5-b.dtb"
-    "bcm2712d0-rpi-5-b.dtb"
-    "bcm2712-rpi-500.dtb"
-    "overlays/bcm2712d0.dtbo"
+    # Raspberry Pi 4 firmware, device trees, ARM stub and settings
+    "start4.elf"
+    "fixup4.dat"
+    "bcm2711-rpi-4-b.dtb"
+    "bcm2711-rpi-400.dtb"
+    "armstub8-rpi4.bin"
     "COPYING.linux"
+    "LICENCE.broadcom"
     "config.txt"
     "cmdline.txt"
 
@@ -66,10 +68,13 @@ REQUIRED_FILES=(
     "licenses/GCC-Runtime.txt"
     "wpa_supplicant.conf.example"
 
-    # Pi 5 Wi-Fi firmware and redistribution licences
-    "firmware/brcmfmac43455-sdio.raspberrypi,5-model-b.bin"
-    "firmware/brcmfmac43455-sdio.raspberrypi,5-model-b.clm_blob"
-    "firmware/brcmfmac43455-sdio.raspberrypi,5-model-b.txt"
+    # Pi 4 B (43455) and Pi 400 (43456) Wi-Fi firmware and redistribution licences
+    "firmware/brcmfmac43455-sdio.bin"
+    "firmware/brcmfmac43455-sdio.clm_blob"
+    "firmware/brcmfmac43455-sdio.txt"
+    "firmware/brcmfmac43456-sdio.bin"
+    "firmware/brcmfmac43456-sdio.clm_blob"
+    "firmware/brcmfmac43456-sdio.txt"
     "firmware/LICENCE.broadcom_bcm43xx"
     "firmware/LICENCE.cypress"
     "firmware/LICENCE.synaptics"
