@@ -78,6 +78,8 @@ static const struct bma_pad_input_settings default_input = {
 };
 static struct bma_pad_input_settings pad_input_settings[HOST_PADS];
 static int port_controller_mode[HOST_PADS];
+static unsigned pad_axis_gen[HOST_PADS];
+static int pad_axis_centered[HOST_PADS][2];
 
 /* DE-9 pins 1 (Up), 2 (Down), and 6 (Fire) are physically unconnected on
    Atari paddles, so activity on any of them proves a joystick is connected
@@ -286,6 +288,14 @@ int BMA_PadPaddles(int port)
 	return FALSE;
 }
 
+/* TRUE when a USB gamepad assigned to PORT should itself act as a paddle
+   (manual Paddles mode only; Auto GPIO paddle detection must not hijack a
+   USB gamepad trying to play a joystick game while GPIO paddles stay plugged in). */
+static int usb_pad_paddles(int port)
+{
+	return port >= 0 && port < HOST_PADS && port_controller_mode[port] == BMA_PAD_MODE_PADDLES;
+}
+
 static void load_paddles(int port)
 {
 	char name[24];
@@ -374,19 +384,49 @@ static int axis_position(const struct host_pad_axis *axis, int deadzone, int *ac
 static int pad_directions(int port, int pad)
 {
 	struct host_pad_input input;
-	const struct bma_pad_input_settings *settings = &pad_input_settings[port];
+	struct host_pad_info info;
+	const struct bma_pad_input_settings *settings = port >= 0 ? &pad_input_settings[port] : &default_input;
+	const struct bma_gamepad_profile *profile;
 	int axis_x, axis_y;
 	int x = 0, y = 0, active_x = FALSE, active_y = FALSE, state = 0;
 	int ax, ay, diagonal;
-	port_axes(port, pad, &axis_x, &axis_y);
-	if (!host_pad_input(pad, &input))
+	int generic_guard;
+	if (pad < 0 || pad >= HOST_PADS || !host_pad_input(pad, &input))
 		return 0;
+	profile = pad_profile(pad);
+	if (port >= 0)
+		port_axes(port, pad, &axis_x, &axis_y);
+	else {
+		axis_x = profile->axis_x;
+		axis_y = profile->axis_y;
+	}
+	generic_guard = host_pad_info(pad, &info) && !info.known
+	             && profile->usb_id == NULL && settings->axis < 0;
+	if (generic_guard && info.generation != pad_axis_gen[pad]) {
+		pad_axis_gen[pad] = info.generation;
+		pad_axis_centered[pad][0] = FALSE;
+		pad_axis_centered[pad][1] = FALSE;
+	}
 	if (settings->source == BMA_PAD_SOURCE_DPAD)
 		return input.dpad;
-	if (input.axis_mask & (1u << axis_x))
+	if (axis_x >= 0 && axis_x < HOST_PAD_AXES && (input.axis_mask & (1u << axis_x))) {
 		x = axis_position(&input.axes[axis_x], settings->deadzone, &active_x);
-	if (input.axis_mask & (1u << axis_y))
+		if (generic_guard) {
+			if (!active_x)
+				pad_axis_centered[pad][0] = TRUE;
+			else if (!pad_axis_centered[pad][0])
+				active_x = FALSE;
+		}
+	}
+	if (axis_y >= 0 && axis_y < HOST_PAD_AXES && (input.axis_mask & (1u << axis_y))) {
 		y = axis_position(&input.axes[axis_y], settings->deadzone, &active_y);
+		if (generic_guard) {
+			if (!active_y)
+				pad_axis_centered[pad][1] = TRUE;
+			else if (!pad_axis_centered[pad][1])
+				active_y = FALSE;
+		}
+	}
 	if (settings->diagonals != BMA_PAD_DIAGONALS_ORIGINAL && (active_x || active_y)) {
 		ax = abs(x);
 		ay = abs(y);
@@ -707,13 +747,13 @@ void BMA_GamepadUpdate(void)
 			/* A paddle's position is never idle, so only its
 			   buttons claim a port. */
 			if (port >= 0) {
-				if (!BMA_PadPaddles(port))
+				if (!usb_pad_paddles(port))
 					s |= pad_directions(port, pad) != 0;
 			}
 			else
 				for (port = 0; port < HOST_PADS; port++)
 					if (port_mode[port] == 0 && port_pad[port] < 0
-					    && !BMA_PadPaddles(port))
+					    && !usb_pad_paddles(port))
 						s |= pad_directions(port, pad) != 0;
 		}
 		int prev = pad_prev[pad];
@@ -721,6 +761,9 @@ void BMA_GamepadUpdate(void)
 
 		port = pad_port(pad);
 		if (s < 0) {
+			pad_axis_gen[pad] = 0;
+			pad_axis_centered[pad][0] = FALSE;
+			pad_axis_centered[pad][1] = FALSE;
 			/* Unplugged: free an automatic port. */
 			if (port >= 0 && port_mode[port] == 0)
 				port_pad[port] = -1;
@@ -770,6 +813,8 @@ void BMA_GamepadInit(void)
 	memset(gpio_auto_prev_joy_only, 0, sizeof(gpio_auto_prev_joy_only));
 	memset(action_held, 0, sizeof(action_held));
 	memset(action_pending, 0, sizeof(action_pending));
+	memset(pad_axis_gen, 0, sizeof(pad_axis_gen));
+	memset(pad_axis_centered, 0, sizeof(pad_axis_centered));
 	for (port = 0; port < HOST_PADS; port++) {
 		port_pad[port] = -1;
 		pad_prev[port] = -1;
@@ -827,6 +872,7 @@ void BMA_GamepadKeys(unsigned char *down)
 
 	if (gamepad_in_menu()) {
 		int gpio = 0;
+		int dirs = 0;
 		if (!BMA_PadPaddles(0))
 			gpio |= host_gpio_joystick(0);
 		if (!BMA_PadPaddles(1))
@@ -836,15 +882,23 @@ void BMA_GamepadKeys(unsigned char *down)
 		if (gpio & HOST_JOY_LEFT) down[K_LEFT] = 1;
 		if (gpio & HOST_JOY_RIGHT) down[K_RIGHT] = 1;
 		if (gpio & HOST_JOY_FIRE) down[K_RETURN] = 1;
-		if (all & HOST_PAD_UP) down[K_UP] = 1;
-		if (all & HOST_PAD_DOWN) down[K_DOWN] = 1;
-		if (all & HOST_PAD_LEFT) down[K_LEFT] = 1;
-		if (all & HOST_PAD_RIGHT) down[K_RIGHT] = 1;
 		for (pad = 0; pad < HOST_PADS; pad++) {
+			int s = host_pad_state(pad);
+			struct host_pad_input input;
 			uint32_t buttons = host_pad_buttons(pad);
+			if (s >= 0) {
+				if (host_pad_input(pad, &input))
+					dirs |= pad_directions(pad_port(pad), pad);
+				else
+					dirs |= (s >> 12) & 0x0f;
+			}
 			if (buttons & (UINT32_C(1) << pad_profile(pad)->menu_confirm_button))
 				down[K_RETURN] = 1;
 		}
+		if (dirs & HOST_JOY_UP) down[K_UP] = 1;
+		if (dirs & HOST_JOY_DOWN) down[K_DOWN] = 1;
+		if (dirs & HOST_JOY_LEFT) down[K_LEFT] = 1;
+		if (dirs & HOST_JOY_RIGHT) down[K_RIGHT] = 1;
 		if (all & (HOST_PAD_B | HOST_PAD_START)) down[K_ESCAPE] = 1;
 		return;
 	}
@@ -1018,7 +1072,7 @@ int BMA_CapturePadButton(int port)
    line) and Second Paddle Fire the second's (the right one). */
 int BMA_GamepadJoystick(int port)
 {
-	int paddles = BMA_PadPaddles(port);
+	int paddles = usb_pad_paddles(port);
 	int state = paddles ? 0 : pad_directions(port, port_pad[port]);
 	int pad = port_pad[port] >= 0 ? host_pad_state(port_pad[port]) : -1;
 	uint32_t buttons = host_pad_buttons(port_pad[port]);

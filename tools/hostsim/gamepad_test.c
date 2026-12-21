@@ -1043,6 +1043,59 @@ static void gpio_paddles(void)
 	BMA_GamepadUpdate();
 	assert(BMA_PadPaddles(0) && BMA_PortGpioPaddles(0));
 	assert(Atari_POT(0) == 210);
+
+	/* Regression: in Auto mode with GPIO paddles plugged in, a USB gamepad still
+	   behaves as a full joystick (directions claim the port and Fire stays FIRE
+	   instead of being remapped to Paddle Left). */
+	reset();
+	port_pad[0] = -1;
+	pad_prev[0] = 0;
+	assert(BMA_SavePadMode(0, BMA_PAD_MODE_AUTO));
+	gpio_pots[0][0] = 90;
+	gpio_pots[0][1] = 180;
+	BMA_GamepadUpdate();
+	assert(BMA_PadPaddles(0) && BMA_PortGpioPaddles(0));
+	pad_inputs[0].dpad = HOST_JOY_RIGHT;
+	BMA_GamepadUpdate();
+	assert(port_pad[0] == 0);
+	pads[0] = HOST_PAD_A;
+	assert(BMA_JoystickState(0) == (HOST_JOY_RIGHT | HOST_JOY_FIRE));
+	assert(PLATFORM_TRIG(0) == 0);
+	assert(Atari_POT(0) == 90 && Atari_POT(1) == 180);
+
+	/* Regression: menu navigation respects per-port Direction Source / Axes and
+	   center-latches pegged axes on unrecognized generic (!known) USB gamepads. */
+	{
+		unsigned char down[256];
+		struct bma_pad_input_settings settings;
+		reset();
+		known_pads[0] = 0;
+		strcpy(usb_ids[0], "ven9999-1");
+		set_axis(0, 0, 0, 0, 255);   /* Pegged at min (never centered) */
+		set_axis(0, 1, 128, 0, 255); /* Centered */
+		pads[0] = 0;
+		UI_is_active = 1;
+		BMA_GamepadKeys(down);
+		assert(!down[K_LEFT] && !down[K_RIGHT] && !down[K_UP] && !down[K_DOWN]);
+		assert(BMA_JoystickState(0) == 0);
+		pad_inputs[0].dpad = HOST_JOY_RIGHT;
+		BMA_GamepadKeys(down);
+		assert(down[K_RIGHT] && !down[K_LEFT]);
+		assert(BMA_JoystickState(0) == HOST_JOY_RIGHT);
+		/* Known pad configured to D-pad Only ignores deflected analog axis in menus too. */
+		reset();
+		BMA_GetPadInputSettings(0, &settings);
+		settings.source = BMA_PAD_SOURCE_DPAD;
+		assert(BMA_SavePadInputSettings(0, &settings));
+		set_axis(0, 0, -32768, -32768, 32767);
+		UI_is_active = 1;
+		BMA_GamepadKeys(down);
+		assert(!down[K_LEFT]);
+		pad_inputs[0].dpad = HOST_JOY_DOWN;
+		BMA_GamepadKeys(down);
+		assert(down[K_DOWN] && !down[K_LEFT]);
+		UI_is_active = 0;
+	}
 }
 
 static void persistence(void)
