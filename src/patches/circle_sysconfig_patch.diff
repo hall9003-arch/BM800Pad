@@ -11,6 +11,15 @@ index 566e6eb7..fed5f043 100644
  
  #endif
  
+@@ -186,7 +186,7 @@
+ // with Circle. This setting requires the option "otg_mode=1" set in the
+ // config.txt file too!
+ 
+-//#define USE_XHCI_INTERNAL
++#define USE_XHCI_INTERNAL
+ 
+ #endif
+ 
 @@ -236,7 +236,7 @@
  // used for other purposes. This option has no influence on the
  // Raspberry Pi 4 and 5.

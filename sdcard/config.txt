@@ -47,6 +47,11 @@ sdtv_mode=0
 # 921600 baud for the RP2040 paddle bridge.
 init_uart_clock=48000000
 
+# Use the BCM2711 internal xHCI USB 2.0 host controller on the USB-C OTG port
+# (matches Circle's USE_XHCI_INTERNAL option; bypasses the PCIe/VL805 USB-A
+# controller).
+otg_mode=1
+
 gpu_mem=64
 disable_splash=1
 boot_delay=0

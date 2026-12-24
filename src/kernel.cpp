@@ -236,7 +236,11 @@ bool CKernel::Initialize(void) {
   mLog.Flush();
 
   if (mOptions.GetBool("usb", true)) {
+#ifdef USE_XHCI_INTERNAL
+    mLogger.Write(FromKernel, LogNotice, "Initializing USB (internal USB-C xHCI)");
+#else
     mLogger.Write(FromKernel, LogNotice, "Initializing USB");
+#endif
     if (mUSBHCI.Initialize()) {
       m_bUSBReady = true;
       for (unsigned i = 0; i < HOST_USB_STICKS; i++) {
