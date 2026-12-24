@@ -245,6 +245,7 @@ private:
   volatile unsigned m_USBStick[HOST_USB_STICKS];
   unsigned m_USBSticks;  // sticks plugged in since boot
 
+  bool m_bUSBReady;
   bool m_bGPIOJoysticks;
   CGPIOPin *m_pJoyPins[2][5];
 

@@ -136,7 +136,7 @@ CKernel::CKernel(void)
       mEmulatorCore(CMemorySystem::Get()),
       m_MergedModifiers(0),
       m_KeyQueueHead(0), m_KeyQueueTail(0), m_USBSticks(0),
-      m_bGPIOJoysticks(false), m_bGPIOPaddles(false),
+      m_bUSBReady(false), m_bGPIOJoysticks(false), m_bGPIOPaddles(false),
       m_PaddleParseState(0), m_GpioPaddlesLastTicks(0), m_GpioPaddlesPacked(0) {
   s_pThis = this;
   for (unsigned i = 0; i < HOST_USB_STICKS; i++) {
@@ -212,11 +212,14 @@ bool CKernel::Initialize(void) {
   // Until here the log went to the serial port (UART0). No setting means no log.
   const char *logging = mOptions.Get("enable_logging", "off");
   if (strcmp(logging, "file") == 0) {
-    SetLogDestination(HOST_LOG_FILE);
+    if (SetLogDestination(HOST_LOG_FILE)) {
+      mLog.SetStartupSync(true);
+    }
   } else if (strcmp(logging, "uart") != 0) {
     SetLogDestination(HOST_LOG_OFF);
   }
   if (!mConsole.Initialize()) {
+    mLog.Flush();
     return false;
   }
   CGlueStdioInit(mConsole);
@@ -232,13 +235,21 @@ bool CKernel::Initialize(void) {
   NetworkInitialize(&mOptions);
   mLog.Flush();
 
-  if (!mUSBHCI.Initialize()) {
-    return false;
-  }
-  for (unsigned i = 0; i < HOST_USB_STICKS; i++) {
-    if (f_mount(&mUSBFileSystem[i], kUSBVolume[i], 0) != FR_OK) {
-      mLogger.Write(FromKernel, LogError, "Cannot mount %s", kUSBVolume[i]);
+  if (mOptions.GetBool("usb", true)) {
+    mLogger.Write(FromKernel, LogNotice, "Initializing USB");
+    if (mUSBHCI.Initialize()) {
+      m_bUSBReady = true;
+      for (unsigned i = 0; i < HOST_USB_STICKS; i++) {
+        if (f_mount(&mUSBFileSystem[i], kUSBVolume[i], 0) != FR_OK) {
+          mLogger.Write(FromKernel, LogError, "Cannot mount %s", kUSBVolume[i]);
+        }
+      }
+    } else {
+      mLogger.Write(FromKernel, LogWarning,
+                    "USB initialization failed; continuing without USB");
     }
+  } else {
+    mLogger.Write(FromKernel, LogNotice, "USB disabled (usb=0)");
   }
   mLog.Flush();
 
@@ -271,6 +282,8 @@ bool CKernel::Initialize(void) {
   if (!mVideo.Initialize(mOptions.GetBool("crt_shader", false),
                          mOptions.GetBool("smooth", false),
                          mOptions.GetBool("crt_curvature", false), driver)) {
+    mLogger.Write(FromKernel, LogError, "Video initialization failed");
+    mLog.Flush();
     return false;
   }
   mLog.Flush();
@@ -289,6 +302,9 @@ bool CKernel::Initialize(void) {
 }
 
 void CKernel::UpdateUSBPlugAndPlay(void) {
+  if (!m_bUSBReady) {
+    return;
+  }
   if (mUSBHCI.UpdatePlugAndPlay()) {
     SetupUSBKeyboards();
     SetupUSBGamePads();
@@ -298,10 +314,13 @@ void CKernel::UpdateUSBPlugAndPlay(void) {
 }
 
 TShutdownMode CKernel::Run(void) {
-  SetupUSBKeyboards();
-  SetupUSBGamePads();
-  SetupUSBMice();
-  SetupUSBSticks();
+  if (m_bUSBReady) {
+    SetupUSBKeyboards();
+    SetupUSBGamePads();
+    SetupUSBMice();
+    SetupUSBSticks();
+  }
+  mLog.SetStartupSync(false);
   mLog.Flush();
   mStarting = false;
 
@@ -919,6 +938,20 @@ int CKernel::GpioJoystick(int port) {
 //
 
 void CKernel::SetupGPIOPaddles(void) {
+#if RASPPI <= 4
+  // Circle's PL011 driver asserts nClockRate / (16 * nBaudrate) >= 1.
+  // On Pi 4 the UART clock (clock ID 2) must be at least 14.75 MHz for
+  // 921600 baud (48 MHz with init_uart_clock=48000000 in config.txt).
+  static const u32 kClockIdUart = 2;
+  unsigned uartClock = CMachineInfo::Get()->GetClockRate(kClockIdUart);
+  if (uartClock < 921600u * 16u) {
+    mLogger.Write(FromKernel, LogWarning,
+                  "Skipping %s GPIO paddles: UART clock %u Hz too low for "
+                  "921600 baud (add init_uart_clock=48000000 to config.txt)",
+                  kPaddleUartName, uartClock);
+    return;
+  }
+#endif
   if (!mPaddleSerial.Initialize(921600)) {
     mLogger.Write(FromKernel, LogWarning,
                   "Cannot initialize %s for GPIO paddles", kPaddleUartName);

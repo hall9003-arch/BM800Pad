@@ -62,6 +62,9 @@ public:
   // Writes everything queued to the card, for start up (on core 0, before
   // core 1 uses FatFs), so a start up that stops leaves its log.
   void Flush(void);
+  // While enabled during single-core startup, flush each task-level Write()
+  // immediately so messages logged right before a hang or failure are not lost.
+  void SetStartupSync(bool enable) { m_bStartupSync = enable; }
   // Writes everything queued and closes the file, before a reboot.
   void Close(void);
 
@@ -80,6 +83,8 @@ private:
   unsigned m_Dropped;
   unsigned m_LastSync;
   bool m_bUnsynced;          // written to the file since the last sync
+  volatile bool m_bStartupSync;
+  bool m_bFlushing;
 };
 
 #endif
