@@ -378,6 +378,8 @@ bool CKernel::Initialize(void) {
                     "Initializing internal USB-C xHCI (front USB / OTG)");
       if (mUSBHCIInternal.Initialize()) {
         m_bUSBInternalReady = true;
+        mLogger.Write(FromKernel, LogNotice,
+                      "Internal USB-C xHCI initialized");
       } else {
         mLogger.Write(FromKernel, LogWarning,
                       "Internal USB-C xHCI initialization failed (ensure "

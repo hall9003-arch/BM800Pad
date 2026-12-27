@@ -165,7 +165,7 @@ index d3dfea0..01c2932 100644
  
  int CXHCICommandManager::NoOp (void)
 diff --git a/lib/usb/xhcidevice.cpp b/lib/usb/xhcidevice.cpp
-index 764cb74..e4bb951 100644
+index 764cb74..83fdfc4 100644
 --- a/lib/usb/xhcidevice.cpp
 +++ b/lib/usb/xhcidevice.cpp
 @@ -28,16 +28,6 @@
@@ -202,7 +202,7 @@ index 764cb74..e4bb951 100644
  		m_bInterruptConnected = FALSE;
  	}
  
-@@ -116,49 +107,56 @@ boolean CXHCIDevice::Initialize (boolean bScanDevices)
+@@ -116,49 +107,71 @@ boolean CXHCIDevice::Initialize (boolean bScanDevices)
  	// init class-specific allocators in USB library
  	INIT_PROTECTED_CLASS_ALLOCATOR (CUSBRequest, XHCI_CONFIG_MAX_REQUESTS, IRQ_LEVEL);
  
@@ -211,31 +211,42 @@ index 764cb74..e4bb951 100644
 +#if RASPPI == 4
 +	if (IsInternal ())
  	{
--		CBcmPropertyTags Tags;
--		TPropertyTagPowerState PowerState;
--		PowerState.nDeviceId = DEVICE_ID_USB_HCD;
--		PowerState.nState = POWER_STATE_ON | POWER_STATE_WAIT;
+ 		CBcmPropertyTags Tags;
+ 		TPropertyTagPowerState PowerState;
+ 		PowerState.nDeviceId = DEVICE_ID_USB_HCD;
+ 		PowerState.nState = POWER_STATE_ON | POWER_STATE_WAIT;
 -		if (   !Tags.GetTag (PROPTAG_SET_POWER_STATE, &PowerState, sizeof PowerState)
 -		    ||  (PowerState.nState & POWER_STATE_NO_DEVICE)
 -		    || !(PowerState.nState & POWER_STATE_ON))
-+		if (CMachineInfo::Get ()->GetMachineModel () != MachineModel4B)
++		boolean bPowered =    Tags.GetTag (PROPTAG_SET_POWER_STATE, &PowerState, sizeof PowerState)
++				   && !(PowerState.nState & POWER_STATE_NO_DEVICE)
++				   &&  (PowerState.nState & POWER_STATE_ON);
++		if (!bPowered)
  		{
 -			CLogger::Get ()->Write (From, LogError, "Cannot power on");
 -
 -			return FALSE;
-+			CBcmPropertyTags Tags;
-+			TPropertyTagPowerState PowerState;
-+			PowerState.nDeviceId = DEVICE_ID_USB_HCD;
-+			PowerState.nState = POWER_STATE_ON | POWER_STATE_WAIT;
-+			if (   !Tags.GetTag (PROPTAG_SET_POWER_STATE, &PowerState, sizeof PowerState)
-+			    ||  (PowerState.nState & POWER_STATE_NO_DEVICE)
-+			    || !(PowerState.nState & POWER_STATE_ON))
++			// Fallback to firmware power-domain tag (0x00038030, domain 6 = USB).
++			TPropertyTagPowerState DomainState;
++			DomainState.nDeviceId = 6;
++			DomainState.nState = POWER_STATE_ON;
++			bPowered = Tags.GetTag (0x00038030, &DomainState, sizeof DomainState, 8);
++			if (!bPowered)
 +			{
-+				CLogger::Get ()->Write (From, LogError, "Cannot power on");
++				if (CMachineInfo::Get ()->GetMachineModel () != MachineModel4B)
++				{
++					CLogger::Get ()->Write (From, LogError, "Cannot power on");
 +
-+				return FALSE;
++					return FALSE;
++				}
++
++				CLogger::Get ()->Write (From, LogWarning,
++							"Internal USB power tag returned 0x%X; continuing",
++							(unsigned) PowerState.nState);
 +			}
  		}
++
++		CTimer::SimpleMsDelay (10);
  	}
 -#elif RASPPI == 4
 -	// PCIe init
@@ -289,7 +300,7 @@ index 764cb74..e4bb951 100644
  	assert (m_nDevice == 0);
  #else
  	assert (m_nDevice <= 1);
-@@ -169,8 +167,9 @@ boolean CXHCIDevice::Initialize (boolean bScanDevices)
+@@ -169,8 +182,9 @@ boolean CXHCIDevice::Initialize (boolean bScanDevices)
  #endif
  
  	// version check
@@ -300,7 +311,7 @@ index 764cb74..e4bb951 100644
  	{
  		CLogger::Get ()->Write (From, LogError, "Unsupported xHCI version (%X)",
  					(unsigned) usVersion);
-@@ -198,11 +197,10 @@ boolean CXHCIDevice::Initialize (boolean bScanDevices)
+@@ -198,11 +212,10 @@ boolean CXHCIDevice::Initialize (boolean bScanDevices)
  				         & XHCI_REG_CAP_HCSPARAMS2_MAX_SCRATCHPAD_BUFS__MASK)
  				      >> XHCI_REG_CAP_HCSPARAMS2_MAX_SCRATCHPAD_BUFS__SHIFT;
  
@@ -316,7 +327,7 @@ index 764cb74..e4bb951 100644
  
  #ifdef XHCI_DEBUG
  	CLogger::Get ()->Write (From, LogDebug, "%u slots, %u ports, %u scratchpad bufs",
-@@ -254,7 +252,7 @@ boolean CXHCIDevice::Initialize (boolean bScanDevices)
+@@ -254,7 +267,7 @@ boolean CXHCIDevice::Initialize (boolean bScanDevices)
  
  	for (unsigned i = 0; i < nMaxScratchpadBufs; i++)
  	{
@@ -325,7 +336,7 @@ index 764cb74..e4bb951 100644
  	}
  
  	m_pSlotManager->AssignScratchpadBufferArray (m_pScratchpadBufferArray);
-@@ -264,7 +262,7 @@ boolean CXHCIDevice::Initialize (boolean bScanDevices)
+@@ -264,7 +277,7 @@ boolean CXHCIDevice::Initialize (boolean bScanDevices)
  	assert (m_pRootHub != 0);
  
  	assert (m_pInterruptSystem != 0);
@@ -334,7 +345,57 @@ index 764cb74..e4bb951 100644
  	m_bInterruptConnected = TRUE;
  
  	// start controller
-@@ -373,6 +371,44 @@ void CXHCIDevice::FreeSharedMem (void *pBlock)
+@@ -274,6 +287,34 @@ boolean CXHCIDevice::Initialize (boolean bScanDevices)
+ 	m_pMMIO->op_write32 (XHCI_REG_OP_USBCMD,   m_pMMIO->op_read32 (XHCI_REG_OP_USBCMD)
+ 						 | XHCI_REG_OP_USBCMD_RUN_STOP);
+ 
++	if (IsInternal ())
++	{
++		u32 nHCCParams = m_pMMIO->cap_read32 (XHCI_REG_CAP_HCCPARAMS);
++		u32 nPortSC = m_pMMIO->pt_read32 (0, XHCI_REG_OP_PORTS_PORTSC);
++		CLogger::Get ()->Write (From, LogNotice,
++					"Internal xHCI: ver=0x%X csz=%u ports=%u hcc=0x%X portsc=0x%X",
++					(unsigned) usVersion, m_nContextSize, nMaxPorts,
++					(unsigned) nHCCParams, (unsigned) nPortSC);
++		if (!(nPortSC & XHCI_REG_OP_PORTS_PORTSC_PP))
++		{
++			const u32 nRW1C =   XHCI_REG_OP_PORTS_PORTSC_CSC
++					  | XHCI_REG_OP_PORTS_PORTSC_PEC
++					  | XHCI_REG_OP_PORTS_PORTSC_WRC
++					  | XHCI_REG_OP_PORTS_PORTSC_OCC
++					  | XHCI_REG_OP_PORTS_PORTSC_PRC
++					  | XHCI_REG_OP_PORTS_PORTSC_PLC
++					  | XHCI_REG_OP_PORTS_PORTSC_CEC;
++			for (unsigned i = 0; i < nMaxPorts; i++)
++			{
++				u32 nSC = m_pMMIO->pt_read32 (i, XHCI_REG_OP_PORTS_PORTSC);
++				m_pMMIO->pt_write32 (i, XHCI_REG_OP_PORTS_PORTSC,
++						     (nSC & ~(XHCI_REG_OP_PORTS_PORTSC_PED | nRW1C))
++						     | XHCI_REG_OP_PORTS_PORTSC_PP);
++			}
++			CTimer::SimpleMsDelay (50);
++		}
++	}
++
+ 	// init root hub
+ 	if (   !IsPlugAndPlay ()
+ 	    || bScanDevices)
+@@ -286,6 +327,14 @@ boolean CXHCIDevice::Initialize (boolean bScanDevices)
+ 		}
+ 	}
+ 
++	if (IsInternal ())
++	{
++		CLogger::Get ()->Write (From, LogNotice,
++					"Internal xHCI root hub ready: portsc=0x%X usbsts=0x%X",
++					(unsigned) m_pMMIO->pt_read32 (0, XHCI_REG_OP_PORTS_PORTSC),
++					(unsigned) m_pMMIO->op_read32 (XHCI_REG_OP_USBSTS));
++	}
++
+ #if !defined (NDEBUG) && defined (XHCI_DEBUG2) && RASPPI == 4
+ 	DumpStatus ();
+ #endif
+@@ -373,6 +422,44 @@ void CXHCIDevice::FreeSharedMem (void *pBlock)
  	m_pSharedMemAllocator->Free (pBlock);
  }
  
@@ -379,7 +440,7 @@ index 764cb74..e4bb951 100644
  void CXHCIDevice::InterruptHandler (void)
  {
  #ifdef XHCI_DEBUG2
-@@ -410,7 +446,7 @@ void CXHCIDevice::InterruptHandler (void)
+@@ -410,7 +497,7 @@ void CXHCIDevice::InterruptHandler (void)
  
  	if (pEventTRB != 0)
  	{
@@ -388,7 +449,7 @@ index 764cb74..e4bb951 100644
  								| XHCI_REG_RT_IR_ERDP_LO_EHB);
  	}
  	else
-@@ -461,7 +497,10 @@ void CXHCIDevice::DumpStatus (void)
+@@ -461,7 +548,10 @@ void CXHCIDevice::DumpStatus (void)
  	m_pMMIO->DumpStatus ();
  
  #if RASPPI == 4 && !defined (USE_XHCI_INTERNAL)
