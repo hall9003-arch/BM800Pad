@@ -18,9 +18,10 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #
-# Modified for BMA800XL from BMC64's make_wifi_firmware.sh: the firmware
-# is cached outside the source tree, and the brcmfmac43456 files are
-# added.
+# Stages the Wi-Fi firmware and redistribution licences for bm800rpi4 or
+# bm800rpi5 into OUTPUT_DIRECTORY/firmware.
+#
+#   ./make_wifi_firmware.sh <bm800rpi4|bm800rpi5> OUTPUT_DIRECTORY
 #
 
 set -euo pipefail
@@ -45,13 +46,19 @@ WLAN_LICENSES=(
     LICENCE.synaptics
 )
 
-if [ "$#" -ne 1 ]
+if [ "$#" -ne 2 ]
 then
-    echo "Usage: $0 OUTPUT_DIRECTORY" >&2
+    echo "Usage: $0 <bm800rpi4|bm800rpi5> OUTPUT_DIRECTORY" >&2
     exit 2
 fi
 
-OUTPUT_DIRECTORY=${1%/}
+case "$1" in
+    bm800rpi4|pi4) TARGET=bm800rpi4 ;;
+    bm800rpi5|pi5) TARGET=bm800rpi5 ;;
+    *) echo "Usage: $0 <bm800rpi4|bm800rpi5> OUTPUT_DIRECTORY" >&2; exit 2 ;;
+esac
+
+OUTPUT_DIRECTORY=${2%/}
 firmware_revision=$(sed -n 's/^FIRMWARE[[:space:]]*?=[[:space:]]*//p' \
     "$WLAN_FIRMWARE_DIR/Makefile")
 
@@ -139,11 +146,22 @@ fi
 
 mkdir -p "$OUTPUT_DIRECTORY/firmware"
 
-# Pi 4 B (43455) and Pi 400 (43456) Wi-Fi firmware files.
-for firmware in "${WLAN_FIRMWARE[@]}"
-do
-    cp "$firmware_cache_dir/$firmware" "$OUTPUT_DIRECTORY/firmware/"
-done
+if [ "$TARGET" = "bm800rpi4" ]
+then
+    # Pi 4 B (43455) and Pi 400 (43456) Wi-Fi firmware files.
+    for firmware in "${WLAN_FIRMWARE[@]}"
+    do
+        cp "$firmware_cache_dir/$firmware" "$OUTPUT_DIRECTORY/firmware/"
+    done
+else
+    # Circle looks for the Pi 5's (and Pi 500 / Pi 500+'s) firmware under its
+    # own name: the 43455 files (Circle's firmware5 target downloads the same).
+    for ext in bin txt clm_blob
+    do
+        cp "$firmware_cache_dir/brcmfmac43455-sdio.$ext" \
+            "$OUTPUT_DIRECTORY/firmware/brcmfmac43455-sdio.raspberrypi,5-model-b.$ext"
+    done
+fi
 
 for license in "${WLAN_LICENSES[@]}"
 do

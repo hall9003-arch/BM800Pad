@@ -33,8 +33,32 @@ Sound goes out over HDMI, on the port the display is plugged into (HDMI0
 if both are). The Pi 5 and Pi 500 have no headphone jack. The sound
 runs about 24 ms later than on the Pi 4, which keeps it clean on the Pi 5.
 
+## GeeekPi DeskPi Lite (Pi 5, DP-0038) and USB ports
+
+The GeeekPi DeskPi Lite case for the Raspberry Pi 5 (`DP-0038`) differs
+significantly from the Raspberry Pi 4 DeskPi Lite (`DP-0009`):
+
+- **USB ports (all 4 native RP1 ports):** Unlike the Pi 4 `DP-0009` case, the
+  actual `DP-0038` Pi 5 case has **no front USB ports** (its front panel holds
+  the MicroSD slot, native power/reset button, and status LEDs; the `2× USB 2.0`
+  front I/O entry in DeskPi's wiki table is a copy-paste error from `DP-0009`).
+  All 4 USB ports (`2× USB 3.0 + 2× USB 2.0`) are the Raspberry Pi 5's native
+  rear ports, driven by the RP1 southbridge's dual xHCI controllers
+  (`usb@200000` and `usb@300000`). Circle's `CUSBSubSystem` initializes both
+  controllers out of the box in `bm800rpi5`, so all 4 USB ports work with full
+  hot-plug support.
+- **No `otg_mode=1` or `dtoverlay=dwc2` needed:** The `DP-0038` daughterboard
+  passes the Pi 5's USB-C port through to the rear for power only. On BCM2712,
+  `otg_mode=1` is ignored (there is no internal USB-C xHCI controller as on
+  BCM2711) and `dtoverlay=dwc2,dr_mode=host` is Linux-only and unnecessary.
+- **Front soft power/reset button:** Wired directly to the Pi 5's native power
+  button (`gio 20`) and handled directly by `src/pi45/board.cpp`.
+- **Armor Lite V5 active cooler fan:** Connects to the Pi 5's native 4-pin PWM
+  fan header (RP1 PWM1 channel 4, GPIO45) and is controlled automatically by
+  `src/pi45/fan.cpp` (silent below 50 °C, ramping cleanly with SoC temperature).
+
 ## Shut Down
 
 *Shut Down* (menu, web UI, a keyboard's power key, or a short press of the
-Pi 5's power button or the Pi 500's power key) halts the Pi; the power
-button or key starts it again.
+Pi 5's power button, the DeskPi Lite Pi 5 front button, or the Pi 500's power
+key) halts the Pi; the power button or key starts it again.

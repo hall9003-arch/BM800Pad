@@ -1,0 +1,43 @@
+#
+# bm800rpi5 (BM800Pad / BMA800XL) - bare metal Atari 800XL emulator
+# Raspberry Pi 5, Pi 500 and Pi 500+ firmware settings. Emulator options are in cmdline.txt.
+#
+
+# Raspberry Pi 5, Pi 500 and Pi 500+ (64-bit mode, kernel loaded at 0x80000).
+# The Pi 5 needs no ARM stub; its firmware sets the framebuffer depth from here.
+arm_64bit=1
+kernel_address=0x80000
+kernel=kernel_2712.img
+framebuffer_depth=32
+framebuffer_ignore_alpha=1
+
+# Video: NTSC (60 Hz) is the default.
+# On the Pi 5, BMA800XL's direct display driver (video_driver=kms) sets the
+# display to the Atari's exact refresh rate (59.92 Hz for NTSC, 49.86 Hz for
+# PAL) and ignores hdmi_mode; use the Resolution setting in the Video menu
+# (or resolution= in cmdline.txt) to choose 1080p or 720p.
+# These fallback settings prefer 60 Hz for NTSC.
+disable_overscan=1
+hdmi_group=1
+hdmi_mode=4
+
+# Uncomment if you get no picture
+#hdmi_safe=1
+
+# Uncomment to force HDMI (rather than DVI) mode, for sound over HDMI on
+# some monitors
+#hdmi_drive=2
+
+# Composite video (if configured): sdtv_mode=0 is NTSC (default), sdtv_mode=2 is PAL.
+sdtv_mode=0
+
+# GeeekPi DeskPi Lite (Pi 5, DP-0038):
+# All 4 native USB ports (2x USB 3.0 + 2x USB 2.0) are driven natively by the
+# RP1 southbridge's dual xHCI controllers. The front soft power/reset button
+# (native Pi 5 power button) and Armor Lite V5 active PWM fan (native 4-pin
+# fan header) are handled directly by the kernel. Neither otg_mode=1 nor
+# dtoverlay=dwc2 is required on Pi 5.
+
+gpu_mem=64
+disable_splash=1
+boot_delay=0

@@ -1301,9 +1301,9 @@ void CKernel::PowerOff(void) {
   }
   // Then a restart into "partition 63", which the firmware takes as a halt:
   // the same as Linux's power off on the Raspberry Pi (bcm2835_wdt.c,
-  // bcm2835_power_off). The Pi 4 B's bootloader halts, waking on GPIO3;
-  // the Pi 400 switches off and its power key turns it back on. Circle:
-  // CBcmWatchdog.
+  // bcm2835_power_off). On Pi 4 B the bootloader halts (waking on GPIO3);
+  // Pi 400 and Pi 5/500/500+ power off until their power button or key is
+  // pressed. Circle: CBcmWatchdog.
   CBcmWatchdog watchdog;
   watchdog.Restart(CBcmWatchdog::PartitionHalt);
 }

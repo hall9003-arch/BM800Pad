@@ -362,7 +362,7 @@ index 764cb74..e4bb951 100644
 +	}
 +#endif
 +#else
-+	ulAddress |= CBcmPCIeHostBridge::GetDMAAddress (PCIE_BUS_XHCI);
++	return XHCI_TO_DMA (pPtr);
 +#endif
 +	return ulAddress;
 +}

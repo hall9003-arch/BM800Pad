@@ -1,7 +1,6 @@
 #
-# BMA800XL - bare metal Atari 800XL emulator for the Raspberry Pi 4 B and Pi 400
-#
-# Raspberry Pi 4 firmware settings. Emulator options are in cmdline.txt.
+# bm800rpi4 (BM800Pad / BMA800XL) - bare metal Atari 800XL emulator
+# Raspberry Pi 4 B and Pi 400 firmware settings. Emulator options are in cmdline.txt.
 #
 
 # Raspberry Pi 4 B and Pi 400 (64-bit mode, kernel loaded at 0x80000, with
@@ -47,11 +46,13 @@ sdtv_mode=0
 # 921600 baud for the RP2040 paddle bridge.
 init_uart_clock=48000000
 
-# Uncomment for the GeeekPi DeskPi Lite (Pi 4) case to enable its 2 extra
-# front USB 2.0 ports alongside the 4 rear USB-A ports. Routes the Pi 4's
-# USB-C OTG port to the BCM2711 internal xHCI USB 2.0 host controller
-# (bare-metal equivalent of Linux's dtoverlay=dwc2,dr_mode=host).
-#otg_mode=1
+# GeeekPi DeskPi Lite (Pi 4, DP-0009) front USB 2.0 ports:
+# Routes the Pi 4's USB-C OTG port to the BCM2711 internal xHCI USB 2.0 host
+# controller (bare-metal equivalent of Linux's dtoverlay=dwc2,dr_mode=host),
+# enabling the 2 front USB 2.0 ports alongside the 4 rear USB-A ports (6 total).
+# Safe to leave enabled on a bare Pi 4; comment out or set usb_otg=0 in
+# cmdline.txt to disable.
+otg_mode=1
 
 gpu_mem=64
 disable_splash=1

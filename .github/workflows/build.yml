@@ -1,7 +1,8 @@
 name: Build
 
-# Runs the PC tests, then builds the Raspberry Pi 4 kernel (kernel8-rpi4.img
-# and armstub8-rpi4.bin) and stages the FAT32 SD card files in build/sdcard/.
+# Runs the PC tests, then builds two clean, separate FAT32 SD card images:
+#   - bm800rpi4: Raspberry Pi 4 B / Pi 400 + GeeekPi DeskPi Lite (DP-0009)
+#   - bm800rpi5: Raspberry Pi 5 / Pi 500 / Pi 500+ + GeeekPi DeskPi Lite (DP-0038)
 
 on:
   # Tags are built by release.yml.
@@ -38,6 +39,10 @@ jobs:
   build:
     needs: tests
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [bm800rpi4, bm800rpi5]
     steps:
       - uses: actions/checkout@v4
 
@@ -59,12 +64,12 @@ jobs:
           path: ~/.cache/bma800xl/toolchains
           key: arm-gnu-toolchain-15.2.rel1-aarch64-none-elf
 
-      - name: Build Raspberry Pi 4 SD card files
-        run: ./build_sdcard.sh pi4 --skip-tests
+      - name: Build ${{ matrix.target }} SD card files
+        run: ./build_sdcard.sh ${{ matrix.target }} --skip-tests
 
-      - name: Upload SD card files
+      - name: Upload ${{ matrix.target }} SD card files
         uses: actions/upload-artifact@v4
         with:
-          name: bma800xl-rpi4-sdcard
-          path: build/sdcard/
+          name: ${{ matrix.target }}
+          path: build/${{ matrix.target }}/
           if-no-files-found: error

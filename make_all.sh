@@ -19,18 +19,16 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #
-# Modified for BMA800XL from BMC64's make_all.sh: rewritten for BMA800XL's
-# boards, its patches and the atari800 library.
+# Builds third-party libraries (circle-stdlib: Circle, newlib, Mbed TLS, and
+# Circle addons) and then the kernel for either bm800rpi4 or bm800rpi5:
 #
-# Builds the third party libraries (circle-stdlib: Circle and newlib, and the
-# Circle addons) and then the BMA800XL kernel for the Raspberry Pi 4
-# (kernel8-rpi4.img and armstub8-rpi4.bin, 64-bit; see docs/PI4.md):
+#   ./make_all.sh bm800rpi4 [--skip-patches]   # Pi 4 / Pi 400 (64-bit)
+#   ./make_all.sh bm800rpi5 [--skip-patches]   # Pi 5 / Pi 500 / Pi 500+ (64-bit)
 #
-#   ./make_all.sh [pi4] [--skip-patches]
-#
+# Shorthand aliases "pi4" and "pi5" are also accepted.
 # --skip-patches leaves Circle and atari800 as they are instead of resetting
 # them and applying src/patches/ again.
-# Run clean_all.sh first for a completely fresh build.
+# Run clean_all.sh first when switching boards or for a completely fresh build.
 #
 
 set -e
@@ -39,26 +37,40 @@ SRC_DIR=$(cd "$(dirname "$0")" && pwd)
 CIRCLE_STDLIB=$SRC_DIR/third_party/circle-stdlib
 CIRCLE_HOME=$CIRCLE_STDLIB/libs/circle
 
+TARGET=""
 SKIP_PATCHES=0
 
 for arg in "$@"
 do
     case "$arg" in
-        pi4) ;;
+        bm800rpi4|pi4) TARGET=bm800rpi4 ;;
+        bm800rpi5|pi5) TARGET=bm800rpi5 ;;
         --skip-patches) SKIP_PATCHES=1 ;;
-        *) echo "Usage: $0 [pi4] [--skip-patches] (Raspberry Pi 4 only)" >&2; exit 1 ;;
+        *) echo "Usage: $0 <bm800rpi4|bm800rpi5> [--skip-patches]" >&2; exit 1 ;;
     esac
 done
 
-BOARD=pi4
-RASPI=4
-KERNEL=kernel8-rpi4.img
+if [ -z "$TARGET" ]
+then
+    echo "Usage: $0 <bm800rpi4|bm800rpi5> [--skip-patches]" >&2
+    exit 1
+fi
+
+if [ "$TARGET" = "bm800rpi4" ]
+then
+    RASPI=4
+    KERNEL=kernel8-rpi4.img
+else
+    RASPI=5
+    KERNEL=kernel_2712.img
+fi
+
 export BMA800XL_AARCH=64
 CONFIGURE_PREFIX=(-p aarch64-none-elf-)
 
-if [ ! -f "$SRC_DIR/sdcard/config.txt" ]
+if [ ! -f "$SRC_DIR/sdcard/cmdline.txt" ]
 then
-    echo "Must be run from the BMA800XL root directory." >&2
+    echo "Must be run from the BM800Pad root directory." >&2
     exit 1
 fi
 
@@ -76,7 +88,7 @@ done
 BUILT_FOR=$(sed -n 's/^RASPPI = //p' "$CIRCLE_HOME/Config.mk" 2>/dev/null || true)
 if [ -n "$BUILT_FOR" ] && [ "$BUILT_FOR" != "$RASPI" ]
 then
-    echo "circle-stdlib is built for the Pi $BUILT_FOR. Run ./clean_all.sh first." >&2
+    echo "circle-stdlib is built for Pi $BUILT_FOR. Run ./clean_all.sh first." >&2
     exit 1
 fi
 
@@ -110,7 +122,7 @@ then
 fi
 
 echo "=============================================================="
-echo "APPLY PATCHES"
+echo "APPLY PATCHES ($TARGET)"
 echo "=============================================================="
 if [ "$SKIP_PATCHES" = "1" ]
 then
@@ -121,14 +133,19 @@ else
     git clean -q -fd
     for p in "$SRC_DIR"/src/patches/circle_*.diff
     do
-        echo "  $(basename "$p")"
+        base=$(basename "$p")
+        if [ "$base" = "circle_pi4_dual_xhci_patch.diff" ] && [ "$RASPI" != "4" ]
+        then
+            continue
+        fi
+        echo "  $base"
         patch -s -p1 < "$p"
     done
     "$SRC_DIR/tools/apply_atari800_patches.sh"
 fi
 
 echo "=============================================================="
-echo "BUILD CIRCLE-STDLIB for Raspberry Pi $RASPI"
+echo "BUILD CIRCLE-STDLIB for $TARGET (Raspberry Pi $RASPI)"
 echo "=============================================================="
 cd "$CIRCLE_STDLIB"
 find . -name config.cache -delete
@@ -150,19 +167,22 @@ do
     fi
 done
 
-# The ARM stub the Pi 4's firmware starts the 64-bit kernel with; built
-# from Circle's source (see Circle's boot/README, "FIQ support on
-# Raspberry Pi 4, 400, CM4").
-echo "=============================================================="
-echo "BUILD ARMSTUB"
-echo "=============================================================="
-make -C "$CIRCLE_HOME/boot" armstub64
+if [ "$RASPI" = "4" ]
+then
+    # The ARM stub the Pi 4's firmware starts the 64-bit kernel with; built
+    # from Circle's source (see Circle's boot/README, "FIQ support on
+    # Raspberry Pi 4, 400, CM4").
+    echo "=============================================================="
+    echo "BUILD ARMSTUB"
+    echo "=============================================================="
+    make -C "$CIRCLE_HOME/boot" armstub64
+fi
 
 echo "=============================================================="
-echo "BUILD KERNEL"
+echo "BUILD KERNEL ($TARGET)"
 echo "=============================================================="
 cd "$SRC_DIR"
 make clean >/dev/null
 make -j"$(nproc)"
 echo
-echo "Built $KERNEL for $BOARD"
+echo "Built $KERNEL for $TARGET"

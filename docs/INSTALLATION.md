@@ -2,19 +2,22 @@
 
 ## What you need
 
-- A Raspberry Pi 5, Raspberry Pi 500 or Raspberry Pi 500+
-- A microSD card (any size; BMA800XL itself needs only a few MB)
+- A Raspberry Pi 4 B / Pi 400 (`bm800rpi4`) **or** a Raspberry Pi 5 / Pi 500 / Pi 500+ (`bm800rpi5`)
+- A microSD card (any size; BM800Pad itself needs only a few MB)
 - An HDMI display
 - A USB keyboard and/or USB gamepad
 
 ## Prepare the SD card
 
-1. Build `build/sdcard/` yourself (see [BUILDING.md](BUILDING.md)) or download
-   the `bma800xl-rpi5-sdcard` artifact from GitHub Actions.
+1. Build `build/bm800rpi4/` or `build/bm800rpi5/` yourself (see [BUILDING.md](BUILDING.md))
+   or download the **`bm800rpi4`** (Pi 4) or **`bm800rpi5`** (Pi 5) artifact
+   from GitHub Actions.
 2. Format the SD card as FAT32.
-3. Copy the contents of `build/sdcard/` to the root of the card, so that
-   `kernel_2712.img`, the `bcm2712-*.dtb` files, `overlays/`, `firmware/`,
-   `config.txt`, and `cmdline.txt` are at the top level, not in a subfolder.
+3. Copy the contents of `build/bm800rpi4/` (for Pi 4) or `build/bm800rpi5/`
+   (for Pi 5) to the root of the card so the kernel (`kernel8-rpi4.img` +
+   `armstub8-rpi4.bin` for Pi 4, or `kernel_2712.img` for Pi 5), device trees,
+   `firmware/`, `config.txt`, and `cmdline.txt` are at the top level, not in a
+   subfolder.
 4. Copy your Atari files to the card. The `disks`, `programs`, `carts` and
    `tapes` folders are there for them, but any folder works.
 5. Put the card in the Pi, connect the display and keyboard, and switch on.
@@ -55,8 +58,9 @@ Management*.
 
 USB keyboards and gamepads can be plugged in and out while it runs.
 
-NTSC (60 Hz) is the default video system, and the Raspberry Pi 5 display
-driver automatically locks the HDMI refresh rate to the Atari's frame rate.
+NTSC (60 Hz) is the default video system, and the direct display driver
+automatically locks the HDMI refresh rate to the Atari's frame rate on both Pi 4
+and Pi 5.
 If you get no picture or want a PAL Atari, see
 [PAL and NTSC](USER_GUIDE.md#pal-and-ntsc) and
 [Troubleshooting](USER_GUIDE.md#troubleshooting) in the User Guide.
@@ -80,6 +84,7 @@ you have changed: `config.txt` and `cmdline.txt` if you edited them. Your settin
 (`bma800xl.cfg`, `atari800.cfg`, `wpa_supplicant.conf`), ROMs and Atari
 files are not in the release zip and stay as they are.
 
-With networking on, a new kernel (`kernel_2712.img`) can also be uploaded in
-the web UI's file manager and started with **Reboot**. Updates that change
-other files (device trees or `firmware/`) need the card in a computer.
+With networking on, a new kernel (`kernel8-rpi4.img` for `bm800rpi4` or
+`kernel_2712.img` for `bm800rpi5`) can also be uploaded in the web UI's file
+manager and started with **Reboot**. Updates that change other files (device
+trees or `firmware/`) need the card in a computer.

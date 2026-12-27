@@ -1,10 +1,11 @@
 #
-# Makefile for the BMA800XL kernel image (Raspberry Pi 4 B and Pi 400).
+# Makefile for the BM800Pad kernel images:
+#   - bm800rpi4 (Raspberry Pi 4 B and Pi 400 -> kernel8-rpi4.img + armstub8-rpi4.bin)
+#   - bm800rpi5 (Raspberry Pi 5, Pi 500 and Pi 500+ -> kernel_2712.img)
 #
-# Run ./make_all.sh once first; it builds circle-stdlib, armstub8-rpi4.bin,
-# and then kernel8-rpi4.img.
-# After that "make" rebuilds kernel8-rpi4.img.
-# ./build_sdcard.sh stages everything for the SD card in build/sdcard.
+# Run ./make_all.sh bm800rpi4 or ./make_all.sh bm800rpi5 once first; it builds
+# circle-stdlib and the kernel. After that "make" rebuilds the configured kernel.
+# ./build_sdcard.sh stages bm800rpi4 in build/bm800rpi4 and bm800rpi5 in build/bm800rpi5.
 #
 
 ROOT := $(CURDIR)
@@ -16,8 +17,8 @@ endif
 include third_party/circle-stdlib/Config.mk
 include $(CIRCLEHOME)/Config.mk
 
-ifneq ($(RASPPI),4)
-$(error This branch supports Raspberry Pi 4 only (got RASPPI=$(RASPPI)). Run ./clean_all.sh && ./make_all.sh)
+ifeq ($(filter 4 5,$(RASPPI)),)
+$(error Supported targets are bm800rpi4 (RASPPI=4) and bm800rpi5 (RASPPI=5), got RASPPI=$(RASPPI). Run ./clean_all.sh && ./make_all.sh bm800rpi4|bm800rpi5)
 endif
 
 BMA800XL_VERSION ?= $(shell tools/version.sh --semver)
@@ -58,12 +59,18 @@ else
 OBJS += src/update/update_stub.o
 endif
 
-# Raspberry Pi 4 display, sound, direct HVS/KMS driver, and V3D 4.2 GPU support.
+# Shared Pi 4 / Pi 5 display, sound, V3D GPU, and board-specific HVS/KMS drivers.
 OBJS += src/av/video.o src/av/sound.o src/av/hdmisound.o src/av/scaler.o \
         src/kms/common/filter.o src/kms/common/modes.o \
-        src/kms/pi4/dlist.o src/kms/pi4/hvs.o src/kms/pi4/display.o \
-        src/kms/pi4/phy.o src/kms/pi4/modeset.o \
         src/v3d/gpu.o src/v3d/draw.o src/v3d/crt.o src/v3d/shaders.o
+ifeq ($(RASPPI),4)
+OBJS += src/kms/pi4/dlist.o src/kms/pi4/hvs.o src/kms/pi4/display.o \
+        src/kms/pi4/phy.o src/kms/pi4/modeset.o
+else
+OBJS += src/kms/pi5/dlist.o src/kms/pi5/hvs.o src/kms/pi5/display.o \
+        src/kms/pi5/phy.o src/kms/pi5/modeset.o \
+        src/pi45/board.o src/pi45/fan.o
+endif
 
 # Smooth scaling and the CRT shader fallback are drawn by the ARM: -O3 lets
 # GCC turn their per-pixel loops into NEON code (tools/pi4scaler tests the same).

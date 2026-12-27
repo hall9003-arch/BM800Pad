@@ -18,40 +18,38 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #
-# Modified for BMA800XL from BMC64's build_test_update.sh: BMA800XL's names
-# and its VERSION file.
+# Makes build/<target>-update.zip from the card staged by build_sdcard.sh, to
+# test the updater.
 #
-# Makes build/bma800xl-update.zip from the card staged by build_sdcard.sh, to
-# test the updater. Copy it to the top folder of an SD card that runs a build
-# with the updater, then boot.
-#
-#   ./build_test_update.sh              label it one version above this source
-#   ./build_test_update.sh v1.4.4       label it with this version (lower =
-#                                       downgrade, same = repair)
-#
-# The zip holds exactly what is in build/sdcard; the version is only a label.
-# release/manifest_history.txt is not changed.
+#   ./build_test_update.sh <bm800rpi4|bm800rpi5> [version]
 #
 
 set -e
 
 SRC_DIR=$(cd "$(dirname "$0")" && pwd)
-STAGING_DIR="$SRC_DIR/build/sdcard"
-OUT="$SRC_DIR/build/bma800xl-update.zip"
+
+case "${1:-}" in
+    bm800rpi4|pi4) TARGET=bm800rpi4 ;;
+    bm800rpi5|pi5) TARGET=bm800rpi5 ;;
+    *) echo "Usage: $0 <bm800rpi4|bm800rpi5> [version]" >&2; exit 1 ;;
+esac
+
+STAGING_DIR="$SRC_DIR/build/$TARGET"
+OUT="$SRC_DIR/build/$TARGET-update.zip"
 
 if [ ! -d "$STAGING_DIR" ]
 then
-    echo "No staged card in $STAGING_DIR. Run ./build_sdcard.sh first." >&2
+    echo "No staged card in $STAGING_DIR. Run ./build_sdcard.sh $TARGET first." >&2
     exit 1
 fi
 
-VERSION="$1"
+VERSION="${2:-}"
 if [ -z "$VERSION" ]
 then
     SOURCE_VERSION=$("$SRC_DIR/tools/version.sh" --semver)
     if [[ ! "$SOURCE_VERSION" =~ ^([0-9]+\.[0-9]+\.)([0-9]+)$ ]]
     then
-        echo "Can't work out the next version from '$SOURCE_VERSION'; give one, e.g. v1.5.1" >&2
+        echo "Can't work out the next version from '$SOURCE_VERSION'; give one, e.g. v1.7.2" >&2
         exit 1
     fi
     VERSION="v${BASH_REMATCH[1]}$((BASH_REMATCH[2] + 1))"
@@ -61,6 +59,4 @@ python3 "$SRC_DIR/tools/update/gen_update_manifest.py" package \
     --stage "$STAGING_DIR" --version "$VERSION" --out "$OUT"
 python3 "$SRC_DIR/tools/update/gen_update_manifest.py" check "$OUT"
 
-echo "Copy $OUT to the top folder of the SD card (keep the name"
-echo "bma800xl-update.zip), then boot. The Web UI's Update page also takes it,"
-echo "after warning that it doesn't match a release on GitHub."
+echo "Copy $OUT to the top folder of the SD card as bma800xl-update.zip, then boot."

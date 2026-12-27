@@ -11,6 +11,8 @@ build/
 
 # Release archives
 bma800xl-*.zip
+bm800rpi4-*.zip
+bm800rpi5-*.zip
 
 # PC test harness
 tools/hostsim/build/
@@ -24,8 +26,7 @@ tools/v3dshader/*.spv
 sdcard_out/
 
 # Raspberry Pi firmware shipped on the SD card
-!sdcard/firmware/start.elf
-!sdcard/firmware/start4.elf
+!sdcard/bm800rpi4/firmware/start4.elf
 
 # Local files
 docs/a*/*.md

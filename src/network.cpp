@@ -104,11 +104,19 @@ static bool FileExists(const char *path) {
 
 static bool HasWifiFirmware(void) {
   static const char *const files[] = {
+#if RASPPI >= 5
+      // The Pi 5, 500 and 500+ (Circle's addon/wlan/firmware/Makefile:
+      // the 43455 files under the board's name).
+      "brcmfmac43455-sdio.raspberrypi,5-model-b.bin",
+      "brcmfmac43455-sdio.raspberrypi,5-model-b.txt",
+      "brcmfmac43455-sdio.raspberrypi,5-model-b.clm_blob",
+#else
       // Pi 4 B (CYW43455) and Pi 400 (CYW43456, Circle's addon/wlan/ether4330.c).
       "brcmfmac43455-sdio.bin",  "brcmfmac43455-sdio.clm_blob",
       "brcmfmac43455-sdio.txt",
       "brcmfmac43456-sdio.bin",  "brcmfmac43456-sdio.txt",
       "brcmfmac43456-sdio.clm_blob",
+#endif
   };
   for (unsigned i = 0; i < sizeof files / sizeof files[0]; i++) {
     char path[96];

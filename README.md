@@ -1,60 +1,60 @@
-# BM800Pad (BMA800XL for Raspberry Pi 5)
+# BM800Pad (`bm800rpi4` & `bm800rpi5`)
 
-BM800Pad is a bare metal Atari 800XL emulator for the Raspberry Pi 5 (Pi 5, Pi 500 and Pi 500+),
-based on [aminch/bma800xl](https://github.com/aminch/bma800xl) with NTSC set as the default. It runs
-the [atari800](https://github.com/atari800/atari800) emulator directly on the
+BM800Pad is a bare metal Atari 800XL emulator for the Raspberry Pi 4 and
+Raspberry Pi 5, based on [aminch/bma800xl](https://github.com/aminch/bma800xl)
+with NTSC set as the default, automatic Dual DE-9 joystick/paddle support, and
+dedicated GeeekPi DeskPi Lite case support. It runs the
+[atari800](https://github.com/atari800/atari800) emulator directly on the
 hardware, with no Linux underneath, using the same approach as
 [BMC64](https://github.com/randyrossi/bmc64) does for the Commodore 64.
 
-BMA800XL wouldn’t be possible without the hard work behind the open source projects 
-it builds on. Thanks to their authors and contributors for making that work available. 
-See [third-party](docs/THIRD_PARTY.md) acknowledgements for details.
+This repository builds **two separate, clean 64-bit SD card images** from a
+single codebase:
 
-- Boots straight into Atari BASIC
-- Frames locked to the display's refresh for perfectly smooth scrolling (50 Hz
-  for PAL, 60 Hz for NTSC), with the sound kept in step
+| Project / Target | Hardware | Output Folder | GeeekPi DeskPi Lite Case & USB Support |
+|------------------|----------|---------------|----------------------------------------|
+| **`bm800rpi4`** | Raspberry Pi 4 B, Pi 400 (`kernel8-rpi4.img` + `armstub8-rpi4.bin`) | `build/bm800rpi4/` | **DeskPi Lite Pi 4 (`DP-0009`)**: **all 6 USB ports** enabled out of the box — 4 rear USB-A ports (VL805 PCIe xHCI) + **2 front USB 2.0 ports** via BCM2711 internal USB-C xHCI (`otg_mode=1` enabled by default). See [docs/PI4.md](docs/PI4.md). |
+| **`bm800rpi5`** | Raspberry Pi 5, Pi 500, Pi 500+ (`kernel_2712.img`) | `build/bm800rpi5/` | **DeskPi Lite Pi 5 (`DP-0038`)**: **all 4 native USB ports** (`2× USB 3.0 + 2× USB 2.0`) via RP1 dual xHCI controllers, plus native front soft power/reset button and Armor Lite V5 active PWM fan control. *(Note: `DP-0038` has no front USB ports; see [docs/PI5.md](docs/PI5.md).)* |
+
+BMA800XL wouldn’t be possible without the hard work behind the open source
+projects it builds on. Thanks to their authors and contributors for making
+that work available. See [third-party](docs/THIRD_PARTY.md) acknowledgements
+for details.
+
+## Features
+
+- Boots straight into Atari BASIC (NTSC 60 Hz default)
+- Frames locked to the display's refresh for smooth scrolling (59.92 Hz NTSC,
+  49.86 Hz PAL), with sound kept in step
 - Low latency between input and picture/sound
+- CRT shader and smooth scaling on the V3D GPU (V3D 4.2 on Pi 4, V3D 7.1 on Pi 5)
 - No shutdown needed: just switch it off (disk writes are flushed every second)
-- Runs without any ROM files, using the free Altirra OS and BASIC built into
-  atari800; real Atari ROMs can be added
+- Runs without any ROM files using Altirra OS and BASIC; real Atari ROMs can be added
 - Emulates the 400/800, 1200XL, 800XL, 130XE, 320XE, XEGS and 5200
 - Disk images (ATR, ATX, XFD, DCM, PRO), programs (XEX, COM, EXE, BAS),
   cartridges (CAR, ROM, BIN) and tapes (CAS)
-- USB keyboards and gamepads, the numeric keypad as a joystick, and real
-  Atari joysticks wired to the GPIO header
-    - The [BMC joystick adapter](https://github.com/aminch/bmc-joy-pcb) works to connect original joysticks.
-- A BMA800XL menu (F1) for network, controllers, video and sound settings,
-  with atari800's own menus one item away for everything else
-- Optional Ethernet or Wi-Fi with Web UI: manage the SD card from a
-  browser (upload, download, edit config files, start programs, reboot)
-- The BMA800XL Updater: install a new release from its zip, with
-  the web UI or by copying it to the card, keeping the files you changed and
-  backing up the rest (see [docs/UPDATER.md](docs/UPDATER.md))
-
-## Supported hardware
-
-Raspberry Pi 5, Pi 500 and Pi 500+ (`kernel_2712.img`, 64-bit). Support for
-earlier Raspberry Pi models has been removed. Video and sound go out over
-HDMI, with the display run at the Atari's exact refresh rate (59.92 Hz for
-NTSC, 49.86 Hz for PAL) and CRT/smooth scaling rendered by the V3D 7.1 GPU.
-See [docs/PI5.md](docs/PI5.md).
+- USB keyboards, gamepads, mice and USB sticks across all board/case USB ports,
+  plus real Atari DE-9 joysticks and 4-paddle support via GPIO + RP2040 bridge
+  (`hardware/` and `firmware/rp2040_paddles/`)
+- BMA800XL menu (**F1**) for network, controllers, video and sound settings,
+  with atari800's own menus one item away
+- Optional Ethernet or Wi-Fi with Web UI and emulated 850 modem / FujiNet
 
 ## Getting started
 
 1. Format an SD card as FAT32.
-2. Copy the contents of a release zip (or of `build/sdcard/` after building) to
-   the root of the card.
-3. Put your Atari files on the card. The `disks`, `programs`, `carts` and
-   `tapes` folders are there for them, but any folder works.
-4. Boot the Pi with a USB keyboard connected. You get the BASIC `READY`
-   prompt. Press **F1** for the menu, then *Run Atari Program* or *Disk
-   Management* to load something.
+2. Copy the contents of the matching release zip or GitHub Actions artifact
+   (**`bm800rpi4`** for Pi 4, or **`bm800rpi5`** for Pi 5 — or `build/bm800rpi4/`
+   / `build/bm800rpi5/` after building locally) to the root of the card.
+3. Put your Atari files on the card (`disks/`, `programs/`, `carts/`, `tapes/`,
+   or any folder).
+4. Boot the Pi with a USB keyboard or gamepad connected. You get the BASIC
+   `READY` prompt. Press **F1** for the menu.
 
 NTSC (60 Hz) is the default video system. For a PAL Atari, see the
 [User Guide](docs/USER_GUIDE.md#pal-and-ntsc).
-[docs/INSTALLATION.md](docs/INSTALLATION.md) has more on preparing the card,
-ROMs and upgrading. All the documents are listed in
-[docs/README.md](docs/README.md).
+[docs/INSTALLATION.md](docs/INSTALLATION.md) has more on preparing the card
+and ROMs. All documents are listed in [docs/README.md](docs/README.md).
 
 ## Keys
 
@@ -74,63 +74,42 @@ ROMs and upgrading. All the documents are listed in
 
 Gamepads are joysticks 1 to 4: the D-pad or left stick moves, **A** fires,
 **B** is Space, **Y** is Return, **X** is Option, **Select**/**Start** are the
-Atari's Select/Start. **Home**, or **Select+Start** together, opens the menu,
-where the D-pad moves, **A** chooses and **B** goes back.
-
-See the [User Guide](docs/USER_GUIDE.md) for all the details, including the
-options in `cmdline.txt` and the GPIO joystick wiring.
-
-## Networking
-
-Over Ethernet or Wi-Fi (*Network* in the menu), BMA800XL offers:
-
-- **The web UI**: manage the SD card from a browser on your network. See
-  [Networking and the web UI](docs/USER_GUIDE.md#networking-and-the-web-ui).
-- **Calling BBSes**: an emulated 850 and modem (the R: device) lets terminal
-  programs such as Ice-T and BobTerm call telnet BBSes. See
-  [Calling BBSes](docs/NETWORKING.md).
+Atari's Select/Start. **Home**, or **Select+Start** together, opens the menu.
 
 ## Building
 
+```bash
+./build_sdcard.sh bm800rpi4   # stages Raspberry Pi 4 image in build/bm800rpi4/
+./build_sdcard.sh bm800rpi5   # stages Raspberry Pi 5 image in build/bm800rpi5/
+./build_sdcard.sh             # builds both bm800rpi4 and bm800rpi5
 ```
-./build_sdcard.sh
-```
 
-builds `kernel_2712.img` for the Raspberry Pi 5 and stages the SD card files
-in `build/sdcard/`. See [docs/BUILDING.md](docs/BUILDING.md).
-
-## Updating atari800
-
-The atari800 sources are used from a git submodule pinned to a
-release tag. Everything specific to BMA800XL lives in `src/`, so moving to a
-new atari800 release is usually a matter of changing the submodule and
-rebuilding. See [docs/UPDATING.md](docs/UPDATING.md).
+See [docs/BUILDING.md](docs/BUILDING.md) for full prerequisites and steps.
 
 ## How it fits together
 
 ```
-src/main.cpp, kernel.cpp   Circle kernel: USB, GPIO, SD card; runs atari800 on core 1
+src/main.cpp, kernel.cpp   Circle kernel: USB (dual xHCI on Pi 4, RP1 on Pi 5), GPIO, SD card
 src/network.cpp, webui/    Ethernet / Wi-Fi and the web UI, from BMC64
-src/update/                The BMA800XL Updater (disabled by default in updater.cfg)
 src/host.h                 What the kernel offers the emulator
-src/port/                  atari800's platform layer (PLATFORM_* functions),
-                           its config.h and the list of atari800 sources
+src/port/                  atari800's platform layer (PLATFORM_* functions)
 third_party/atari800       atari800 (submodule)
 third_party/circle-stdlib  Circle and newlib (submodule)
-src/av/                    Pi 5 video, ARM scaling / CRT fallback and HDMI sound
-src/v3d/                   Pi 5 V3D 7.1 GPU driver and CRT rendering
-src/kms/common/            Filter kernels and HDMI mode calculations
+src/av/                    Shared Pi 4 / Pi 5 video, ARM scaling / CRT fallback and HDMI/headphone sound
+src/v3d/                   Shared Pi 4 (V3D 4.2) & Pi 5 (V3D 7.1) GPU driver and CRT rendering
+src/kms/common/            Shared filter kernels and HDMI mode calculations
+src/kms/pi4/               Pi 4 direct display driver (docs/PI4.md)
 src/kms/pi5/               Pi 5 direct display driver (docs/PI5.md)
-src/pi45/                  Pi 5 power button and active cooler fan control
-tools/hostsim              Runs the emulator port on a PC for testing
-tools/pi4scaler            Tests ARM scaling and CRT rendering on a PC
-tools/pi4kms               Tests Pi 5 display driver calculations on a PC
+src/pi45/                  Pi 5 native power button and active cooler PWM fan control
+sdcard/bm800rpi4/          Pi 4 firmware, config.txt (otg_mode=1 enabled), README
+sdcard/bm800rpi5/          Pi 5 device trees/overlays, config.txt, README
+hardware/                  Dual DE-9 joystick/paddle HAT PCB & 3D-printable case
+firmware/rp2040_paddles/   Waveshare RP2040-Zero 4-paddle UART bridge firmware
+tools/                     PC test harnesses (hostsim, pi4scaler, pi4kms, update)
 ```
 
 ## Licence
 
 BMA800XL is free software under the GNU General Public License version 3. See
-[LICENSE](LICENSE). 
-
-It includes software from other projects under their own
+[LICENSE](LICENSE). It includes software from other projects under their own
 licences. See [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).

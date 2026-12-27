@@ -13,7 +13,7 @@ Patches are applied to the submodule revisions pinned by circle-stdlib v21
 | Patch | Description |
 | --- | --- |
 | `circle_bolt_keyboard_patch.diff` | Adds Logitech Bolt keyboard receiver support (from BMC64). |
-| `circle_pi4_dual_xhci_patch.diff` | Allows Circle on Raspberry Pi 4 to run both the external PCIe/VL805 xHCI controller (`nDevice = 0`, 32-byte contexts) and the BCM2711 internal USB-C xHCI controller (`nDevice = 1`, 64-byte contexts, direct DMA) simultaneously, enabling the GeeekPi DeskPi Lite case's 2 front USB ports alongside the 4 rear USB-A ports when `otg_mode=1` is set in `config.txt`. |
+| `circle_pi4_dual_xhci_patch.diff` | Applied on `bm800rpi4` (Raspberry Pi 4) only. Allows Circle on Raspberry Pi 4 to run both the external PCIe/VL805 xHCI controller (`nDevice = 0`, 32-byte contexts) and the BCM2711 internal USB-C xHCI controller (`nDevice = 1`, 64-byte contexts, direct DMA) simultaneously, enabling the GeeekPi DeskPi Lite (`DP-0009`) case's 2 front USB 2.0 ports alongside the 4 rear USB-A ports when `otg_mode=1` is set in `config.txt`. |
 | `circle_sysconfig_patch.diff` | Enables multi-core support and the USB FIQ in `sysconfig.h`, and saves floating point registers on interrupts. From BMC64's `circle_patch.diff`. |
 | `circle_tcp_receive_window_patch.diff` | Adds `CTCPConnection::SetReceiveWindow()`, which sets the TCP receive window, in segments, for connections opened after it (1 to 44; Circle's default is 10). BMA800XL uses 10 on Ethernet and 44 (64,240 bytes, the largest that fits without window scaling) on Wi-Fi, for faster web UI uploads. From BMC64. |
 

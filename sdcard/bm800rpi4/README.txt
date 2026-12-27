@@ -1,5 +1,5 @@
-BMA800XL - bare metal Atari 800XL emulator for the Raspberry Pi 4
-=================================================================
+bm800rpi4 - bare metal Atari 800XL emulator for Raspberry Pi 4
+==============================================================
 
 Copy everything here to the root of a FAT32 SD card and boot a Raspberry
 Pi 4 B or Pi 400 from it, with a USB keyboard or gamepad connected.
@@ -15,6 +15,11 @@ the machine and save states.
   Keypad        Joystick 1 (8 2 4 6 to move, 0 or 5 to fire)
 
 Gamepads: D-pad and A to fire, Home (or Select+Start) for the menu.
+
+GeeekPi DeskPi Lite (Pi 4, DP-0009) & USB ports:
+All 6 USB ports work out of the box (the 4 native rear USB-A ports via the
+VL805 PCIe xHCI controller plus the 2 front USB 2.0 ports via the BCM2711
+internal USB-C xHCI controller with otg_mode=1 enabled in config.txt).
 
 Real Atari DE-9 controllers (GPIO): gpio_joysticks=1, joy1_mode=auto and
 joy2_mode=auto are enabled in cmdline.txt for GPIO Port 1 (Bank 1: GPIO

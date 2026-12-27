@@ -18,9 +18,10 @@
 // USB handlers, Run and the Circle device members) come from it and
 // viceapp.h; the rest is BMA800XL's.
 //
-// The Circle kernel for BMA800XL (Raspberry Pi 4): brings up the hardware,
-// then runs the atari800 emulator on core 1 while core 0 services USB and
-// cores 2 and 3 assist with video scaling/CRT rendering.
+// The Circle kernel for BM800Pad (bm800rpi4 for Raspberry Pi 4 and bm800rpi5
+// for Raspberry Pi 5): brings up the hardware, then runs the atari800 emulator
+// on core 1 while core 0 services USB and cores 2 and 3 assist with video
+// scaling/CRT rendering.
 //
 
 #ifndef BMA800XL_KERNEL_H_
@@ -59,8 +60,8 @@
 #include "logging.h"
 #include "options.h"
 
-// Display and sound through Circle's framebuffer, Pi 4 HVS/KMS, V3D 4.2 GPU
-// and HDMI/headphone sound drivers (src/av/, src/kms/pi4/, src/v3d/).
+// Display and sound through Circle's framebuffer, Pi 4 / Pi 5 HVS/KMS, V3D
+// 4.2 / 7.1 GPU and HDMI/headphone sound drivers (src/av/, src/kms/, src/v3d/).
 #include "av/sound.h"
 #include "av/video.h"
 #include "v3d/crt.h"

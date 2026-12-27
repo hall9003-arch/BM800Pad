@@ -18,35 +18,40 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #
-# Modified for BMA800XL from BMC64's check_release_files.sh: BMA800XL's
-# release files, and --release, which also refuses a kernel built with
-# uncommitted changes.
+# Checks that a staged SD card for bm800rpi4 (build/bm800rpi4) or bm800rpi5
+# (build/bm800rpi5) has everything a release needs and no stray files from the
+# other board. --release also refuses a kernel built with uncommitted changes.
 #
-# Checks that a staged SD card (build_sdcard.sh's build/sdcard by default)
-# has everything a release needs, as BMC64's check_release_files.sh does.
-# build_sdcard.sh runs it at the end; the release workflow runs it with
-# --release, which also refuses a kernel built with uncommitted changes.
-#
-#   ./check_release_files.sh [--release] [RELEASE_DIRECTORY]
+#   ./check_release_files.sh [--release] <bm800rpi4|bm800rpi5> [RELEASE_DIRECTORY]
 #
 
 SRC_DIR=$(cd "$(dirname "$0")" && pwd)
 
-# Raspberry Pi 4 B and Pi 400 (64-bit) kernel.
-KERNELS=(
-    "kernel8-rpi4.img"
-)
+RELEASE=0
+if [ "${1:-}" = "--release" ]
+then
+    RELEASE=1
+    shift
+fi
 
-# Files that must be there and not empty.
-REQUIRED_FILES=(
-    # Raspberry Pi 4 firmware, device trees, ARM stub and settings
-    "start4.elf"
-    "fixup4.dat"
-    "bcm2711-rpi-4-b.dtb"
-    "bcm2711-rpi-400.dtb"
-    "armstub8-rpi4.bin"
+if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]
+then
+    echo "Usage: $0 [--release] <bm800rpi4|bm800rpi5> [RELEASE_DIRECTORY]" >&2
+    exit 2
+fi
+
+case "$1" in
+    bm800rpi4|pi4) TARGET=bm800rpi4 ;;
+    bm800rpi5|pi5) TARGET=bm800rpi5 ;;
+    *) echo "Usage: $0 [--release] <bm800rpi4|bm800rpi5> [RELEASE_DIRECTORY]" >&2; exit 2 ;;
+esac
+shift
+
+RELEASE_DIRECTORY=${1:-$SRC_DIR/build/$TARGET}
+RELEASE_DIRECTORY=${RELEASE_DIRECTORY%/}
+
+COMMON_FILES=(
     "COPYING.linux"
-    "LICENCE.broadcom"
     "config.txt"
     "cmdline.txt"
 
@@ -68,13 +73,7 @@ REQUIRED_FILES=(
     "licenses/GCC-Runtime.txt"
     "wpa_supplicant.conf.example"
 
-    # Pi 4 B (43455) and Pi 400 (43456) Wi-Fi firmware and redistribution licences
-    "firmware/brcmfmac43455-sdio.bin"
-    "firmware/brcmfmac43455-sdio.clm_blob"
-    "firmware/brcmfmac43455-sdio.txt"
-    "firmware/brcmfmac43456-sdio.bin"
-    "firmware/brcmfmac43456-sdio.clm_blob"
-    "firmware/brcmfmac43456-sdio.txt"
+    # Wi-Fi firmware licences
     "firmware/LICENCE.broadcom_bcm43xx"
     "firmware/LICENCE.cypress"
     "firmware/LICENCE.synaptics"
@@ -88,21 +87,52 @@ REQUIRED_FILES=(
     "ROM/README.txt"
 )
 
-RELEASE=0
-if [ "${1:-}" = "--release" ]
+if [ "$TARGET" = "bm800rpi4" ]
 then
-    RELEASE=1
-    shift
+    KERNELS=("kernel8-rpi4.img")
+    BOARD_FILES=(
+        "start4.elf"
+        "fixup4.dat"
+        "bcm2711-rpi-4-b.dtb"
+        "bcm2711-rpi-400.dtb"
+        "armstub8-rpi4.bin"
+        "LICENCE.broadcom"
+        "firmware/brcmfmac43455-sdio.bin"
+        "firmware/brcmfmac43455-sdio.clm_blob"
+        "firmware/brcmfmac43455-sdio.txt"
+        "firmware/brcmfmac43456-sdio.bin"
+        "firmware/brcmfmac43456-sdio.clm_blob"
+        "firmware/brcmfmac43456-sdio.txt"
+    )
+    FORBIDDEN_FILES=(
+        "kernel_2712.img"
+        "bcm2712-rpi-5-b.dtb"
+        "bcm2712d0-rpi-5-b.dtb"
+        "bcm2712-rpi-500.dtb"
+        "overlays/bcm2712d0.dtbo"
+    )
+else
+    KERNELS=("kernel_2712.img")
+    BOARD_FILES=(
+        "bcm2712-rpi-5-b.dtb"
+        "bcm2712d0-rpi-5-b.dtb"
+        "bcm2712-rpi-500.dtb"
+        "overlays/bcm2712d0.dtbo"
+        "firmware/brcmfmac43455-sdio.raspberrypi,5-model-b.bin"
+        "firmware/brcmfmac43455-sdio.raspberrypi,5-model-b.clm_blob"
+        "firmware/brcmfmac43455-sdio.raspberrypi,5-model-b.txt"
+    )
+    FORBIDDEN_FILES=(
+        "kernel8-rpi4.img"
+        "armstub8-rpi4.bin"
+        "start4.elf"
+        "fixup4.dat"
+        "bcm2711-rpi-4-b.dtb"
+        "bcm2711-rpi-400.dtb"
+    )
 fi
 
-if [ "$#" -gt 1 ]
-then
-    echo "Usage: $0 [--release] [RELEASE_DIRECTORY]" >&2
-    exit 2
-fi
-
-RELEASE_DIRECTORY=${1:-$SRC_DIR/build/sdcard}
-RELEASE_DIRECTORY=${RELEASE_DIRECTORY%/}
+REQUIRED_FILES=("${COMMON_FILES[@]}" "${BOARD_FILES[@]}")
 
 # The updater's manifest when the updater is built in (updater.cfg).
 if [ "$(python3 "$SRC_DIR/tools/update/updater_cfg.py" kernel)" = "yes" ]
@@ -127,6 +157,15 @@ do
     elif [ ! -s "$RELEASE_DIRECTORY/$required_file" ]
     then
         echo "Empty: $required_file"
+        problems=1
+    fi
+done
+
+for forbidden_file in "${FORBIDDEN_FILES[@]}"
+do
+    if [ -e "$RELEASE_DIRECTORY/$forbidden_file" ]
+    then
+        echo "Unexpected file from another board: $forbidden_file"
         problems=1
     fi
 done
@@ -192,8 +231,8 @@ fi
 
 if [ "$problems" -ne 0 ]
 then
-    echo "Release files in $RELEASE_DIRECTORY are not complete." >&2
+    echo "Release files for $TARGET in $RELEASE_DIRECTORY are not complete." >&2
     exit 1
 fi
 
-echo "Release files in $RELEASE_DIRECTORY are complete."
+echo "Release files for $TARGET in $RELEASE_DIRECTORY are complete."

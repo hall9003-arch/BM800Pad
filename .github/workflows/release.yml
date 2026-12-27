@@ -1,8 +1,8 @@
 name: Release
 
-# Pushing a tag starting with v (v1.0.0) builds the Raspberry Pi 4 SD card
-# files and creates a draft release with them. The tag must match the VERSION
-# file.
+# Pushing a tag starting with v (v1.0.0) builds separate clean SD card zips
+# for bm800rpi4 (Raspberry Pi 4) and bm800rpi5 (Raspberry Pi 5) and creates
+# a draft release with both. The tag must match the VERSION file.
 
 on:
   push:
@@ -72,19 +72,25 @@ jobs:
           path: ~/.cache/bma800xl/toolchains
           key: arm-gnu-toolchain-15.2.rel1-aarch64-none-elf
 
-      - name: Build Raspberry Pi 4 SD card files
-        run: ./build_sdcard.sh pi4 --skip-tests
+      - name: Build bm800rpi4 and bm800rpi5 SD card files
+        run: ./build_sdcard.sh all --skip-tests
 
-      - name: Check the release files
-        run: ./check_release_files.sh --release
+      - name: Check release files
+        run: |
+          ./check_release_files.sh --release bm800rpi4
+          ./check_release_files.sh --release bm800rpi5
 
-      - name: Zip the SD card files
-        run: cd build/sdcard && zip -r "../../bma800xl-rpi4-${{ github.ref_name }}.zip" .
+      - name: Zip SD card files
+        run: |
+          (cd build/bm800rpi4 && zip -r "../../bm800rpi4-${{ github.ref_name }}.zip" .)
+          (cd build/bm800rpi5 && zip -r "../../bm800rpi5-${{ github.ref_name }}.zip" .)
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: BMA800XL Raspberry Pi 4 ${{ github.ref_name }}
-          files: bma800xl-rpi4-${{ github.ref_name }}.zip
+          name: BM800Pad (bm800rpi4 & bm800rpi5) ${{ github.ref_name }}
+          files: |
+            bm800rpi4-${{ github.ref_name }}.zip
+            bm800rpi5-${{ github.ref_name }}.zip
           generate_release_notes: false
           draft: true

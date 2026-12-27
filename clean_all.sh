@@ -19,23 +19,20 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #
-# Modified for BMA800XL from BMC64's clean_all.sh: rewritten for BMA800XL:
-# also resets atari800, and --keep-sdcard.
-#
 # Cleans everything: the kernel, the compiled atari800 library, the SD card
-# staging folder, and the third party builds inside circle-stdlib (which is
-# also reset to its pinned revision, undoing src/patches/). atari800 is
-# reset too.
+# staging folders (build/bm800rpi4, build/bm800rpi5), and the third-party
+# builds inside circle-stdlib (which is also reset to its pinned revision,
+# undoing src/patches/). atari800 is reset too.
 #
 #   ./clean_all.sh [--keep-sdcard]
 #
-# --keep-sdcard keeps build/sdcard, so build_sdcard.sh can clean between
-# boards while it fills the card.
+# --keep-sdcard keeps staged SD card folders (build/bm800rpi4, build/bm800rpi5),
+# so build_sdcard.sh can clean third-party builds between boards.
 #
 
-if [ ! -f sdcard/config.txt ]
+if [ ! -f sdcard/cmdline.txt ]
 then
-    echo "Must be run from the BMA800XL root directory." >&2
+    echo "Must be run from the BM800Pad root directory." >&2
     exit 1
 fi
 
@@ -55,7 +52,12 @@ then
 fi
 if [ "$KEEP_SDCARD" -eq 1 ]
 then
-    find build -mindepth 1 -maxdepth 1 ! -name sdcard -exec rm -rf {} + 2>/dev/null
+    if [ -d build ]
+    then
+        find build -mindepth 1 -maxdepth 1 \
+            ! -name bm800rpi4 ! -name bm800rpi5 ! -name sdcard \
+            -exec rm -rf {} + 2>/dev/null
+    fi
 else
     rm -rf build
 fi

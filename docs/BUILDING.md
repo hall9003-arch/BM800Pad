@@ -28,34 +28,40 @@ or, in an existing clone, `git submodule update --init --recursive`.
 
 ## Building an SD card
 
-```
-./build_sdcard.sh
+```bash
+./build_sdcard.sh bm800rpi4   # stages Raspberry Pi 4 image in build/bm800rpi4/
+./build_sdcard.sh bm800rpi5   # stages Raspberry Pi 5 image in build/bm800rpi5/
+./build_sdcard.sh             # builds both bm800rpi4 and bm800rpi5
 ```
 
-builds `kernel_2712.img` for the Raspberry Pi 5, Pi 500 and Pi 500+ from clean
-and stages the boot partition in `build/sdcard`. Copy the contents of that
-folder to the root of a FAT32 formatted SD card.
+Each target builds cleanly from scratch and stages its FAT32 boot partition in
+its own folder (`build/bm800rpi4/` for Raspberry Pi 4 B / Pi 400 and
+`build/bm800rpi5/` for Raspberry Pi 5 / Pi 500 / Pi 500+). Copy the contents of
+the matching folder to the root of a FAT32 formatted SD card.
 
-While developing, `./build_sdcard.sh --skip-patches` keeps the third party
-libraries already built and only rebuilds the kernel, which takes seconds.
-With [networking](USER_GUIDE.md#networking-and-the-web-ui) on, a new kernel
-can then be uploaded to the Pi from the web UI and the Pi rebooted from
-there, without touching the SD card.
+While developing, `./build_sdcard.sh bm800rpi4 --skip-patches` (or `bm800rpi5`)
+keeps the third-party libraries already built for that board and only rebuilds
+the kernel, which takes seconds. With
+[networking](USER_GUIDE.md#networking-and-the-web-ui) on, a new kernel can then
+be uploaded to the Pi from the web UI and the Pi rebooted from there, without
+touching the SD card.
 
 ## The individual steps
 
 1. `./clean_all.sh` cleans everything, including the third party builds,
    and resets Circle to its pinned revision.
-2. `./make_all.sh [--skip-patches]` applies `src/patches/` to Circle, builds
-   circle-stdlib (Circle, newlib and Mbed TLS) and the Circle addons for the
-   Raspberry Pi 5, then builds `kernel_2712.img` (64-bit). It only needs
-   running again after `clean_all.sh` or a change to the patches or
-   circle-stdlib.
-3. `source get_gnu_toolchain.sh && make` rebuilds just the kernel.
-4. `./make_wifi_firmware.sh DIR` puts the Pi 5 Wi-Fi firmware in
-   `DIR/firmware` (`build_sdcard.sh` does this).
+2. `./make_all.sh <bm800rpi4|bm800rpi5> [--skip-patches]` applies `src/patches/`
+   to Circle (including `circle_pi4_dual_xhci_patch.diff` for `bm800rpi4`),
+   builds circle-stdlib (Circle, newlib and Mbed TLS) and the Circle addons,
+   then builds `kernel8-rpi4.img` + `armstub8-rpi4.bin` (`bm800rpi4`) or
+   `kernel_2712.img` (`bm800rpi5`). It only needs running again after
+   `clean_all.sh` or when switching boards.
+3. `source get_gnu_toolchain.sh && make` rebuilds just the configured kernel.
+4. `./make_wifi_firmware.sh <bm800rpi4|bm800rpi5> DIR` puts that board's Wi-Fi
+   firmware in `DIR/firmware` (`build_sdcard.sh` does this).
 
-See [PI5.md](PI5.md) for details of the Pi 5 hardware drivers.
+See [PI4.md](PI4.md) and [PI5.md](PI5.md) for details of each board's hardware
+drivers and GeeekPi DeskPi Lite case support.
 
 ## Testing on a PC
 
@@ -170,7 +176,8 @@ release), and boot.
 | `src/port/config.h`          | atari800's build configuration              |
 | `src/port/atari800.mk`       | Which atari800 sources are built            |
 | `src/patches/`               | Changes applied to Circle by `make_all.sh`  |
-| `sdcard/`                    | Files for the SD card                       |
+| `sdcard/bm800rpi4/`          | Pi 4 firmware, `config.txt` (`otg_mode=1` enabled), README |
+| `sdcard/bm800rpi5/`          | Pi 5 device trees/overlays, `config.txt`, README |
 | `third_party/atari800`       | atari800 (submodule)                        |
 | `third_party/circle-stdlib`  | Circle and newlib (submodule)               |
 | `third_party/libpng`         | libpng, built with PNG reading disabled (submodule) |
