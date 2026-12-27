@@ -71,6 +71,27 @@ below.
 - `hdmi`.
 - `headphones`: the Pi 4 B's 3.5 mm jack. The Pi 400 has none.
 
+## Front USB ports (GeeekPi DeskPi Lite / USB-C OTG host)
+
+The GeeekPi DeskPi Lite case for the Raspberry Pi 4 wires its 2 front USB 2.0
+ports through an internal hub to the Pi 4's USB-C OTG port. Under Linux this
+is enabled with `dtoverlay=dwc2,dr_mode=host`; on bare metal BMA800XL uses
+the BCM2711's internal xHCI USB 2.0 host controller alongside the standard
+4 rear USB-A ports (VL805).
+
+To enable the 2 front USB ports, uncomment `otg_mode=1` in `config.txt` and
+reboot:
+
+```ini
+otg_mode=1
+```
+
+By default (`usb_otg=auto`), BMA800XL automatically initializes the internal
+USB-C xHCI controller whenever `otg_mode=1` is enabled in `config.txt`, so
+all 6 USB ports (4 rear + 2 front) work together with hot-plug support. Set
+`usb_otg=0` in `cmdline.txt` or `bma800xl.cfg` to disable the internal
+controller without changing `config.txt`.
+
 ## Shut Down
 
 *Shut Down* (menu, web UI, or a keyboard's power key, which is Fn+F10 on

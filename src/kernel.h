@@ -50,6 +50,9 @@
 #include <circle/usb/usbgamepad.h>
 #include <circle/usb/usbhcidevice.h>
 #include <circle/usb/usbkeyboard.h>
+#if RASPPI == 4 && !defined(USE_XHCI_INTERNAL)
+#include <circle/usb/xhcisharedmemallocator.h>
+#endif
 #include <fatfs/ff.h>
 
 #include "host.h"
@@ -184,7 +187,13 @@ private:
   // in when it is first used, and again after it has been pulled out or
   // swapped (Circle's addon/fatfs/diskio.cpp drops a removed device).
   FATFS mUSBFileSystem[HOST_USB_STICKS];
+#if RASPPI == 4 && !defined(USE_XHCI_INTERNAL)
+  CXHCISharedMemAllocator mUSBSharedMem;
   CUSBHCIDevice mUSBHCI;
+  CXHCIDevice mUSBHCIInternal;
+#else
+  CUSBHCIDevice mUSBHCI;
+#endif
   CConsole mConsole;
   CEmulatorCore mEmulatorCore;
 
@@ -246,6 +255,9 @@ private:
   unsigned m_USBSticks;  // sticks plugged in since boot
 
   bool m_bUSBReady;
+#if RASPPI == 4 && !defined(USE_XHCI_INTERNAL)
+  bool m_bUSBInternalReady;
+#endif
   bool m_bGPIOJoysticks;
   CGPIOPin *m_pJoyPins[2][5];
 

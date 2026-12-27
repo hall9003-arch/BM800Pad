@@ -51,6 +51,109 @@ void bma800xl_main(void);
 
 static const char FromKernel[] = "bma800xl";
 
+#if RASPPI == 4 && !defined(USE_XHCI_INTERNAL)
+static char AsciiLower(char c) {
+  return (c >= 'A' && c <= 'Z') ? (char)(c + ('a' - 'A')) : c;
+}
+
+static bool AsciiEqI(const char *a, const char *b) {
+  while (*a != '\0' && *b != '\0') {
+    if (AsciiLower(*a++) != AsciiLower(*b++)) {
+      return false;
+    }
+  }
+  return *a == *b;
+}
+
+static bool AsciiStartsWithI(const char *s, const char *prefix) {
+  while (*prefix != '\0') {
+    if (AsciiLower(*s++) != AsciiLower(*prefix++)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+static char *TrimSpaces(char *s) {
+  while (*s == ' ' || *s == '\t') {
+    s++;
+  }
+  char *end = s + strlen(s);
+  while (end > s && (end[-1] == ' ' || end[-1] == '\t' || end[-1] == '\r' ||
+                     end[-1] == '\n')) {
+    *--end = '\0';
+  }
+  return s;
+}
+
+// Inspects SD:/config.txt for an active otg_mode=1 setting that instructs the
+// Pi 4 firmware to route the USB-C OTG port to the BCM2711 internal xHCI USB
+// 2.0 host controller (used by the GeeekPi DeskPi Lite case's 2 front USB
+// ports). Also notes if a Linux-only dtoverlay=dwc2 line is present.
+static bool ReadConfigTxtOtgMode(bool *saw_dwc2) {
+  *saw_dwc2 = false;
+  FIL file;
+  if (f_open(&file, "SD:/config.txt", FA_READ) != FR_OK) {
+    return false;
+  }
+
+  bool is_pi400 = CMachineInfo::Get()->GetMachineModel() == MachineModel400;
+  bool section_applies = true;
+  bool otg_mode = false;
+  char line[160];
+  while (f_gets(line, sizeof line, &file) != 0) {
+    // Drain the remainder of an overlong line so its tail is not parsed as
+    // a separate directive.
+    size_t len = strlen(line);
+    if (len == sizeof line - 1 && line[len - 1] != '\n') {
+      char discard[64];
+      while (f_gets(discard, sizeof discard, &file) != 0) {
+        size_t dlen = strlen(discard);
+        if (dlen > 0 && discard[dlen - 1] == '\n') {
+          break;
+        }
+      }
+    }
+
+    char *hash = strchr(line, '#');
+    if (hash != 0) {
+      *hash = '\0';
+    }
+    char *p = TrimSpaces(line);
+    if (*p == '\0') {
+      continue;
+    }
+    if (*p == '[') {
+      char *close = strchr(p, ']');
+      if (close != 0) {
+        *close = '\0';
+        char *sec = TrimSpaces(p + 1);
+        section_applies = AsciiEqI(sec, "all") || AsciiEqI(sec, "pi4") ||
+                          (is_pi400 && AsciiEqI(sec, "pi400"));
+      }
+      continue;
+    }
+    if (!section_applies) {
+      continue;
+    }
+    char *eq = strchr(p, '=');
+    if (eq == 0) {
+      continue;
+    }
+    *eq++ = '\0';
+    char *key = TrimSpaces(p);
+    char *val = TrimSpaces(eq);
+    if (AsciiEqI(key, "otg_mode")) {
+      otg_mode = strcmp(val, "1") == 0;
+    } else if (AsciiEqI(key, "dtoverlay") && AsciiStartsWithI(val, "dwc2")) {
+      *saw_dwc2 = true;
+    }
+  }
+  f_close(&file);
+  return otg_mode;
+}
+#endif
+
 // FatFs volumes of the USB sticks umsd1..umsd3 (Circle's
 // addon/fatfs/ffconf.h FF_VOLUME_STRS and diskio.cpp).
 static const char *const kUSBVolume[HOST_USB_STICKS] = {"USB:", "USB2:", "USB3:"};
@@ -132,11 +235,24 @@ CKernel::CKernel(void)
       mLog(&mSerial), mTimer(&mInterrupt), mLogger(mKernelOptions.GetLogLevel(), &mTimer),
       mGPIOManager(&mInterrupt),
       mEMMC(&mInterrupt, &mTimer, &mActLED),
-      mUSBHCI(&mInterrupt, &mTimer, TRUE), mConsole(&mSerial, &mLog),
+#if RASPPI == 4 && !defined(USE_XHCI_INTERNAL)
+      mUSBSharedMem(
+          CMemorySystem::GetCoherentPage(COHERENT_SLOT_XHCI_START),
+          CMemorySystem::GetCoherentPage(COHERENT_SLOT_XHCI_END) + PAGE_SIZE - 1),
+      mUSBHCI(&mInterrupt, &mTimer, TRUE, 0, &mUSBSharedMem),
+      mUSBHCIInternal(&mInterrupt, &mTimer, TRUE, 1, &mUSBSharedMem),
+#else
+      mUSBHCI(&mInterrupt, &mTimer, TRUE),
+#endif
+      mConsole(&mSerial, &mLog),
       mEmulatorCore(CMemorySystem::Get()),
       m_MergedModifiers(0),
       m_KeyQueueHead(0), m_KeyQueueTail(0), m_USBSticks(0),
-      m_bUSBReady(false), m_bGPIOJoysticks(false), m_bGPIOPaddles(false),
+      m_bUSBReady(false),
+#if RASPPI == 4 && !defined(USE_XHCI_INTERNAL)
+      m_bUSBInternalReady(false),
+#endif
+      m_bGPIOJoysticks(false), m_bGPIOPaddles(false),
       m_PaddleParseState(0), m_GpioPaddlesLastTicks(0), m_GpioPaddlesPacked(0) {
   s_pThis = this;
   for (unsigned i = 0; i < HOST_USB_STICKS; i++) {
@@ -239,14 +355,46 @@ bool CKernel::Initialize(void) {
     mLogger.Write(FromKernel, LogNotice, "Initializing USB");
     if (mUSBHCI.Initialize()) {
       m_bUSBReady = true;
+    } else {
+      mLogger.Write(FromKernel, LogWarning,
+                    "USB initialization failed; continuing without primary USB");
+    }
+#if RASPPI == 4 && !defined(USE_XHCI_INTERNAL)
+    const char *usb_otg = mOptions.Get("usb_otg", "auto");
+    bool enable_otg = false;
+    bool saw_dwc2 = false;
+    if (strcmp(usb_otg, "auto") == 0) {
+      enable_otg = ReadConfigTxtOtgMode(&saw_dwc2);
+      if (!enable_otg && saw_dwc2) {
+        mLogger.Write(FromKernel, LogWarning,
+                      "config.txt has dtoverlay=dwc2 (Linux-only); uncomment "
+                      "otg_mode=1 in config.txt for front USB / USB-C host");
+      }
+    } else {
+      enable_otg = mOptions.GetBool("usb_otg", false);
+    }
+    if (enable_otg) {
+      mLogger.Write(FromKernel, LogNotice,
+                    "Initializing internal USB-C xHCI (front USB / OTG)");
+      if (mUSBHCIInternal.Initialize()) {
+        m_bUSBInternalReady = true;
+      } else {
+        mLogger.Write(FromKernel, LogWarning,
+                      "Internal USB-C xHCI initialization failed (ensure "
+                      "otg_mode=1 is set in config.txt); continuing");
+      }
+    }
+#endif
+    bool usb_any = m_bUSBReady;
+#if RASPPI == 4 && !defined(USE_XHCI_INTERNAL)
+    usb_any = usb_any || m_bUSBInternalReady;
+#endif
+    if (usb_any) {
       for (unsigned i = 0; i < HOST_USB_STICKS; i++) {
         if (f_mount(&mUSBFileSystem[i], kUSBVolume[i], 0) != FR_OK) {
           mLogger.Write(FromKernel, LogError, "Cannot mount %s", kUSBVolume[i]);
         }
       }
-    } else {
-      mLogger.Write(FromKernel, LogWarning,
-                    "USB initialization failed; continuing without USB");
     }
   } else {
     mLogger.Write(FromKernel, LogNotice, "USB disabled (usb=0)");
@@ -302,10 +450,16 @@ bool CKernel::Initialize(void) {
 }
 
 void CKernel::UpdateUSBPlugAndPlay(void) {
-  if (!m_bUSBReady) {
-    return;
+  bool updated = false;
+  if (m_bUSBReady && mUSBHCI.UpdatePlugAndPlay()) {
+    updated = true;
   }
-  if (mUSBHCI.UpdatePlugAndPlay()) {
+#if RASPPI == 4 && !defined(USE_XHCI_INTERNAL)
+  if (m_bUSBInternalReady && mUSBHCIInternal.UpdatePlugAndPlay()) {
+    updated = true;
+  }
+#endif
+  if (updated) {
     SetupUSBKeyboards();
     SetupUSBGamePads();
     SetupUSBMice();
@@ -314,7 +468,11 @@ void CKernel::UpdateUSBPlugAndPlay(void) {
 }
 
 TShutdownMode CKernel::Run(void) {
-  if (m_bUSBReady) {
+  bool usb_any = m_bUSBReady;
+#if RASPPI == 4 && !defined(USE_XHCI_INTERNAL)
+  usb_any = usb_any || m_bUSBInternalReady;
+#endif
+  if (usb_any) {
     SetupUSBKeyboards();
     SetupUSBGamePads();
     SetupUSBMice();

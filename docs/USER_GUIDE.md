@@ -427,6 +427,7 @@ edited from the web UI.
 | `webui_pin`         | digits                       | none     | PIN for the web UI |
 | `timezone`          | minutes east of UTC          | `0`      | Time zone for the network clock |
 | `usbpowerdelay`     | milliseconds                 | Circle's | Circle: wait for USB devices to power up (by default 300 ms, 510 ms behind a hub) |
+| `usb_otg`           | `auto`, `0`, `1`             | `auto`   | Pi 4 only: internal USB-C xHCI host controller for the GeeekPi DeskPi Lite case's 2 front USB ports (`auto` enables it alongside the 4 rear USB-A ports when `otg_mode=1` is uncommented in `config.txt`; see [PI4.md](PI4.md)) |
 | `fast`              | `true`, `false`              | `true` in the supplied `cmdline.txt` | Circle: run the ARM at its full clock speed (the firmware still slows it down if the chip gets too hot); without it the ARM runs at its lowest clock. Only read from `cmdline.txt` |
 
 

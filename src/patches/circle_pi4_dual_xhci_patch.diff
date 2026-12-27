@@ -1,0 +1,753 @@
+diff --git a/include/circle/bcm2711.h b/include/circle/bcm2711.h
+index c486d10..9f64347 100644
+--- a/include/circle/bcm2711.h
++++ b/include/circle/bcm2711.h
+@@ -77,12 +77,17 @@
+ // xHCI USB Host Controller
+ //
+ #if RASPPI == 4
++#define ARM_XHCI_INTERNAL_BASE	(ARM_IO_BASE + 0x9C0000)
++#define ARM_XHCI_INTERNAL_END	(ARM_XHCI_INTERNAL_BASE + 0xFFFFF)
+ #ifdef USE_XHCI_INTERNAL
+-	#define ARM_XHCI0_BASE	(ARM_IO_BASE + 0x9C0000)
+-	#define ARM_XHCI0_END	(ARM_XHCI0_BASE + 0xFFFFF)
++	#define ARM_XHCI0_BASE	ARM_XHCI_INTERNAL_BASE
++	#define ARM_XHCI0_END	ARM_XHCI_INTERNAL_END
+ #else
+ 	#define ARM_XHCI0_BASE	MEM_PCIE_RANGE_START_VIRTUAL
+ 	#define ARM_XHCI0_END	(ARM_XHCI0_BASE + 0x0FFF)
++
++	#define ARM_XHCI1_BASE	ARM_XHCI_INTERNAL_BASE
++	#define ARM_XHCI1_END	ARM_XHCI_INTERNAL_END
+ #endif
+ #else
+ 	#define ARM_XHCI0_BASE	0x1F00200000UL
+diff --git a/include/circle/usb/xhcidevice.h b/include/circle/usb/xhcidevice.h
+index b5eb023..62d54d1 100644
+--- a/include/circle/usb/xhcidevice.h
++++ b/include/circle/usb/xhcidevice.h
+@@ -61,6 +61,34 @@ public:
+ 				 size_t nBoundary = XHCI_PAGE_SIZE);
+ 	void FreeSharedMem (void *pBlock);
+ 
++	boolean IsInternal (void) const;
++
++	u64 ToDMA (const void *pPtr) const;
++	u32 ToDMALo (const void *pPtr) const { return (u32) ToDMA (pPtr); }
++	u32 ToDMAHi (const void *pPtr) const { return (u32) (ToDMA (pPtr) >> 32); }
++
++	unsigned GetContextSize (void) const { return m_nContextSize; }
++	size_t GetDeviceContextSize (void) const { return (1 + XHCI_MAX_ENDPOINTS) * m_nContextSize; }
++	size_t GetInputContextSize (void) const { return (2 + XHCI_MAX_ENDPOINTS) * m_nContextSize; }
++
++	TXHCIInputControlContext *GetInputControlContext (TXHCIInputContext *pInputContext) const
++	{
++		return (TXHCIInputControlContext *) pInputContext;
++	}
++	TXHCIDeviceContext *GetInputDeviceContext (TXHCIInputContext *pInputContext) const
++	{
++		return (TXHCIDeviceContext *) ((u8 *) pInputContext + m_nContextSize);
++	}
++	TXHCISlotContext *GetInputSlotContext (TXHCIInputContext *pInputContext) const
++	{
++		return (TXHCISlotContext *) ((u8 *) pInputContext + m_nContextSize);
++	}
++	TXHCIEndpointContext *GetInputEndpointContext (TXHCIInputContext *pInputContext,
++						       unsigned nIndex) const
++	{
++		return (TXHCIEndpointContext *) ((u8 *) pInputContext + (2 + nIndex) * m_nContextSize);
++	}
++
+ #ifndef NDEBUG
+ 	void DumpStatus (void);
+ #endif
+@@ -69,6 +97,8 @@ private:
+ 	void InterruptHandler (void);
+ 	static void InterruptStub (void *pParam);
+ 
++	unsigned GetIRQ (void) const;
++
+ 	boolean HWReset (void);
+ 
+ private:
+@@ -76,6 +106,7 @@ private:
+ 	boolean m_bInterruptConnected;
+ 
+ 	unsigned m_nDevice;
++	unsigned m_nContextSize;
+ 
+ #if RASPPI == 4 && !defined (USE_XHCI_INTERNAL)
+ 	CBcmPCIeHostBridge m_PCIeHostBridge;
+diff --git a/lib/usb/usbhostcontroller.cpp b/lib/usb/usbhostcontroller.cpp
+index 5fa62c5..910cd1b 100644
+--- a/lib/usb/usbhostcontroller.cpp
++++ b/lib/usb/usbhostcontroller.cpp
+@@ -45,14 +45,20 @@ CUSBHostController::CUSBHostController (boolean bPlugAndPlay)
+ 	m_bFirstUpdateCall (TRUE)
+ {
+ #if RASPPI <= 4
+-	s_pThis = this;
++	if (s_pThis == 0)
++	{
++		s_pThis = this;
++	}
+ #endif
+ }
+ 
+ CUSBHostController::~CUSBHostController (void)
+ {
+ #if RASPPI <= 4
+-	s_pThis = 0;
++	if (s_pThis == this)
++	{
++		s_pThis = 0;
++	}
+ #endif
+ }
+ 	
+diff --git a/lib/usb/xhcicommandmanager.cpp b/lib/usb/xhcicommandmanager.cpp
+index d3dfea0..01c2932 100644
+--- a/lib/usb/xhcicommandmanager.cpp
++++ b/lib/usb/xhcicommandmanager.cpp
+@@ -38,7 +38,7 @@ CXHCICommandManager::CXHCICommandManager (CXHCIDevice *pXHCIDevice)
+ 	}
+ 
+ 	assert (m_pMMIO != 0);
+-	m_pMMIO->op_write64 (XHCI_REG_OP_CRCR,   XHCI_TO_DMA (m_CmdRing.GetFirstTRB ())
++	m_pMMIO->op_write64 (XHCI_REG_OP_CRCR,   m_pXHCIDevice->ToDMA (m_CmdRing.GetFirstTRB ())
+ 					       | m_CmdRing.GetCycleState ());
+ }
+ 
+@@ -96,7 +96,8 @@ int CXHCICommandManager::AddressDevice (u8 uchSlotID, TXHCIInputContext *pInputC
+ 	}
+ 
+ 	assert (pInputContext != 0);
+-	return DoCommand (nControl, XHCI_TO_DMA_LO (pInputContext), XHCI_TO_DMA_HI (pInputContext));
++	return DoCommand (nControl, m_pXHCIDevice->ToDMALo (pInputContext),
++			  m_pXHCIDevice->ToDMAHi (pInputContext));
+ }
+ 
+ int CXHCICommandManager::ConfigureEndpoint (u8 uchSlotID, TXHCIInputContext *pInputContext,
+@@ -111,7 +112,8 @@ int CXHCICommandManager::ConfigureEndpoint (u8 uchSlotID, TXHCIInputContext *pIn
+ 	}
+ 
+ 	assert (pInputContext != 0);
+-	return DoCommand (nControl, XHCI_TO_DMA_LO (pInputContext), XHCI_TO_DMA_HI (pInputContext));
++	return DoCommand (nControl, m_pXHCIDevice->ToDMALo (pInputContext),
++			  m_pXHCIDevice->ToDMAHi (pInputContext));
+ }
+ 
+ int CXHCICommandManager::EvaluateContext (u8 uchSlotID, TXHCIInputContext *pInputContext)
+@@ -121,7 +123,8 @@ int CXHCICommandManager::EvaluateContext (u8 uchSlotID, TXHCIInputContext *pInpu
+ 		       | (u32) uchSlotID << XHCI_CMD_TRB_EVALUATE_CONTEXT_CONTROL_SLOTID__SHIFT;
+ 
+ 	assert (pInputContext != 0);
+-	return DoCommand (nControl, XHCI_TO_DMA_LO (pInputContext), XHCI_TO_DMA_HI (pInputContext));
++	return DoCommand (nControl, m_pXHCIDevice->ToDMALo (pInputContext),
++			  m_pXHCIDevice->ToDMAHi (pInputContext));
+ }
+ 
+ int CXHCICommandManager::ResetEndpoint (u8 uchSlotID, u8 uchEndpointID)
+@@ -145,13 +148,13 @@ int CXHCICommandManager::SetTRDequeuePointer (u8 uchSlotID, u8 uchEndpointID, TX
+ 		       | (u32) uchEndpointID <<  XHCI_CMD_TRB_SET_TR_DEQUEUE_PTR_CONTROL_ENDPOINTID__SHIFT;
+ 
+ 	assert (pTRB != 0);
+-	u32 nParameter1 = XHCI_TO_DMA_LO (pTRB);
++	u32 nParameter1 = m_pXHCIDevice->ToDMALo (pTRB);
+ 	if (bDCS)
+ 	{
+ 		nParameter1 |= XHCI_CMD_TRB_SET_TR_DEQUEUE_PTR_CONTROL_DCS;
+ 	}
+ 
+-	return DoCommand (nControl, nParameter1, XHCI_TO_DMA_HI (pTRB));
++	return DoCommand (nControl, nParameter1, m_pXHCIDevice->ToDMAHi (pTRB));
+ }
+ 
+ int CXHCICommandManager::NoOp (void)
+diff --git a/lib/usb/xhcidevice.cpp b/lib/usb/xhcidevice.cpp
+index 764cb74..e4bb951 100644
+--- a/lib/usb/xhcidevice.cpp
++++ b/lib/usb/xhcidevice.cpp
+@@ -28,16 +28,6 @@
+ #include <circle/rp1int.h>
+ #include <assert.h>
+ 
+-#if RASPPI == 4
+-#ifdef USE_XHCI_INTERNAL
+-	#define ARM_IRQ_XHCI	ARM_IRQ_XHCI_INTERNAL
+-#else
+-	#define ARM_IRQ_XHCI	ARM_IRQ_PCIE_HOST_INTA
+-#endif
+-#else
+-	#define ARM_IRQ_XHCI	(m_nDevice == 0 ? RP1_IRQ_USBHOST0_0 : RP1_IRQ_USBHOST1_0)
+-#endif
+-
+ static const char From[] = "xhci";
+ 
+ CXHCIDevice::CXHCIDevice (CInterruptSystem *pInterruptSystem, CTimer *pTimer, boolean bPlugAndPlay,
+@@ -46,6 +36,7 @@ CXHCIDevice::CXHCIDevice (CInterruptSystem *pInterruptSystem, CTimer *pTimer, bo
+ 	m_pInterruptSystem (pInterruptSystem),
+ 	m_bInterruptConnected (FALSE),
+ 	m_nDevice (nDevice),
++	m_nContextSize (XHCI_CONTEXT_SIZE),
+ #if RASPPI == 4 && !defined (USE_XHCI_INTERNAL)
+ 	m_PCIeHostBridge (PCIE_BUS_ONBOARD, pInterruptSystem),
+ #endif
+@@ -85,7 +76,7 @@ CXHCIDevice::~CXHCIDevice (void)
+ 	if (m_bInterruptConnected)
+ 	{
+ 		assert (m_pInterruptSystem != 0);
+-		m_pInterruptSystem->DisconnectIRQ (ARM_IRQ_XHCI);
++		m_pInterruptSystem->DisconnectIRQ (GetIRQ ());
+ 		m_bInterruptConnected = FALSE;
+ 	}
+ 
+@@ -116,49 +107,56 @@ boolean CXHCIDevice::Initialize (boolean bScanDevices)
+ 	// init class-specific allocators in USB library
+ 	INIT_PROTECTED_CLASS_ALLOCATOR (CUSBRequest, XHCI_CONFIG_MAX_REQUESTS, IRQ_LEVEL);
+ 
+-#ifdef USE_XHCI_INTERNAL
+-	if (CMachineInfo::Get ()->GetMachineModel () != MachineModel4B)
++#if RASPPI == 4
++	if (IsInternal ())
+ 	{
+-		CBcmPropertyTags Tags;
+-		TPropertyTagPowerState PowerState;
+-		PowerState.nDeviceId = DEVICE_ID_USB_HCD;
+-		PowerState.nState = POWER_STATE_ON | POWER_STATE_WAIT;
+-		if (   !Tags.GetTag (PROPTAG_SET_POWER_STATE, &PowerState, sizeof PowerState)
+-		    ||  (PowerState.nState & POWER_STATE_NO_DEVICE)
+-		    || !(PowerState.nState & POWER_STATE_ON))
++		if (CMachineInfo::Get ()->GetMachineModel () != MachineModel4B)
+ 		{
+-			CLogger::Get ()->Write (From, LogError, "Cannot power on");
+-
+-			return FALSE;
++			CBcmPropertyTags Tags;
++			TPropertyTagPowerState PowerState;
++			PowerState.nDeviceId = DEVICE_ID_USB_HCD;
++			PowerState.nState = POWER_STATE_ON | POWER_STATE_WAIT;
++			if (   !Tags.GetTag (PROPTAG_SET_POWER_STATE, &PowerState, sizeof PowerState)
++			    ||  (PowerState.nState & POWER_STATE_NO_DEVICE)
++			    || !(PowerState.nState & POWER_STATE_ON))
++			{
++				CLogger::Get ()->Write (From, LogError, "Cannot power on");
++
++				return FALSE;
++			}
+ 		}
+ 	}
+-#elif RASPPI == 4
+-	// PCIe init
+-	if (!m_PCIeHostBridge.Initialize ())
++#ifndef USE_XHCI_INTERNAL
++	else
+ 	{
+-		CLogger::Get ()->Write (From, LogError, "Cannot initialize PCIe host bridge");
++		// PCIe init
++		if (!m_PCIeHostBridge.Initialize ())
++		{
++			CLogger::Get ()->Write (From, LogError, "Cannot initialize PCIe host bridge");
+ 
+-		return FALSE;
+-	}
++			return FALSE;
++		}
+ 
+-	// load VIA VL805 firmware after PCIe reset
+-	CBcmPropertyTags Tags;
+-	TPropertyTagSimple NotifyXHCIReset;
+-	NotifyXHCIReset.nValue =   XHCI_PCIE_BUS  << 20
+-				 | XHCI_PCIE_SLOT << 15
+-				 | XHCI_PCIE_FUNC << 12;
+-	Tags.GetTag (PROPTAG_NOTIFY_XHCI_RESET, &NotifyXHCIReset, sizeof NotifyXHCIReset, 4);
++		// load VIA VL805 firmware after PCIe reset
++		CBcmPropertyTags Tags;
++		TPropertyTagSimple NotifyXHCIReset;
++		NotifyXHCIReset.nValue =   XHCI_PCIE_BUS  << 20
++					 | XHCI_PCIE_SLOT << 15
++					 | XHCI_PCIE_FUNC << 12;
++		Tags.GetTag (PROPTAG_NOTIFY_XHCI_RESET, &NotifyXHCIReset, sizeof NotifyXHCIReset, 4);
+ 
+-	if (!m_PCIeHostBridge.EnableDevice (XHCI_PCI_CLASS_CODE, XHCI_PCIE_SLOT, XHCI_PCIE_FUNC))
+-	{
+-		CLogger::Get ()->Write (From, LogError, "Cannot enable xHCI device");
++		if (!m_PCIeHostBridge.EnableDevice (XHCI_PCI_CLASS_CODE, XHCI_PCIE_SLOT, XHCI_PCIE_FUNC))
++		{
++			CLogger::Get ()->Write (From, LogError, "Cannot enable xHCI device");
+ 
+-		return FALSE;
++			return FALSE;
++		}
+ 	}
++#endif
+ #endif
+ 
+ 	uintptr nBaseAddress = ARM_XHCI0_BASE;
+-#if RASPPI == 4
++#if RASPPI == 4 && defined (USE_XHCI_INTERNAL)
+ 	assert (m_nDevice == 0);
+ #else
+ 	assert (m_nDevice <= 1);
+@@ -169,8 +167,9 @@ boolean CXHCIDevice::Initialize (boolean bScanDevices)
+ #endif
+ 
+ 	// version check
++	u16 usExpectedVersion = IsInternal () ? 0x110 : XHCI_SUPPORTED_VERSION;
+ 	u16 usVersion = read16 (nBaseAddress + XHCI_REG_CAP_HCIVERSION);
+-	if (usVersion != XHCI_SUPPORTED_VERSION)
++	if (usVersion != usExpectedVersion)
+ 	{
+ 		CLogger::Get ()->Write (From, LogError, "Unsupported xHCI version (%X)",
+ 					(unsigned) usVersion);
+@@ -198,11 +197,10 @@ boolean CXHCIDevice::Initialize (boolean bScanDevices)
+ 				         & XHCI_REG_CAP_HCSPARAMS2_MAX_SCRATCHPAD_BUFS__MASK)
+ 				      >> XHCI_REG_CAP_HCSPARAMS2_MAX_SCRATCHPAD_BUFS__SHIFT;
+ 
+-#if XHCI_CONTEXT_SIZE == 64
+-	assert (m_pMMIO->cap_read32 (XHCI_REG_CAP_HCCPARAMS) & XHCI_REG_CAP_HCCPARAMS1_CSZ);
+-#else
+-	assert (!(m_pMMIO->cap_read32 (XHCI_REG_CAP_HCCPARAMS) & XHCI_REG_CAP_HCCPARAMS1_CSZ));
+-#endif
++	m_nContextSize =
++		(m_pMMIO->cap_read32 (XHCI_REG_CAP_HCCPARAMS) & XHCI_REG_CAP_HCCPARAMS1_CSZ)
++		? 64 : 32;
++	assert (m_nContextSize >= sizeof (TXHCISlotContext));
+ 
+ #ifdef XHCI_DEBUG
+ 	CLogger::Get ()->Write (From, LogDebug, "%u slots, %u ports, %u scratchpad bufs",
+@@ -254,7 +252,7 @@ boolean CXHCIDevice::Initialize (boolean bScanDevices)
+ 
+ 	for (unsigned i = 0; i < nMaxScratchpadBufs; i++)
+ 	{
+-		m_pScratchpadBufferArray[i] = XHCI_TO_DMA (m_pScratchpadBuffers) + XHCI_PAGE_SIZE*i;
++		m_pScratchpadBufferArray[i] = ToDMA (m_pScratchpadBuffers) + XHCI_PAGE_SIZE*i;
+ 	}
+ 
+ 	m_pSlotManager->AssignScratchpadBufferArray (m_pScratchpadBufferArray);
+@@ -264,7 +262,7 @@ boolean CXHCIDevice::Initialize (boolean bScanDevices)
+ 	assert (m_pRootHub != 0);
+ 
+ 	assert (m_pInterruptSystem != 0);
+-	m_pInterruptSystem->ConnectIRQ (ARM_IRQ_XHCI, InterruptStub, this);
++	m_pInterruptSystem->ConnectIRQ (GetIRQ (), InterruptStub, this);
+ 	m_bInterruptConnected = TRUE;
+ 
+ 	// start controller
+@@ -373,6 +371,44 @@ void CXHCIDevice::FreeSharedMem (void *pBlock)
+ 	m_pSharedMemAllocator->Free (pBlock);
+ }
+ 
++boolean CXHCIDevice::IsInternal (void) const
++{
++#if RASPPI == 4
++#ifdef USE_XHCI_INTERNAL
++	return TRUE;
++#else
++	return m_nDevice == 1 ? TRUE : FALSE;
++#endif
++#else
++	return FALSE;
++#endif
++}
++
++u64 CXHCIDevice::ToDMA (const void *pPtr) const
++{
++	u64 ulAddress = (u64) (uintptr) pPtr;
++#if RASPPI == 4
++#ifndef USE_XHCI_INTERNAL
++	if (!IsInternal ())
++	{
++		ulAddress |= CBcmPCIeHostBridge::GetDMAAddress (PCIE_BUS_XHCI);
++	}
++#endif
++#else
++	ulAddress |= CBcmPCIeHostBridge::GetDMAAddress (PCIE_BUS_XHCI);
++#endif
++	return ulAddress;
++}
++
++unsigned CXHCIDevice::GetIRQ (void) const
++{
++#if RASPPI == 4
++	return IsInternal () ? ARM_IRQ_XHCI_INTERNAL : ARM_IRQ_PCIE_HOST_INTA;
++#else
++	return m_nDevice == 0 ? RP1_IRQ_USBHOST0_0 : RP1_IRQ_USBHOST1_0;
++#endif
++}
++
+ void CXHCIDevice::InterruptHandler (void)
+ {
+ #ifdef XHCI_DEBUG2
+@@ -410,7 +446,7 @@ void CXHCIDevice::InterruptHandler (void)
+ 
+ 	if (pEventTRB != 0)
+ 	{
+-		m_pMMIO->rt_write64 (0, XHCI_REG_RT_IR_ERDP_LO,   XHCI_TO_DMA (pEventTRB)
++		m_pMMIO->rt_write64 (0, XHCI_REG_RT_IR_ERDP_LO,   ToDMA (pEventTRB)
+ 								| XHCI_REG_RT_IR_ERDP_LO_EHB);
+ 	}
+ 	else
+@@ -461,7 +497,10 @@ void CXHCIDevice::DumpStatus (void)
+ 	m_pMMIO->DumpStatus ();
+ 
+ #if RASPPI == 4 && !defined (USE_XHCI_INTERNAL)
+-	m_PCIeHostBridge.DumpStatus (XHCI_PCIE_SLOT, XHCI_PCIE_FUNC);
++	if (!IsInternal ())
++	{
++		m_PCIeHostBridge.DumpStatus (XHCI_PCIE_SLOT, XHCI_PCIE_FUNC);
++	}
+ #endif
+ 
+ 	if (m_bOwnSharedMemAllocator)
+diff --git a/lib/usb/xhciendpoint.cpp b/lib/usb/xhciendpoint.cpp
+index a845481..da0b636 100644
+--- a/lib/usb/xhciendpoint.cpp
++++ b/lib/usb/xhciendpoint.cpp
+@@ -285,8 +285,8 @@ boolean CXHCIEndpoint::TransferAsync (CUSBRequest *pURB, unsigned nTimeoutMs)
+ 		if (!EnqueueTRB (  XHCI_TRB_TYPE_NORMAL << XHCI_TRB_CONTROL_TRB_TYPE__SHIFT
+ 				 | XHCI_TRANSFER_TRB_CONTROL_IOC,
+ 		     		 nBufLen | 0 << XHCI_TRANSFER_TRB_STATUS_TD_SIZE__SHIFT,
+-				 XHCI_TO_DMA_LO (pBuffer),
+-				 XHCI_TO_DMA_HI (pBuffer)))
++				 m_pXHCIDevice->ToDMALo (pBuffer),
++				 m_pXHCIDevice->ToDMAHi (pBuffer)))
+ 		{
+ 			goto EnqueueError;
+ 		}
+@@ -343,8 +343,8 @@ boolean CXHCIEndpoint::TransferAsync (CUSBRequest *pURB, unsigned nTimeoutMs)
+ 			if (!EnqueueTRB (  XHCI_TRB_TYPE_DATA_STAGE << XHCI_TRB_CONTROL_TRB_TYPE__SHIFT
+ 					 | nDirData,
+ 					 nBufLen | 0 << XHCI_TRANSFER_TRB_STATUS_TD_SIZE__SHIFT,
+-					 XHCI_TO_DMA_LO (pBuffer),
+-					 XHCI_TO_DMA_HI (pBuffer)))
++					 m_pXHCIDevice->ToDMALo (pBuffer),
++					 m_pXHCIDevice->ToDMAHi (pBuffer)))
+ 			{
+ 				goto EnqueueError;
+ 			}
+@@ -376,8 +376,8 @@ boolean CXHCIEndpoint::TransferAsync (CUSBRequest *pURB, unsigned nTimeoutMs)
+ 					 | XHCI_TRANSFER_TRB_CONTROL_SIA,
+ 					   usPacketSize
+ 					 | (nPackets-i-1) << XHCI_TRANSFER_TRB_STATUS_TD_SIZE__SHIFT,
+-					 XHCI_TO_DMA_LO (pBuffer),
+-					 XHCI_TO_DMA_HI (pBuffer)))
++					 m_pXHCIDevice->ToDMALo (pBuffer),
++					 m_pXHCIDevice->ToDMAHi (pBuffer)))
+ 			{
+ 				goto EnqueueError;
+ 			}
+@@ -544,54 +544,65 @@ boolean CXHCIEndpoint::EnqueueTRB (u32 nControl, u32 nStatus, u32 nParameter1, u
+ 
+ TXHCIInputContext *CXHCIEndpoint::GetInputContextSetMaxPacketSize (void)
+ {
++	assert (m_pXHCIDevice != 0);
++	size_t nContextSize = m_pXHCIDevice->GetContextSize ();
++	size_t nDeviceContextSize = m_pXHCIDevice->GetDeviceContextSize ();
++	size_t nInputContextSize = m_pXHCIDevice->GetInputContextSize ();
++
+ 	assert (m_pInputContextBuffer == 0);
+-	m_pInputContextBuffer = new u8[sizeof (TXHCIInputContext) + XHCI_PAGE_SIZE-1];
++	m_pInputContextBuffer = new u8[nInputContextSize + XHCI_PAGE_SIZE-1];
+ 	assert (m_pInputContextBuffer != 0);
+ 
+ 	TXHCIInputContext *pInputContext =
+ 		(TXHCIInputContext *) XHCI_ALIGN_PTR (m_pInputContextBuffer, XHCI_PAGE_SIZE);
+ 
+ 	assert (m_pDevice != 0);
+-	memset (&pInputContext->Control, 0, sizeof pInputContext->Control);
+-	memcpy (&pInputContext->Device, m_pDevice->GetDeviceContext (),
+-		sizeof pInputContext->Device);
++	TXHCIInputControlContext *pControl = m_pXHCIDevice->GetInputControlContext (pInputContext);
++	memset (pControl, 0, nContextSize);
++	memcpy (m_pXHCIDevice->GetInputDeviceContext (pInputContext),
++		m_pDevice->GetDeviceContext (), nDeviceContextSize);
+ 
+ 	// set input control context
+-	pInputContext->Control.AddContextFlags = 2;		// set A1
+-	pInputContext->Control.DropContextFlags = 2;		// set D1
++	pControl->AddContextFlags = 2;		// set A1
++	pControl->DropContextFlags = 2;		// set D1
+ 
+ 	// set EP context
+-	TXHCIEndpointContext *pEPContext = &pInputContext->Device.Endpoint[0];
++	TXHCIEndpointContext *pEPContext = m_pXHCIDevice->GetInputEndpointContext (pInputContext, 0);
+ 
+ 	pEPContext->MaxPacketSize = m_usMaxPacketSize;
+ 
+-	CleanAndInvalidateDataCacheRange ((uintptr) pInputContext, sizeof *pInputContext);
++	CleanAndInvalidateDataCacheRange ((uintptr) pInputContext, nInputContextSize);
+ 
+ 	return pInputContext;
+ }
+ 
+ TXHCIInputContext *CXHCIEndpoint::GetInputContextConfigureEndpoint (void)
+ {
++	assert (m_pXHCIDevice != 0);
++	size_t nInputContextSize = m_pXHCIDevice->GetInputContextSize ();
++
+ 	assert (m_pInputContextBuffer == 0);
+-	m_pInputContextBuffer = new u8[sizeof (TXHCIInputContext) + XHCI_PAGE_SIZE-1];
++	m_pInputContextBuffer = new u8[nInputContextSize + XHCI_PAGE_SIZE-1];
+ 	assert (m_pInputContextBuffer != 0);
+ 
+ 	TXHCIInputContext *pInputContext =
+ 		(TXHCIInputContext *) XHCI_ALIGN_PTR (m_pInputContextBuffer, XHCI_PAGE_SIZE);
+ 
+-	memset (pInputContext, 0, sizeof *pInputContext);
++	memset (pInputContext, 0, nInputContextSize);
+ 
+ 	// set input control context
+ 	assert (XHCI_IS_ENDPOINTID (m_uchEndpointID));
+-	pInputContext->Control.AddContextFlags = 1 << m_uchEndpointID;
+-	pInputContext->Control.DropContextFlags = 1 << m_uchEndpointID;
++	TXHCIInputControlContext *pControl = m_pXHCIDevice->GetInputControlContext (pInputContext);
++	pControl->AddContextFlags = 1 << m_uchEndpointID;
++	pControl->DropContextFlags = 1 << m_uchEndpointID;
+ 
+ 	// set EP context
+-	TXHCIEndpointContext *pEPContext = &pInputContext->Device.Endpoint[m_uchEndpointID-1];
++	TXHCIEndpointContext *pEPContext =
++		m_pXHCIDevice->GetInputEndpointContext (pInputContext, m_uchEndpointID-1);
+ 
+ 	assert (m_pTransferRing != 0);
+ 	pEPContext->TRDequeuePointer =
+-		XHCI_TO_DMA (m_pTransferRing->GetFirstTRB ()) | XHCI_EP_CONTEXT_TR_DEQUEUE_PTR_DCS;
++		m_pXHCIDevice->ToDMA (m_pTransferRing->GetFirstTRB ()) | XHCI_EP_CONTEXT_TR_DEQUEUE_PTR_DCS;
+ 
+ 	pEPContext->EPType = m_uchEndpointType;
+ 	pEPContext->MaxPacketSize = m_usMaxPacketSize;
+@@ -625,7 +636,7 @@ TXHCIInputContext *CXHCIEndpoint::GetInputContextConfigureEndpoint (void)
+ 		break;
+ 	}
+ 
+-	CleanAndInvalidateDataCacheRange ((uintptr) pInputContext, sizeof *pInputContext);
++	CleanAndInvalidateDataCacheRange ((uintptr) pInputContext, nInputContextSize);
+ 
+ 	return pInputContext;
+ }
+diff --git a/lib/usb/xhcieventmanager.cpp b/lib/usb/xhcieventmanager.cpp
+index 166eca8..26786ac 100644
+--- a/lib/usb/xhcieventmanager.cpp
++++ b/lib/usb/xhcieventmanager.cpp
+@@ -42,14 +42,14 @@ CXHCIEventManager::CXHCIEventManager (CXHCIDevice *pXHCIDevice)
+ 		return;
+ 	}
+ 
+-	m_pERST->RingSegmentBase = XHCI_TO_DMA (m_EventRing.GetFirstTRB ());
++	m_pERST->RingSegmentBase = m_pXHCIDevice->ToDMA (m_EventRing.GetFirstTRB ());
+ 	m_pERST->RingSegmentSize = m_EventRing.GetTRBCount ();
+ 	m_pERST->Reserved = 0;
+ 
+ 	assert (m_pMMIO != 0);
+ 	m_pMMIO->rt_write32 (0, XHCI_REG_RT_IR_ERSTSZ, 1);
+-	m_pMMIO->rt_write64 (0, XHCI_REG_RT_IR_ERSTBA_LO, XHCI_TO_DMA (m_pERST));
+-	m_pMMIO->rt_write64 (0, XHCI_REG_RT_IR_ERDP_LO, XHCI_TO_DMA (m_EventRing.GetFirstTRB ()));
++	m_pMMIO->rt_write64 (0, XHCI_REG_RT_IR_ERSTBA_LO, m_pXHCIDevice->ToDMA (m_pERST));
++	m_pMMIO->rt_write64 (0, XHCI_REG_RT_IR_ERDP_LO, m_pXHCIDevice->ToDMA (m_EventRing.GetFirstTRB ()));
+ 	m_pMMIO->rt_write32 (0, XHCI_REG_RT_IR_IMOD, XHCI_CONFIG_IMODI);
+ 	m_pMMIO->rt_write32 (0, XHCI_REG_RT_IR_IMAN,   m_pMMIO->rt_read32 (0, XHCI_REG_RT_IR_IMAN)
+ 						     | XHCI_REG_RT_IR_IMAN_IE);
+diff --git a/lib/usb/xhciring.cpp b/lib/usb/xhciring.cpp
+index 2d301c3..47a57af 100644
+--- a/lib/usb/xhciring.cpp
++++ b/lib/usb/xhciring.cpp
+@@ -49,7 +49,7 @@ CXHCIRing::CXHCIRing (TXHCIRingType Type, unsigned nTRBCount, CXHCIDevice *pAllo
+ 	{
+ 		TXHCITRB *pLinkTRB = &m_pFirstTRB[m_nTRBCount - 1];
+ 
+-		pLinkTRB->Parameter = XHCI_TO_DMA (m_pFirstTRB);
++		pLinkTRB->Parameter = m_pAllocator->ToDMA (m_pFirstTRB);
+ 		pLinkTRB->Status = 0;
+ 		pLinkTRB->Control =   XHCI_TRB_TYPE_LINK << XHCI_TRB_CONTROL_TRB_TYPE__SHIFT
+ 				    | XHCI_LINK_TRB_CONTROL_TC;
+diff --git a/lib/usb/xhcislotmanager.cpp b/lib/usb/xhcislotmanager.cpp
+index 5efde04..d4b6571 100644
+--- a/lib/usb/xhcislotmanager.cpp
++++ b/lib/usb/xhcislotmanager.cpp
+@@ -43,7 +43,7 @@ CXHCISlotManager::CXHCISlotManager (CXHCIDevice *pXHCIDevice)
+ 		return;
+ 	}
+ 
+-	m_pMMIO->op_write64 (XHCI_REG_OP_DCBAAP, XHCI_TO_DMA (m_pDCBAA));
++	m_pMMIO->op_write64 (XHCI_REG_OP_DCBAAP, m_pXHCIDevice->ToDMA (m_pDCBAA));
+ }
+ 
+ CXHCISlotManager::~CXHCISlotManager (void)
+@@ -81,7 +81,7 @@ void CXHCISlotManager::AssignDevice (u8 uchSlotID, CXHCIUSBDevice *pUSBDevice)
+ 	assert (pDeviceContext != 0);
+ 	assert (m_pDCBAA != 0);
+ 	assert (m_pDCBAA[uchSlotID] == 0);
+-	m_pDCBAA[uchSlotID] = XHCI_TO_DMA (pDeviceContext);
++	m_pDCBAA[uchSlotID] = m_pXHCIDevice->ToDMA (pDeviceContext);
+ }
+ 
+ void CXHCISlotManager::FreeSlot (u8 uchSlotID)
+@@ -96,7 +96,7 @@ void CXHCISlotManager::FreeSlot (u8 uchSlotID)
+ void CXHCISlotManager::AssignScratchpadBufferArray (u64 *pScratchpadBufferArray)
+ {
+ 	assert (pScratchpadBufferArray != 0);
+-	m_pDCBAA[0] = XHCI_TO_DMA (pScratchpadBufferArray);
++	m_pDCBAA[0] = m_pXHCIDevice->ToDMA (pScratchpadBufferArray);
+ }
+ 
+ void CXHCISlotManager::TransferEvent (u8 uchCompletionCode, u32 nTransferLength,
+diff --git a/lib/usb/xhciusbdevice.cpp b/lib/usb/xhciusbdevice.cpp
+index d7d4c2e..60eac91 100644
+--- a/lib/usb/xhciusbdevice.cpp
++++ b/lib/usb/xhciusbdevice.cpp
+@@ -38,7 +38,8 @@ CXHCIUSBDevice::CXHCIUSBDevice (CXHCIDevice *pXHCIDevice, TUSBSpeed Speed, CXHCI
+ 	m_pInputContextBuffer (0)
+ {
+ 	m_pDeviceContext =
+-		(TXHCIDeviceContext *) pXHCIDevice->AllocateSharedMem (sizeof (TXHCIDeviceContext));
++		(TXHCIDeviceContext *) pXHCIDevice->AllocateSharedMem (
++					pXHCIDevice->GetDeviceContextSize ());
+ 
+ 	// must not clear EP0, because it has already been set from CUSBDevice::CUSBDevice()
+ 	for (unsigned i = 1; i < XHCI_MAX_ENDPOINTS; i++)
+@@ -57,7 +58,8 @@ CXHCIUSBDevice::CXHCIUSBDevice (CXHCIDevice *pXHCIDevice, TUSBSpeed Speed,
+ 	m_pInputContextBuffer (0)
+ {
+ 	m_pDeviceContext =
+-		(TXHCIDeviceContext *) pXHCIDevice->AllocateSharedMem (sizeof (TXHCIDeviceContext));
++		(TXHCIDeviceContext *) pXHCIDevice->AllocateSharedMem (
++					pXHCIDevice->GetDeviceContextSize ());
+ 
+ 	// must not clear EP0, because it has already been set from CUSBDevice::CUSBDevice()
+ 	for (unsigned i = 1; i < XHCI_MAX_ENDPOINTS; i++)
+@@ -194,8 +196,7 @@ void CXHCIUSBDevice::TransferEvent (u8 uchCompletionCode, u32 nTransferLength, u
+ 
+ void CXHCIUSBDevice::DumpStatus (void)
+ {
+-	debug_hexdump (m_pDeviceContext,   sizeof (TXHCISlotContext)
+-					 + 7*sizeof (TXHCIEndpointContext), From);
++	debug_hexdump (m_pDeviceContext, 8 * m_pXHCIDevice->GetContextSize (), From);
+ 
+ 	for (unsigned i = 0; i < XHCI_MAX_ENDPOINTS; i++)
+ 	{
+@@ -210,45 +211,50 @@ void CXHCIUSBDevice::DumpStatus (void)
+ 
+ TXHCIInputContext *CXHCIUSBDevice::GetInputContextAddressDevice (void)
+ {
++	assert (m_pXHCIDevice != 0);
++	size_t nInputContextSize = m_pXHCIDevice->GetInputContextSize ();
++
+ 	assert (m_pInputContextBuffer == 0);
+-	m_pInputContextBuffer = new u8[sizeof (TXHCIInputContext) + XHCI_PAGE_SIZE-1];
++	m_pInputContextBuffer = new u8[nInputContextSize + XHCI_PAGE_SIZE-1];
+ 	assert (m_pInputContextBuffer != 0);
+ 
+ 	TXHCIInputContext *pInputContext =
+ 		(TXHCIInputContext *) XHCI_ALIGN_PTR (m_pInputContextBuffer, XHCI_PAGE_SIZE);
+ 
+-	memset (pInputContext, 0, sizeof *pInputContext);
++	memset (pInputContext, 0, nInputContextSize);
+ 
+ 	// set input control context
+-	pInputContext->Control.AddContextFlags = 3;	// set A0 and A1
++	TXHCIInputControlContext *pControl = m_pXHCIDevice->GetInputControlContext (pInputContext);
++	pControl->AddContextFlags = 3;	// set A0 and A1
+ 
+ 	// set slot context
+-	pInputContext->Device.Slot.RootHubPortNumber = GetRootHubPortID ();
+-	pInputContext->Device.Slot.RouteString = GetRouteString ();
+-	pInputContext->Device.Slot.Speed = XHCI_USB_SPEED_TO_PSI (GetSpeed ());
+-	pInputContext->Device.Slot.ContextEntries = 1;
++	TXHCISlotContext *pSlot = m_pXHCIDevice->GetInputSlotContext (pInputContext);
++	pSlot->RootHubPortNumber = GetRootHubPortID ();
++	pSlot->RouteString = GetRouteString ();
++	pSlot->Speed = XHCI_USB_SPEED_TO_PSI (GetSpeed ());
++	pSlot->ContextEntries = 1;
+ 
+ 	if (IsSplit ())
+ 	{
+-		pInputContext->Device.Slot.TTHubSlotID = GetHubAddress ();
+-		pInputContext->Device.Slot.TTPortNumber = GetHubPortNumber ();
++		pSlot->TTHubSlotID = GetHubAddress ();
++		pSlot->TTPortNumber = GetHubPortNumber ();
+ 
+ 		CUSBDevice *pTTHubDevice = GetTTHubDevice ();
+ 		assert (pTTHubDevice != 0);
+ 		const TUSBHubInfo *pTTHubInfo = pTTHubDevice->GetHubInfo ();
+ 		assert (pTTHubInfo != 0);
+ 
+-		pInputContext->Device.Slot.MTT = pTTHubInfo->HasMultipleTTs ? 1 : 0;
++		pSlot->MTT = pTTHubInfo->HasMultipleTTs ? 1 : 0;
+ 	}
+ 
+ 	// set EP0 context
+-	TXHCIEndpointContext *pEP0Context = &pInputContext->Device.Endpoint[0];
++	TXHCIEndpointContext *pEP0Context = m_pXHCIDevice->GetInputEndpointContext (pInputContext, 0);
+ 
+ 	assert (m_pEndpoint[0] != 0);
+ 	CXHCIRing *pTransferRing = m_pEndpoint[0]->GetTransferRing ();
+ 	assert (pTransferRing != 0);
+ 	pEP0Context->TRDequeuePointer =
+-		XHCI_TO_DMA (pTransferRing->GetFirstTRB ()) | XHCI_EP_CONTEXT_TR_DEQUEUE_PTR_DCS;
++		m_pXHCIDevice->ToDMA (pTransferRing->GetFirstTRB ()) | XHCI_EP_CONTEXT_TR_DEQUEUE_PTR_DCS;
+ 
+ 	pEP0Context->Mult = 0;
+ 	pEP0Context->MaxPStreams = 0;
+@@ -278,42 +284,50 @@ TXHCIInputContext *CXHCIUSBDevice::GetInputContextAddressDevice (void)
+ 		break;
+ 	}
+ 
+-	CleanAndInvalidateDataCacheRange ((uintptr) pInputContext, sizeof *pInputContext);
++	CleanAndInvalidateDataCacheRange ((uintptr) pInputContext, nInputContextSize);
+ 
+ 	return pInputContext;
+ }
+ 
+ TXHCIInputContext *CXHCIUSBDevice::GetInputContextEnableHubFunction (void)
+ {
++	assert (m_pXHCIDevice != 0);
++	size_t nContextSize = m_pXHCIDevice->GetContextSize ();
++	size_t nDeviceContextSize = m_pXHCIDevice->GetDeviceContextSize ();
++	size_t nInputContextSize = m_pXHCIDevice->GetInputContextSize ();
++
+ 	assert (m_pInputContextBuffer == 0);
+-	m_pInputContextBuffer = new u8[sizeof (TXHCIInputContext) + XHCI_PAGE_SIZE-1];
++	m_pInputContextBuffer = new u8[nInputContextSize + XHCI_PAGE_SIZE-1];
+ 	assert (m_pInputContextBuffer != 0);
+ 
+ 	TXHCIInputContext *pInputContext =
+ 		(TXHCIInputContext *) XHCI_ALIGN_PTR (m_pInputContextBuffer, XHCI_PAGE_SIZE);
+ 
+ 	assert (m_pDeviceContext != 0);
+-	memset (&pInputContext->Control, 0, sizeof pInputContext->Control);
+-	memcpy (&pInputContext->Device, m_pDeviceContext, sizeof pInputContext->Device);
++	TXHCIInputControlContext *pControl = m_pXHCIDevice->GetInputControlContext (pInputContext);
++	memset (pControl, 0, nContextSize);
++	memcpy (m_pXHCIDevice->GetInputDeviceContext (pInputContext), m_pDeviceContext,
++		nDeviceContextSize);
+ 
+ 	// set input control context
+-	pInputContext->Control.AddContextFlags = 1;	// set A0
+-	pInputContext->Control.DropContextFlags = 1;	// set D0
++	pControl->AddContextFlags = 1;	// set A0
++	pControl->DropContextFlags = 1;	// set D0
+ 
+ 	// set slot context
+ 	const TUSBHubInfo *pHubInfo = GetHubInfo ();
+ 	assert (pHubInfo != 0);
+ 
+-	pInputContext->Device.Slot.Hub = 1;
+-	pInputContext->Device.Slot.NumberOfPorts = pHubInfo->NumberOfPorts;
++	TXHCISlotContext *pSlot = m_pXHCIDevice->GetInputSlotContext (pInputContext);
++	pSlot->Hub = 1;
++	pSlot->NumberOfPorts = pHubInfo->NumberOfPorts;
+ 
+ 	if (GetSpeed () == USBSpeedHigh)
+ 	{
+-		pInputContext->Device.Slot.MTT = pHubInfo->HasMultipleTTs ? 1 : 0;
+-		pInputContext->Device.Slot.TTT = pHubInfo->TTThinkTime;
++		pSlot->MTT = pHubInfo->HasMultipleTTs ? 1 : 0;
++		pSlot->TTT = pHubInfo->TTThinkTime;
+ 	}
+ 
+-	CleanAndInvalidateDataCacheRange ((uintptr) pInputContext, sizeof *pInputContext);
++	CleanAndInvalidateDataCacheRange ((uintptr) pInputContext, nInputContextSize);
+ 
+ 	return pInputContext;
+ }
