@@ -23,10 +23,10 @@ index c486d10..9f64347 100644
  #else
  	#define ARM_XHCI0_BASE	0x1F00200000UL
 diff --git a/include/circle/usb/xhcidevice.h b/include/circle/usb/xhcidevice.h
-index b5eb023..62d54d1 100644
+index b5eb023..fd19e6b 100644
 --- a/include/circle/usb/xhcidevice.h
 +++ b/include/circle/usb/xhcidevice.h
-@@ -61,6 +61,34 @@ public:
+@@ -61,6 +61,39 @@ public:
  				 size_t nBoundary = XHCI_PAGE_SIZE);
  	void FreeSharedMem (void *pBlock);
  
@@ -57,11 +57,16 @@ index b5eb023..62d54d1 100644
 +	{
 +		return (TXHCIEndpointContext *) ((u8 *) pInputContext + (2 + nIndex) * m_nContextSize);
 +	}
++	const TXHCIEndpointContext *GetDeviceEndpointContext (const TXHCIDeviceContext *pDeviceContext,
++							      unsigned nIndex) const
++	{
++		return (const TXHCIEndpointContext *) ((const u8 *) pDeviceContext + (1 + nIndex) * m_nContextSize);
++	}
 +
  #ifndef NDEBUG
  	void DumpStatus (void);
  #endif
-@@ -69,6 +97,8 @@ private:
+@@ -69,6 +102,8 @@ private:
  	void InterruptHandler (void);
  	static void InterruptStub (void *pParam);
  
@@ -70,7 +75,7 @@ index b5eb023..62d54d1 100644
  	boolean HWReset (void);
  
  private:
-@@ -76,6 +106,7 @@ private:
+@@ -76,6 +111,7 @@ private:
  	boolean m_bInterruptConnected;
  
  	unsigned m_nDevice;
@@ -165,7 +170,7 @@ index d3dfea0..01c2932 100644
  
  int CXHCICommandManager::NoOp (void)
 diff --git a/lib/usb/xhcidevice.cpp b/lib/usb/xhcidevice.cpp
-index 764cb74..83fdfc4 100644
+index 764cb74..0e931f7 100644
 --- a/lib/usb/xhcidevice.cpp
 +++ b/lib/usb/xhcidevice.cpp
 @@ -28,16 +28,6 @@
@@ -226,11 +231,11 @@ index 764cb74..83fdfc4 100644
 -			CLogger::Get ()->Write (From, LogError, "Cannot power on");
 -
 -			return FALSE;
-+			// Fallback to firmware power-domain tag (0x00038030, domain 6 = USB).
-+			TPropertyTagPowerState DomainState;
-+			DomainState.nDeviceId = 6;
-+			DomainState.nState = POWER_STATE_ON;
-+			bPowered = Tags.GetTag (0x00038030, &DomainState, sizeof DomainState, 8);
++			// Fallback to firmware power-domain tag (domain 7 = RPI_POWER_DOMAIN_USB + 1).
++			TPropertyTagDomainState DomainState;
++			DomainState.nDomainId = 7;
++			DomainState.nOn = DOMAIN_STATE_ON;
++			bPowered = Tags.GetTag (PROPTAG_SET_DOMAIN_STATE, &DomainState, sizeof DomainState, 8);
 +			if (!bPowered)
 +			{
 +				if (CMachineInfo::Get ()->GetMachineModel () != MachineModel4B)
@@ -462,10 +467,21 @@ index 764cb74..83fdfc4 100644
  
  	if (m_bOwnSharedMemAllocator)
 diff --git a/lib/usb/xhciendpoint.cpp b/lib/usb/xhciendpoint.cpp
-index a845481..da0b636 100644
+index a845481..e570638 100644
 --- a/lib/usb/xhciendpoint.cpp
 +++ b/lib/usb/xhciendpoint.cpp
-@@ -285,8 +285,8 @@ boolean CXHCIEndpoint::TransferAsync (CUSBRequest *pURB, unsigned nTimeoutMs)
+@@ -143,6 +143,10 @@ CXHCIEndpoint::CXHCIEndpoint (CXHCIUSBDevice *pDevice, const TUSBEndpointDescrip
+ 
+ 	if (!XHCI_CMD_SUCCESS (nResult))
+ 	{
++		CLogger::Get ()->Write (From, LogWarning,
++					"Cannot configure endpoint %u (%d)",
++					(unsigned) m_uchEndpointID, nResult);
++
+ 		m_bValid = FALSE;
+ 
+ 		return;
+@@ -285,8 +289,8 @@ boolean CXHCIEndpoint::TransferAsync (CUSBRequest *pURB, unsigned nTimeoutMs)
  		if (!EnqueueTRB (  XHCI_TRB_TYPE_NORMAL << XHCI_TRB_CONTROL_TRB_TYPE__SHIFT
  				 | XHCI_TRANSFER_TRB_CONTROL_IOC,
  		     		 nBufLen | 0 << XHCI_TRANSFER_TRB_STATUS_TD_SIZE__SHIFT,
@@ -476,7 +492,7 @@ index a845481..da0b636 100644
  		{
  			goto EnqueueError;
  		}
-@@ -343,8 +343,8 @@ boolean CXHCIEndpoint::TransferAsync (CUSBRequest *pURB, unsigned nTimeoutMs)
+@@ -343,8 +347,8 @@ boolean CXHCIEndpoint::TransferAsync (CUSBRequest *pURB, unsigned nTimeoutMs)
  			if (!EnqueueTRB (  XHCI_TRB_TYPE_DATA_STAGE << XHCI_TRB_CONTROL_TRB_TYPE__SHIFT
  					 | nDirData,
  					 nBufLen | 0 << XHCI_TRANSFER_TRB_STATUS_TD_SIZE__SHIFT,
@@ -487,7 +503,7 @@ index a845481..da0b636 100644
  			{
  				goto EnqueueError;
  			}
-@@ -376,8 +376,8 @@ boolean CXHCIEndpoint::TransferAsync (CUSBRequest *pURB, unsigned nTimeoutMs)
+@@ -376,8 +380,8 @@ boolean CXHCIEndpoint::TransferAsync (CUSBRequest *pURB, unsigned nTimeoutMs)
  					 | XHCI_TRANSFER_TRB_CONTROL_SIA,
  					   usPacketSize
  					 | (nPackets-i-1) << XHCI_TRANSFER_TRB_STATUS_TD_SIZE__SHIFT,
@@ -498,7 +514,7 @@ index a845481..da0b636 100644
  			{
  				goto EnqueueError;
  			}
-@@ -544,54 +544,65 @@ boolean CXHCIEndpoint::EnqueueTRB (u32 nControl, u32 nStatus, u32 nParameter1, u
+@@ -544,54 +548,93 @@ boolean CXHCIEndpoint::EnqueueTRB (u32 nControl, u32 nStatus, u32 nParameter1, u
  
  TXHCIInputContext *CXHCIEndpoint::GetInputContextSetMaxPacketSize (void)
  {
@@ -519,6 +535,7 @@ index a845481..da0b636 100644
 -	memset (&pInputContext->Control, 0, sizeof pInputContext->Control);
 -	memcpy (&pInputContext->Device, m_pDevice->GetDeviceContext (),
 -		sizeof pInputContext->Device);
++	DataMemBarrier ();
 +	TXHCIInputControlContext *pControl = m_pXHCIDevice->GetInputControlContext (pInputContext);
 +	memset (pControl, 0, nContextSize);
 +	memcpy (m_pXHCIDevice->GetInputDeviceContext (pInputContext),
@@ -528,7 +545,7 @@ index a845481..da0b636 100644
 -	pInputContext->Control.AddContextFlags = 2;		// set A1
 -	pInputContext->Control.DropContextFlags = 2;		// set D1
 +	pControl->AddContextFlags = 2;		// set A1
-+	pControl->DropContextFlags = 2;		// set D1
++	pControl->DropContextFlags = m_pXHCIDevice->IsInternal () ? 0 : 2;
  
  	// set EP context
 -	TXHCIEndpointContext *pEPContext = &pInputContext->Device.Endpoint[0];
@@ -545,6 +562,7 @@ index a845481..da0b636 100644
  TXHCIInputContext *CXHCIEndpoint::GetInputContextConfigureEndpoint (void)
  {
 +	assert (m_pXHCIDevice != 0);
++	size_t nContextSize = m_pXHCIDevice->GetContextSize ();
 +	size_t nInputContextSize = m_pXHCIDevice->GetInputContextSize ();
 +
  	assert (m_pInputContextBuffer == 0);
@@ -563,8 +581,34 @@ index a845481..da0b636 100644
 -	pInputContext->Control.AddContextFlags = 1 << m_uchEndpointID;
 -	pInputContext->Control.DropContextFlags = 1 << m_uchEndpointID;
 +	TXHCIInputControlContext *pControl = m_pXHCIDevice->GetInputControlContext (pInputContext);
-+	pControl->AddContextFlags = 1 << m_uchEndpointID;
-+	pControl->DropContextFlags = 1 << m_uchEndpointID;
++	if (m_pXHCIDevice->IsInternal ())
++	{
++		// xHCI 1.10 (Section 4.6.6) requires A0=1 with an updated Slot Context
++		// (ContextEntries >= highest active DCI) and DropContextFlags=0 when
++		// configuring an endpoint that is currently Disabled.
++		assert (m_pDevice != 0);
++		DataMemBarrier ();
++		const TXHCIDeviceContext *pOutDeviceContext = m_pDevice->GetDeviceContext ();
++		TXHCISlotContext *pSlot = m_pXHCIDevice->GetInputSlotContext (pInputContext);
++		memcpy (pSlot, pOutDeviceContext, nContextSize);
++		if (pSlot->ContextEntries < m_uchEndpointID)
++		{
++			pSlot->ContextEntries = m_uchEndpointID;
++		}
++		pSlot->USBDeviceAddress = 0;
++		pSlot->SlotState = 0;
++
++		const TXHCIEndpointContext *pOutEP =
++			m_pXHCIDevice->GetDeviceEndpointContext (pOutDeviceContext,
++								 m_uchEndpointID - 1);
++		pControl->AddContextFlags = 1U | (1U << m_uchEndpointID);
++		pControl->DropContextFlags = pOutEP->EPState != 0 ? (1U << m_uchEndpointID) : 0;
++	}
++	else
++	{
++		pControl->AddContextFlags = 1 << m_uchEndpointID;
++		pControl->DropContextFlags = 1 << m_uchEndpointID;
++	}
  
  	// set EP context
 -	TXHCIEndpointContext *pEPContext = &pInputContext->Device.Endpoint[m_uchEndpointID-1];
@@ -578,7 +622,7 @@ index a845481..da0b636 100644
  
  	pEPContext->EPType = m_uchEndpointType;
  	pEPContext->MaxPacketSize = m_usMaxPacketSize;
-@@ -625,7 +636,7 @@ TXHCIInputContext *CXHCIEndpoint::GetInputContextConfigureEndpoint (void)
+@@ -625,7 +668,7 @@ TXHCIInputContext *CXHCIEndpoint::GetInputContextConfigureEndpoint (void)
  		break;
  	}
  
@@ -654,7 +698,7 @@ index 5efde04..d4b6571 100644
  
  void CXHCISlotManager::TransferEvent (u8 uchCompletionCode, u32 nTransferLength,
 diff --git a/lib/usb/xhciusbdevice.cpp b/lib/usb/xhciusbdevice.cpp
-index d7d4c2e..60eac91 100644
+index d7d4c2e..dcdc4c9 100644
 --- a/lib/usb/xhciusbdevice.cpp
 +++ b/lib/usb/xhciusbdevice.cpp
 @@ -38,7 +38,8 @@ CXHCIUSBDevice::CXHCIUSBDevice (CXHCIDevice *pXHCIDevice, TUSBSpeed Speed, CXHCI
@@ -677,7 +721,30 @@ index d7d4c2e..60eac91 100644
  
  	// must not clear EP0, because it has already been set from CUSBDevice::CUSBDevice()
  	for (unsigned i = 1; i < XHCI_MAX_ENDPOINTS; i++)
-@@ -194,8 +196,7 @@ void CXHCIUSBDevice::TransferEvent (u8 uchCompletionCode, u32 nTransferLength, u
+@@ -148,8 +150,20 @@ boolean CXHCIUSBDevice::EnableHubFunction (void)
+ 	TXHCIInputContext *pInputContext = GetInputContextEnableHubFunction ();
+ 	assert (pInputContext != 0);
+ 
+-	int nResult = m_pXHCIDevice->GetCommandManager ()->EvaluateContext (m_uchSlotID,
+-									    pInputContext);
++	int nResult;
++	if (m_pXHCIDevice->IsInternal ())
++	{
++		// Per xHCI 1.10 (Sections 4.6.6, 4.6.7, 6.2.2.3), Hub, NumberOfPorts,
++		// MTT and TTT are evaluated by ConfigureEndpoint (A0=1), not EvaluateContext.
++		nResult = m_pXHCIDevice->GetCommandManager ()->ConfigureEndpoint (m_uchSlotID,
++										  pInputContext,
++										  FALSE);
++	}
++	else
++	{
++		nResult = m_pXHCIDevice->GetCommandManager ()->EvaluateContext (m_uchSlotID,
++										pInputContext);
++	}
+ 
+ 	FreeInputContext ();
+ 
+@@ -194,8 +208,7 @@ void CXHCIUSBDevice::TransferEvent (u8 uchCompletionCode, u32 nTransferLength, u
  
  void CXHCIUSBDevice::DumpStatus (void)
  {
@@ -687,7 +754,7 @@ index d7d4c2e..60eac91 100644
  
  	for (unsigned i = 0; i < XHCI_MAX_ENDPOINTS; i++)
  	{
-@@ -210,45 +211,50 @@ void CXHCIUSBDevice::DumpStatus (void)
+@@ -210,45 +223,50 @@ void CXHCIUSBDevice::DumpStatus (void)
  
  TXHCIInputContext *CXHCIUSBDevice::GetInputContextAddressDevice (void)
  {
@@ -750,7 +817,7 @@ index d7d4c2e..60eac91 100644
  
  	pEP0Context->Mult = 0;
  	pEP0Context->MaxPStreams = 0;
-@@ -278,42 +284,50 @@ TXHCIInputContext *CXHCIUSBDevice::GetInputContextAddressDevice (void)
+@@ -278,42 +296,61 @@ TXHCIInputContext *CXHCIUSBDevice::GetInputContextAddressDevice (void)
  		break;
  	}
  
@@ -778,6 +845,7 @@ index d7d4c2e..60eac91 100644
  	assert (m_pDeviceContext != 0);
 -	memset (&pInputContext->Control, 0, sizeof pInputContext->Control);
 -	memcpy (&pInputContext->Device, m_pDeviceContext, sizeof pInputContext->Device);
++	DataMemBarrier ();
 +	TXHCIInputControlContext *pControl = m_pXHCIDevice->GetInputControlContext (pInputContext);
 +	memset (pControl, 0, nContextSize);
 +	memcpy (m_pXHCIDevice->GetInputDeviceContext (pInputContext), m_pDeviceContext,
@@ -787,7 +855,7 @@ index d7d4c2e..60eac91 100644
 -	pInputContext->Control.AddContextFlags = 1;	// set A0
 -	pInputContext->Control.DropContextFlags = 1;	// set D0
 +	pControl->AddContextFlags = 1;	// set A0
-+	pControl->DropContextFlags = 1;	// set D0
++	pControl->DropContextFlags = m_pXHCIDevice->IsInternal () ? 0 : 1;
  
  	// set slot context
  	const TUSBHubInfo *pHubInfo = GetHubInfo ();
@@ -805,6 +873,16 @@ index d7d4c2e..60eac91 100644
 -		pInputContext->Device.Slot.TTT = pHubInfo->TTThinkTime;
 +		pSlot->MTT = pHubInfo->HasMultipleTTs ? 1 : 0;
 +		pSlot->TTT = pHubInfo->TTThinkTime;
++	}
++
++	if (m_pXHCIDevice->IsInternal ())
++	{
++		if (pSlot->ContextEntries == 0)
++		{
++			pSlot->ContextEntries = 1;
++		}
++		pSlot->USBDeviceAddress = 0;
++		pSlot->SlotState = 0;
  	}
  
 -	CleanAndInvalidateDataCacheRange ((uintptr) pInputContext, sizeof *pInputContext);
