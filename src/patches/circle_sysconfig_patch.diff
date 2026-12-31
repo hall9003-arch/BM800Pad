@@ -11,12 +11,14 @@ index 566e6eb7..fed5f043 100644
  
  #endif
  
-@@ -236,7 +236,7 @@
+@@ -236,7 +236,9 @@
  // used for other purposes. This option has no influence on the
  // Raspberry Pi 4 and 5.
  
 -//#define USE_USB_FIQ
++#if RASPPI <= 3
 +#define USE_USB_FIQ
++#endif
  
  #ifdef USE_USB_FIQ
  #define USE_USB_SOF_INTR

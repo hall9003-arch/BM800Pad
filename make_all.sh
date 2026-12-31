@@ -138,6 +138,10 @@ else
         then
             continue
         fi
+        if [ "$base" = "circle_pi5_usb_otg_patch.diff" ] && [ "$RASPI" != "5" ]
+        then
+            continue
+        fi
         echo "  $base"
         patch -s -p1 < "$p"
     done

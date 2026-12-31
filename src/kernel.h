@@ -53,6 +53,8 @@
 #include <circle/usb/usbkeyboard.h>
 #if RASPPI == 4 && !defined(USE_XHCI_INTERNAL)
 #include <circle/usb/xhcisharedmemallocator.h>
+#elif RASPPI >= 5
+#include <circle/usb/dwhcidevice.h>
 #endif
 #include <fatfs/ff.h>
 
@@ -192,6 +194,9 @@ private:
   CXHCISharedMemAllocator mUSBSharedMem;
   CUSBHCIDevice mUSBHCI;
   CXHCIDevice mUSBHCIInternal;
+#elif RASPPI >= 5
+  CUSBHCIDevice mUSBHCI;
+  CDWHCIDevice mUSBOTGHCI;
 #else
   CUSBHCIDevice mUSBHCI;
 #endif
@@ -256,7 +261,7 @@ private:
   unsigned m_USBSticks;  // sticks plugged in since boot
 
   bool m_bUSBReady;
-#if RASPPI == 4 && !defined(USE_XHCI_INTERNAL)
+#if (RASPPI == 4 && !defined(USE_XHCI_INTERNAL)) || RASPPI >= 5
   bool m_bUSBInternalReady;
 #endif
   bool m_bGPIOJoysticks;

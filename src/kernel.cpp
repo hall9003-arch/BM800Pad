@@ -51,7 +51,7 @@ void bma800xl_main(void);
 
 static const char FromKernel[] = "bma800xl";
 
-#if RASPPI == 4 && !defined(USE_XHCI_INTERNAL)
+#if (RASPPI == 4 && !defined(USE_XHCI_INTERNAL)) || RASPPI >= 5
 static char AsciiLower(char c) {
   return (c >= 'A' && c <= 'Z') ? (char)(c + ('a' - 'A')) : c;
 }
@@ -74,6 +74,19 @@ static bool AsciiStartsWithI(const char *s, const char *prefix) {
   return true;
 }
 
+static bool AsciiContainsI(const char *haystack, const char *needle) {
+  size_t nlen = strlen(needle);
+  if (nlen == 0) {
+    return true;
+  }
+  for (const char *p = haystack; *p != '\0'; p++) {
+    if (AsciiStartsWithI(p, needle)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 static char *TrimSpaces(char *s) {
   while (*s == ' ' || *s == '\t') {
     s++;
@@ -86,10 +99,11 @@ static char *TrimSpaces(char *s) {
   return s;
 }
 
-// Inspects SD:/config.txt for an active otg_mode=1 setting that instructs the
-// Pi 4 firmware to route the USB-C OTG port to the BCM2711 internal xHCI USB
-// 2.0 host controller (used by the GeeekPi DeskPi Lite case's 2 front USB
-// ports). Also notes if a Linux-only dtoverlay=dwc2 line is present.
+// Inspects SD:/config.txt for an active USB-C OTG host setting:
+//   - Pi 4: otg_mode=1 routes USB-C OTG (and GeeekPi DeskPi Lite 2 front USB
+//     2.0 ports) to the BCM2711 internal xHCI controller.
+//   - Pi 5: otg_mode=1 or dtoverlay=dwc2[,dr_mode=host] enables the BCM2712
+//     internal DWC2 USB-C OTG host controller alongside RP1's dual xHCI.
 static bool ReadConfigTxtOtgMode(bool *saw_dwc2) {
   *saw_dwc2 = false;
   FIL file;
@@ -97,7 +111,9 @@ static bool ReadConfigTxtOtgMode(bool *saw_dwc2) {
     return false;
   }
 
+#if RASPPI == 4
   bool is_pi400 = CMachineInfo::Get()->GetMachineModel() == MachineModel400;
+#endif
   bool section_applies = true;
   bool otg_mode = false;
   char line[160];
@@ -128,8 +144,13 @@ static bool ReadConfigTxtOtgMode(bool *saw_dwc2) {
       if (close != 0) {
         *close = '\0';
         char *sec = TrimSpaces(p + 1);
+#if RASPPI == 4
         section_applies = AsciiEqI(sec, "all") || AsciiEqI(sec, "pi4") ||
                           (is_pi400 && AsciiEqI(sec, "pi400"));
+#else
+        section_applies = AsciiEqI(sec, "all") || AsciiEqI(sec, "pi5") ||
+                          AsciiStartsWithI(sec, "pi500");
+#endif
       }
       continue;
     }
@@ -147,6 +168,11 @@ static bool ReadConfigTxtOtgMode(bool *saw_dwc2) {
       otg_mode = strcmp(val, "1") == 0;
     } else if (AsciiEqI(key, "dtoverlay") && AsciiStartsWithI(val, "dwc2")) {
       *saw_dwc2 = true;
+#if RASPPI >= 5
+      if (!AsciiContainsI(val, "dr_mode=peripheral")) {
+        otg_mode = true;
+      }
+#endif
     }
   }
   f_close(&file);
@@ -241,6 +267,9 @@ CKernel::CKernel(void)
           CMemorySystem::GetCoherentPage(COHERENT_SLOT_XHCI_END) + PAGE_SIZE - 1),
       mUSBHCI(&mInterrupt, &mTimer, TRUE, 0, &mUSBSharedMem),
       mUSBHCIInternal(&mInterrupt, &mTimer, TRUE, 1, &mUSBSharedMem),
+#elif RASPPI >= 5
+      mUSBHCI(&mInterrupt, &mTimer, TRUE),
+      mUSBOTGHCI(&mInterrupt, &mTimer, TRUE),
 #else
       mUSBHCI(&mInterrupt, &mTimer, TRUE),
 #endif
@@ -249,7 +278,7 @@ CKernel::CKernel(void)
       m_MergedModifiers(0),
       m_KeyQueueHead(0), m_KeyQueueTail(0), m_USBSticks(0),
       m_bUSBReady(false),
-#if RASPPI == 4 && !defined(USE_XHCI_INTERNAL)
+#if (RASPPI == 4 && !defined(USE_XHCI_INTERNAL)) || RASPPI >= 5
       m_bUSBInternalReady(false),
 #endif
       m_bGPIOJoysticks(false), m_bGPIOPaddles(false),
@@ -359,21 +388,24 @@ bool CKernel::Initialize(void) {
       mLogger.Write(FromKernel, LogWarning,
                     "USB initialization failed; continuing without primary USB");
     }
-#if RASPPI == 4 && !defined(USE_XHCI_INTERNAL)
+#if (RASPPI == 4 && !defined(USE_XHCI_INTERNAL)) || RASPPI >= 5
     const char *usb_otg = mOptions.Get("usb_otg", "auto");
     bool enable_otg = false;
     bool saw_dwc2 = false;
     if (strcmp(usb_otg, "auto") == 0) {
       enable_otg = ReadConfigTxtOtgMode(&saw_dwc2);
+#if RASPPI == 4
       if (!enable_otg && saw_dwc2) {
         mLogger.Write(FromKernel, LogWarning,
                       "config.txt has dtoverlay=dwc2 (Linux-only); uncomment "
                       "otg_mode=1 in config.txt for front USB / USB-C host");
       }
+#endif
     } else {
       enable_otg = mOptions.GetBool("usb_otg", false);
     }
     if (enable_otg) {
+#if RASPPI == 4
       mLogger.Write(FromKernel, LogNotice,
                     "Initializing internal USB-C xHCI (front USB / OTG)");
       if (mUSBHCIInternal.Initialize()) {
@@ -385,10 +417,22 @@ bool CKernel::Initialize(void) {
                       "Internal USB-C xHCI initialization failed (ensure "
                       "otg_mode=1 is set in config.txt); continuing");
       }
+#else
+      mLogger.Write(FromKernel, LogNotice,
+                    "Initializing BCM2712 DWC2 USB-C OTG host");
+      if (mUSBOTGHCI.Initialize()) {
+        m_bUSBInternalReady = true;
+        mLogger.Write(FromKernel, LogNotice,
+                      "BCM2712 DWC2 USB-C OTG host initialized");
+      } else {
+        mLogger.Write(FromKernel, LogWarning,
+                      "BCM2712 DWC2 USB-C OTG host initialization failed; continuing");
+      }
+#endif
     }
 #endif
     bool usb_any = m_bUSBReady;
-#if RASPPI == 4 && !defined(USE_XHCI_INTERNAL)
+#if (RASPPI == 4 && !defined(USE_XHCI_INTERNAL)) || RASPPI >= 5
     usb_any = usb_any || m_bUSBInternalReady;
 #endif
     if (usb_any) {
@@ -460,6 +504,10 @@ void CKernel::UpdateUSBPlugAndPlay(void) {
   if (m_bUSBInternalReady && mUSBHCIInternal.UpdatePlugAndPlay()) {
     updated = true;
   }
+#elif RASPPI >= 5
+  if (m_bUSBInternalReady && mUSBOTGHCI.UpdatePlugAndPlay()) {
+    updated = true;
+  }
 #endif
   if (updated) {
     SetupUSBKeyboards();
@@ -471,7 +519,7 @@ void CKernel::UpdateUSBPlugAndPlay(void) {
 
 TShutdownMode CKernel::Run(void) {
   bool usb_any = m_bUSBReady;
-#if RASPPI == 4 && !defined(USE_XHCI_INTERNAL)
+#if (RASPPI == 4 && !defined(USE_XHCI_INTERNAL)) || RASPPI >= 5
   usb_any = usb_any || m_bUSBInternalReady;
 #endif
   if (usb_any) {

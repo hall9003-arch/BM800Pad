@@ -31,12 +31,15 @@ hdmi_mode=4
 # Composite video (if configured): sdtv_mode=0 is NTSC (default), sdtv_mode=2 is PAL.
 sdtv_mode=0
 
-# GeeekPi DeskPi Lite (Pi 5, DP-0038):
-# All 4 native USB ports (2x USB 3.0 + 2x USB 2.0) are driven natively by the
-# RP1 southbridge's dual xHCI controllers. The front soft power/reset button
-# (native Pi 5 power button) and Armor Lite V5 active PWM fan (native 4-pin
-# fan header) are handled directly by the kernel. Neither otg_mode=1 nor
-# dtoverlay=dwc2 is required on Pi 5.
+# Raspberry Pi 5 USB-C OTG host mode (BCM2712 DWC2 at 0x1000480000):
+# Enables the Pi 5's USB-C port as an additional USB 2.0 host port alongside
+# the 4 native RP1 USB-A ports (for USB-C OTG hubs, adapters, or cases with
+# front USB routed through USB-C when powered via GPIO/PoE/PD-hub).
+# Safe to leave enabled when powered by a normal USB-C power supply (including
+# GeeekPi DeskPi Lite DP-0038, whose power button and Armor Lite V5 PWM fan
+# are handled natively by the kernel); comment out or set usb_otg=0 in
+# cmdline.txt to disable.
+otg_mode=1
 
 gpu_mem=64
 disable_splash=1

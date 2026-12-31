@@ -1,0 +1,972 @@
+diff --git a/include/circle/bcm2711int.h b/include/circle/bcm2711int.h
+index b0424d4..c00de02 100644
+--- a/include/circle/bcm2711int.h
++++ b/include/circle/bcm2711int.h
+@@ -68,6 +68,7 @@
+ 
+ #else
+ 
++#define ARM_IRQ_USB		GIC_SPI (73)
+ #define ARM_IRQ_DMA0		GIC_SPI (80)
+ #define ARM_IRQ_DMA1		GIC_SPI (81)
+ #define ARM_IRQ_DMA2		GIC_SPI (82)
+diff --git a/include/circle/bcm2835.h b/include/circle/bcm2835.h
+index 4ed80d4..94055b4 100644
+--- a/include/circle/bcm2835.h
++++ b/include/circle/bcm2835.h
+@@ -223,7 +223,11 @@
+ //
+ // USB Host Controller
+ //
++#if RASPPI <= 4
+ #define ARM_USB_BASE		(ARM_IO_BASE + 0x980000)
++#else
++#define ARM_USB_BASE		0x1000480000UL
++#endif
+ 
+ #define ARM_USB_CORE_BASE	ARM_USB_BASE
+ #define ARM_USB_HOST_BASE	(ARM_USB_BASE + 0x400)
+diff --git a/include/circle/usb/dwhci.h b/include/circle/usb/dwhci.h
+index 9173162..9c3b316 100644
+--- a/include/circle/usb/dwhci.h
++++ b/include/circle/usb/dwhci.h
+@@ -40,6 +40,7 @@
+ 	#define DWHCI_CORE_USB_CFG_ULPI_CLK_SUS_M	(1 << 19)
+ 	#define DWHCI_CORE_USB_CFG_ULPI_EXT_VBUS_DRV	(1 << 20)
+ 	#define DWHCI_CORE_USB_CFG_TERM_SEL_DL_PULSE	(1 << 22)
++	#define DWHCI_CORE_USB_CFG_FORCE_HST_MODE	(1 << 29)
+ 	#define DWHCI_CORE_USB_CFG_FORCE_DEV_MODE	(1 << 30)
+ #define DWHCI_CORE_RESET		(ARM_USB_CORE_BASE + 0x010)
+ 	#define DWHCI_CORE_RESET_SOFT_RESET		(1 << 0)
+diff --git a/include/circle/usb/dwhcicompletionqueue.h b/include/circle/usb/dwhcicompletionqueue.h
+index ce22123..3ff58c7 100644
+--- a/include/circle/usb/dwhcicompletionqueue.h
++++ b/include/circle/usb/dwhcicompletionqueue.h
+@@ -21,13 +21,12 @@
+ #define _circle_usb_dwhcicompletionqueue_h
+ 
+ #include <circle/usb/usbrequest.h>
+-#include <circle/ptrlistfiq.h>
+ #include <circle/sysconfig.h>
++#if defined (USE_USB_FIQ) && RASPPI <= 3
++#include <circle/ptrlistfiq.h>
+ #include <circle/spinlock.h>
+ #include <circle/types.h>
+ 
+-#ifdef USE_USB_FIQ
+-
+ class CDWHCICompletionQueue		// Queues USB requests ready for completion (FIFO)
+ {
+ public:
+diff --git a/include/circle/usb/dwhcidevice.h b/include/circle/usb/dwhcidevice.h
+index 33b15c7..8010c22 100644
+--- a/include/circle/usb/dwhcidevice.h
++++ b/include/circle/usb/dwhcidevice.h
+@@ -33,7 +33,9 @@
+ #include <circle/usb/dwhci.h>
+ #include <circle/usb/usb.h>
+ #include <circle/spinlock.h>
++#if defined (USE_USB_FIQ) && RASPPI <= 3
+ #include <circle/mphi.h>
++#endif
+ #include <circle/sysconfig.h>
+ #include <circle/types.h>
+ 
+@@ -57,6 +59,8 @@ public:
+ 
+ 	void CancelDeviceTransactions (CUSBDevice *pUSBDevice);
+ 
++	boolean IsDWHCI (void) const override { return TRUE; }
++
+ private:
+ 	boolean DeviceConnected (void);
+ 	TUSBSpeed GetPortSpeed (void);
+@@ -113,7 +117,7 @@ private:
+ 	void InterruptHandler (void);
+ 	static void InterruptStub (void *pParam);
+ 
+-#ifdef USE_USB_FIQ
++#if defined (USE_USB_FIQ) && RASPPI <= 3
+ 	void InterruptHandler2 (void);
+ 	static void InterruptStub2 (void *pParam);
+ #endif
+@@ -139,7 +143,7 @@ private:
+ 	void CompleteRequest (CUSBRequest *pURB);
+ 
+ #ifndef NDEBUG
+-	void DumpRegister (const char *pName, u32 nAddress);
++	void DumpRegister (const char *pName, uintptr nAddress);
+ 	void DumpStatus (unsigned nChannel = 0);
+ #endif
+ 	
+@@ -170,7 +174,7 @@ private:
+ 	unsigned m_nRecoveryRetryAtTicks;	// tick count (HZ units) at which the next retry is allowed
+ 	boolean  m_bRecoveryGiveUp;		// set once the retry limit has been reached
+ 
+-#ifdef USE_USB_FIQ
++#if defined (USE_USB_FIQ) && RASPPI <= 3
+ 	volatile int m_nPortStatusChanged;
+ 	CDWHCICompletionQueue m_CompletionQueue;
+ 	CMPHIDevice m_MPHI;
+diff --git a/include/circle/usb/dwhciregister.h b/include/circle/usb/dwhciregister.h
+index bff54a9..dcdcfd7 100644
+--- a/include/circle/usb/dwhciregister.h
++++ b/include/circle/usb/dwhciregister.h
+@@ -26,8 +26,8 @@
+ class CDWHCIRegister
+ {
+ public:
+-	CDWHCIRegister (u32 nAddress);
+-	CDWHCIRegister (u32 nAddress, u32 nValue);
++	CDWHCIRegister (uintptr nAddress);
++	CDWHCIRegister (uintptr nAddress, u32 nValue);
+ 	~CDWHCIRegister (void);
+ 
+ 	u32 Read (void);
+@@ -52,7 +52,7 @@ public:
+ 	
+ private:
+ 	boolean	m_bValid;
+-	u32	m_nAddress;
++	uintptr	m_nAddress;
+ 	u32	m_nBuffer;
+ };
+ 
+diff --git a/include/circle/usb/dwhcirootport.h b/include/circle/usb/dwhcirootport.h
+index 9e16120..1588024 100644
+--- a/include/circle/usb/dwhcirootport.h
++++ b/include/circle/usb/dwhcirootport.h
+@@ -39,6 +39,10 @@ public:
+ 
+ 	void HandlePortStatusChange (void);
+ 
++#if RASPPI >= 4
++	u8 GetPortID (void) const override { return 5; }
++#endif
++
+ private:
+ 	CDWHCIDevice *m_pHost;
+ 
+diff --git a/include/circle/usb/dwhcixferstagedata.h b/include/circle/usb/dwhcixferstagedata.h
+index b15200b..b200a4b 100644
+--- a/include/circle/usb/dwhcixferstagedata.h
++++ b/include/circle/usb/dwhcixferstagedata.h
+@@ -116,6 +116,10 @@ private:
+ 
+ 	DMA_BUFFER (u32, m_TempBuffer, 1);
+ 	void		*m_pBufferPointer;
++#if RASPPI >= 5
++	u8		*m_pBounceBuffer;
++	void		*m_pOrigBuffer;
++#endif
+ 
+ 	unsigned	 m_nStartTicksHZ;
+ 
+diff --git a/include/circle/usb/usbdevice.h b/include/circle/usb/usbdevice.h
+index d188be6..93c534d 100644
+--- a/include/circle/usb/usbdevice.h
++++ b/include/circle/usb/usbdevice.h
+@@ -83,7 +83,7 @@ public:
+ 	void LogWrite (TLogSeverity Severity, const char *pMessage, ...);
+ 
+ #if RASPPI >= 4
+-	virtual boolean EnableHubFunction (void) = 0;
++	virtual boolean EnableHubFunction (void)	{ return TRUE; }
+ 
+ 	unsigned GetRootHubPortID (void) const		{ return m_nRootHubPortID; }
+ 	u32 GetRouteString (void) const			{ return m_nRouteString; }
+@@ -130,7 +130,7 @@ private:
+ 	u32	 m_nRouteString;
+ #endif
+ 
+-#if RASPPI <= 3
++#if RASPPI <= 3 || RASPPI >= 5
+ 	static CNumberPool s_DeviceAddressPool;
+ #endif
+ };
+diff --git a/include/circle/usb/usbendpoint.h b/include/circle/usb/usbendpoint.h
+index d1ee033..1f74a76 100644
+--- a/include/circle/usb/usbendpoint.h
++++ b/include/circle/usb/usbendpoint.h
+@@ -49,7 +49,7 @@ public:
+ 	boolean SetMaxPacketSize (u32 nMaxPacketSize);
+ 	u32 GetMaxPacketSize (void) const;
+ 
+-#if RASPPI <= 3
++#if RASPPI <= 3 || RASPPI >= 5
+ 	unsigned GetInterval (void) const;		// Milliseconds
+ 
+ 	TUSBPID GetNextPID (boolean bStatusStage);
+@@ -67,7 +67,7 @@ private:
+ 	TEndpointType	 m_Type;
+ 	boolean		 m_bDirectionIn;
+ 	u32		 m_nMaxPacketSize;
+-#if RASPPI <= 3
++#if RASPPI <= 3 || RASPPI >= 5
+ 	unsigned	 m_nInterval;			// Milliseconds
+ 	TUSBPID		 m_NextPID;
+ #endif
+diff --git a/include/circle/usb/usbhostcontroller.h b/include/circle/usb/usbhostcontroller.h
+index 71c5239..dace60f 100644
+--- a/include/circle/usb/usbhostcontroller.h
++++ b/include/circle/usb/usbhostcontroller.h
+@@ -71,6 +71,8 @@ public:
+ 
+ 	virtual void CancelDeviceTransactions (CUSBDevice *pUSBDevice) {}
+ 
++	virtual boolean IsDWHCI (void) const { return FALSE; }
++
+ public:
+ 	boolean IsPlugAndPlay (void) const;
+ 
+diff --git a/lib/usb/Makefile b/lib/usb/Makefile
+index 36fe850..93187ee 100644
+--- a/lib/usb/Makefile
++++ b/lib/usb/Makefile
+@@ -44,7 +44,10 @@ OBJS	+= xhcicommandmanager.o xhcidevice.o xhciendpoint.o xhcieventmanager.o xhci
+ endif
+ 
+ ifeq ($(strip $(RASPPI)),5)
+-OBJS	+= usbsubsystem.o
++OBJS	+= usbsubsystem.o \
++	   dwhcidevice.o dwhciframeschednper.o dwhciframeschednsplit.o dwhciframeschedper.o \
++	   dwhcirootport.o dwhcixactqueue.o dwhcicompletionqueue.o \
++	   dwhcixferstagedata.o dwhciframeschediso.o
+ endif
+ 
+ # using coherent memory region
+diff --git a/lib/usb/dwhcicompletionqueue.cpp b/lib/usb/dwhcicompletionqueue.cpp
+index 01ee4b0..9bb2ce5 100644
+--- a/lib/usb/dwhcicompletionqueue.cpp
++++ b/lib/usb/dwhcicompletionqueue.cpp
+@@ -20,7 +20,7 @@
+ #include <circle/usb/dwhcicompletionqueue.h>
+ #include <assert.h>
+ 
+-#ifdef USE_USB_FIQ
++#if defined (USE_USB_FIQ) && RASPPI <= 3
+ 
+ CDWHCICompletionQueue::CDWHCICompletionQueue (unsigned nMaxElements)
+ :	m_List (nMaxElements),
+diff --git a/lib/usb/dwhcidevice.cpp b/lib/usb/dwhcidevice.cpp
+index 66033b4..d2bce15 100644
+--- a/lib/usb/dwhcidevice.cpp
++++ b/lib/usb/dwhcidevice.cpp
+@@ -41,7 +41,7 @@
+ 	#define DWC_CFG_HOST_NPER_TX_FIFO_SIZE	1024	// number of 32 bit words
+ 	#define DWC_CFG_HOST_PER_TX_FIFO_SIZE	1024	// number of 32 bit words
+ 
+-#ifdef USE_USB_FIQ
++#if defined (USE_USB_FIQ) && RASPPI <= 3
+ 	#define MAX_TARGET_LEVEL	FIQ_LEVEL
+ #else
+ 	#define MAX_TARGET_LEVEL	IRQ_LEVEL
+@@ -86,7 +86,7 @@ CDWHCIDevice::CDWHCIDevice (CInterruptSystem *pInterruptSystem, CTimer *pTimer,
+ 	m_nRecoveryAttempts (0),
+ 	m_nRecoveryRetryAtTicks (0),
+ 	m_bRecoveryGiveUp (FALSE),
+-#ifdef USE_USB_FIQ
++#if defined (USE_USB_FIQ) && RASPPI <= 3
+ 	m_nPortStatusChanged (0),
+ 	m_CompletionQueue (DWHCI_MAX_CHANNELS*2),
+ 	m_MPHI (pInterruptSystem),
+@@ -115,7 +115,7 @@ CDWHCIDevice::~CDWHCIDevice (void)
+ 	m_pTimer->MsDelay (200);	// wait for completion of all transactions
+ 
+ 	assert (m_pInterruptSystem != 0);
+-#ifndef USE_USB_FIQ
++#if !defined (USE_USB_FIQ) || RASPPI >= 4
+ 	m_pInterruptSystem->DisconnectIRQ (ARM_IRQ_USB);
+ #else
+ 	m_pInterruptSystem->DisconnectFIQ ();
+@@ -156,6 +156,21 @@ boolean CDWHCIDevice::Initialize (boolean bScanDevices)
+ 	assert (m_pInterruptSystem != 0);
+ 	assert (m_pTimer != 0);
+ 
++#if RASPPI >= 5
++	if (!PowerOn ())
++	{
++		LOGERR ("Cannot power on USB-C OTG controller");
++		return FALSE;
++	}
++
++	CDWHCIRegister VendorId (DWHCI_CORE_VENDOR_ID);
++	if ((VendorId.Read () & 0xFFFF0000U) != 0x4F540000U)
++	{
++		LOGERR ("Unknown DWC2 vendor 0x%08X", VendorId.Get ());
++		return FALSE;
++	}
++	LOGNOTE ("DWC2 USB-C OTG core 0x%08X", VendorId.Get ());
++#else
+ 	CDWHCIRegister VendorId (DWHCI_CORE_VENDOR_ID);
+ 	if (   VendorId.Read () != 0x4F54280A
+ 	    && VendorId.Get ()  != 0x4F54294A)		// QEMU
+@@ -169,6 +184,7 @@ boolean CDWHCIDevice::Initialize (boolean bScanDevices)
+ 		LOGERR ("Cannot power on");
+ 		return FALSE;
+ 	}
++#endif
+ 	
+ 	// Disable all interrupts
+ 	CDWHCIRegister AHBConfig (DWHCI_CORE_AHB_CFG);
+@@ -177,7 +193,7 @@ boolean CDWHCIDevice::Initialize (boolean bScanDevices)
+ 	AHBConfig.Write ();
+ 	
+ 	assert (m_pInterruptSystem != 0);
+-#ifndef USE_USB_FIQ
++#if !defined (USE_USB_FIQ) || RASPPI >= 4
+ 	m_pInterruptSystem->ConnectIRQ (ARM_IRQ_USB, InterruptStub, this);
+ #else
+ 	m_MPHI.ConnectHandler (InterruptStub2, this);
+@@ -502,7 +518,14 @@ boolean CDWHCIDevice::InitCore (void)
+ 	}
+ 	USBConfig.And (~DWHCI_CORE_USB_CFG_ULPI_EXT_VBUS_DRV);
+ 	USBConfig.And (~DWHCI_CORE_USB_CFG_TERM_SEL_DL_PULSE);
++#if RASPPI >= 5
++	USBConfig.And (~DWHCI_CORE_USB_CFG_FORCE_DEV_MODE);
++	USBConfig.Or (DWHCI_CORE_USB_CFG_FORCE_HST_MODE);
++#endif
+ 	USBConfig.Write ();
++#if RASPPI >= 5
++	m_pTimer->MsDelay (25);
++#endif
+ 
+ 	if (!Reset ())
+ 	{
+@@ -513,7 +536,19 @@ boolean CDWHCIDevice::InitCore (void)
+ 	USBConfig.Read ();
+ 	USBConfig.And (~DWHCI_CORE_USB_CFG_ULPI_UTMI_SEL);	// select UTMI+
+ 	USBConfig.And (~DWHCI_CORE_USB_CFG_PHYIF);		// UTMI width is 8
++#if RASPPI >= 5
++	USBConfig.And (~DWHCI_CORE_USB_CFG_FORCE_DEV_MODE);
++	USBConfig.Or (DWHCI_CORE_USB_CFG_FORCE_HST_MODE);
++#endif
+ 	USBConfig.Write ();
++#if RASPPI >= 5
++	m_pTimer->MsDelay (25);
++	CDWHCIRegister IntStatCheck (DWHCI_CORE_INT_STAT);
++	if (!(IntStatCheck.Read () & DWHCI_CORE_INT_STAT_CUR_MODE_HOST))
++	{
++		LOGWARN ("DWC2 core not in host mode (GINTSTS=0x%08X)", IntStatCheck.Get ());
++	}
++#endif
+ 
+ 	// Internal DMA mode only
+ 	CDWHCIRegister HWConfig2 (DWHCI_CORE_HW_CFG2);
+@@ -584,17 +619,30 @@ boolean CDWHCIDevice::InitHost (void)
+ 	HostConfig.Write ();
+ 
+ #ifdef DWC_CFG_DYNAMIC_FIFO
+-	CDWHCIRegister RxFIFOSize (DWHCI_CORE_RX_FIFO_SIZ, DWC_CFG_HOST_RX_FIFO_SIZE);
++	unsigned nRxFIFO = DWC_CFG_HOST_RX_FIFO_SIZE;
++	unsigned nNPerTxFIFO = DWC_CFG_HOST_NPER_TX_FIFO_SIZE;
++	unsigned nPerTxFIFO = DWC_CFG_HOST_PER_TX_FIFO_SIZE;
++#if RASPPI >= 5
++	CDWHCIRegister HWConfig3 (DWHCI_CORE_HW_CFG3);
++	unsigned nTotalFIFO = DWHCI_CORE_HW_CFG3_DFIFO_DEPTH (HWConfig3.Read ());
++	if (nTotalFIFO >= 512 && nTotalFIFO < nRxFIFO + nNPerTxFIFO + nPerTxFIFO)
++	{
++		nRxFIFO = nTotalFIFO / 2;
++		nNPerTxFIFO = nTotalFIFO / 4;
++		nPerTxFIFO = nTotalFIFO - nRxFIFO - nNPerTxFIFO;
++	}
++#endif
++	CDWHCIRegister RxFIFOSize (DWHCI_CORE_RX_FIFO_SIZ, nRxFIFO);
+ 	RxFIFOSize.Write ();
+ 	
+ 	CDWHCIRegister NonPeriodicTxFIFOSize (DWHCI_CORE_NPER_TX_FIFO_SIZ, 0);
+-	NonPeriodicTxFIFOSize.Or (DWC_CFG_HOST_RX_FIFO_SIZE);
+-	NonPeriodicTxFIFOSize.Or (DWC_CFG_HOST_NPER_TX_FIFO_SIZE << 16);
++	NonPeriodicTxFIFOSize.Or (nRxFIFO);
++	NonPeriodicTxFIFOSize.Or (nNPerTxFIFO << 16);
+ 	NonPeriodicTxFIFOSize.Write ();
+ 	
+ 	CDWHCIRegister HostPeriodicTxFIFOSize (DWHCI_CORE_HOST_PER_TX_FIFO_SIZ, 0);
+-	HostPeriodicTxFIFOSize.Or (DWC_CFG_HOST_RX_FIFO_SIZE + DWC_CFG_HOST_NPER_TX_FIFO_SIZE);
+-	HostPeriodicTxFIFOSize.Or (DWC_CFG_HOST_PER_TX_FIFO_SIZE << 16);
++	HostPeriodicTxFIFOSize.Or (nRxFIFO + nNPerTxFIFO);
++	HostPeriodicTxFIFOSize.Or (nPerTxFIFO << 16);
+ 	HostPeriodicTxFIFOSize.Write ();
+ #endif
+ 
+@@ -617,7 +665,11 @@ boolean CDWHCIDevice::InitHost (void)
+ 
+ boolean CDWHCIDevice::EnableRootPort (void)
+ {
++#if RASPPI >= 5
++	unsigned nMsDelay = 150;
++#else
+ 	unsigned nMsDelay = 510;
++#endif
+ 	CKernelOptions *pOptions = CKernelOptions::Get ();
+ 	if (pOptions != 0)
+ 	{
+@@ -672,9 +724,26 @@ boolean CDWHCIDevice::PowerOn (void)
+ 	    ||  (PowerState.nState & POWER_STATE_NO_DEVICE)
+ 	    || !(PowerState.nState & POWER_STATE_ON))
+ 	{
++#if RASPPI >= 5
++		// Fallback to BCM2712 firmware power-domain tag (0x00038030, domain 6 = USB).
++		TPropertyTagPowerState DomainState;
++		DomainState.nDeviceId = 6;
++		DomainState.nState = POWER_STATE_ON;
++		if (!Tags.GetTag (0x00038030, &DomainState, sizeof DomainState, 8))
++		{
++			LOGWARN ("USB-C OTG power tag returned 0x%X; continuing",
++				 (unsigned) PowerState.nState);
++		}
++		m_pTimer->MsDelay (10);
++		return TRUE;
++#else
+ 		return FALSE;
++#endif
+ 	}
+ 	
++#if RASPPI >= 5
++	m_pTimer->MsDelay (10);
++#endif
+ 	return TRUE;
+ }
+ 
+@@ -1031,8 +1100,13 @@ void CDWHCIDevice::StartChannel (CDWHCITransferStageData *pStageData)
+ 	TransferSize.Write ();
+ 
+ 	// set DMA address
++#if RASPPI >= 5
++	CDWHCIRegister DMAAddress (DWHCI_HOST_CHAN_DMA_ADDR (nChannel),
++				   pStageData->GetDMAAddress ());
++#else
+ 	CDWHCIRegister DMAAddress (DWHCI_HOST_CHAN_DMA_ADDR (nChannel),
+ 				   BUS_ADDRESS (pStageData->GetDMAAddress ()));
++#endif
+ 	DMAAddress.Write ();
+ 
+ 	CleanAndInvalidateDataCacheRange (pStageData->GetDMAAddress (), pStageData->GetBytesToTransfer ());
+@@ -1579,7 +1653,7 @@ void CDWHCIDevice::InterruptHandler (void)
+ 
+ 			if (HostPort.Get () & DWHCI_HOST_PORT_CONNECT_CHANGED)
+ 			{
+-#ifndef USE_USB_FIQ
++#if !defined (USE_USB_FIQ) || RASPPI >= 4
+ 				PortStatusChanged (&m_RootPort);
+ #else
+ 				AtomicSet (&m_nPortStatusChanged, 1);
+@@ -1597,7 +1671,7 @@ void CDWHCIDevice::InterruptHandler (void)
+ 		{
+ 			//LOGDBG ("Disconnect interrupt");
+ 
+-#ifndef USE_USB_FIQ
++#if !defined (USE_USB_FIQ) || RASPPI >= 4
+ 			PortStatusChanged (&m_RootPort);
+ #else
+ 			AtomicSet (&m_nPortStatusChanged, 1);
+@@ -1609,7 +1683,7 @@ void CDWHCIDevice::InterruptHandler (void)
+ 
+ 	PeripheralExit ();
+ 
+-#ifdef USE_USB_FIQ
++#if defined (USE_USB_FIQ) && RASPPI <= 3
+ 	if (   !m_CompletionQueue.IsEmpty ()
+ 	    || AtomicGet (&m_nPortStatusChanged))
+ 	{
+@@ -1690,7 +1764,7 @@ void CDWHCIDevice::TimerStub (TKernelTimerHandle /* hTimer */, void *pParam, voi
+ 
+ #endif
+ 
+-#ifdef USE_USB_FIQ
++#if defined (USE_USB_FIQ) && RASPPI <= 3
+ 
+ void CDWHCIDevice::InterruptHandler2 (void)
+ {
+@@ -1834,7 +1908,7 @@ void CDWHCIDevice::CompleteRequest (CUSBRequest *pURB)
+ {
+ 	assert (pURB != 0);
+ 
+-#ifndef USE_USB_FIQ
++#if !defined (USE_USB_FIQ) || RASPPI >= 4
+ 	pURB->CallCompletionRoutine ();
+ #else
+ 	if (pURB->IsCompleteImmediately ())
+@@ -1850,7 +1924,7 @@ void CDWHCIDevice::CompleteRequest (CUSBRequest *pURB)
+ 
+ #ifndef NDEBUG
+ 
+-void CDWHCIDevice::DumpRegister (const char *pName, u32 nAddress)
++void CDWHCIDevice::DumpRegister (const char *pName, uintptr nAddress)
+ {
+ 	CDWHCIRegister Register (nAddress);
+ 
+diff --git a/lib/usb/dwhciregister.cpp b/lib/usb/dwhciregister.cpp
+index a7648e8..b65d4d4 100644
+--- a/lib/usb/dwhciregister.cpp
++++ b/lib/usb/dwhciregister.cpp
+@@ -22,13 +22,13 @@
+ #include <circle/logger.h>
+ #include <assert.h>
+ 
+-CDWHCIRegister::CDWHCIRegister (u32 nAddress)
++CDWHCIRegister::CDWHCIRegister (uintptr nAddress)
+ :	m_bValid (FALSE),
+ 	m_nAddress (nAddress)
+ {
+ }
+ 
+-CDWHCIRegister::CDWHCIRegister (u32 nAddress, u32 nValue)
++CDWHCIRegister::CDWHCIRegister (uintptr nAddress, u32 nValue)
+ :	m_bValid (TRUE),
+ 	m_nAddress (nAddress),
+ 	m_nBuffer (nValue)
+@@ -118,13 +118,13 @@ void CDWHCIRegister::Dump (void) const
+ 	{
+ 		CLogger::Get ()->Write ("dwhci", LogDebug,
+ 					"Register at 0x%X is 0x%X",
+-					m_nAddress & 0xFFF, m_nBuffer);
++					(unsigned) (m_nAddress & 0xFFF), m_nBuffer);
+ 	}
+ 	else
+ 	{
+ 		CLogger::Get ()->Write ("dwhci", LogDebug,
+ 					"Register at 0x%X was not set",
+-					m_nAddress & 0xFFF);
++					(unsigned) (m_nAddress & 0xFFF));
+ 	}
+ }
+ 
+diff --git a/lib/usb/dwhcixferstagedata.cpp b/lib/usb/dwhcixferstagedata.cpp
+index d5d2544..84b092b 100644
+--- a/lib/usb/dwhcixferstagedata.cpp
++++ b/lib/usb/dwhcixferstagedata.cpp
+@@ -25,6 +25,11 @@
+ #include <circle/usb/dwhci.h>
+ #include <circle/usb/usbhostcontroller.h>
+ #include <circle/sysconfig.h>
++#if RASPPI >= 5
++#include <circle/memory.h>
++#include <circle/new.h>
++#include <circle/util.h>
++#endif
+ #include <circle/logger.h>
+ #include <circle/timer.h>
+ #include <assert.h>
+@@ -50,6 +55,10 @@ CDWHCITransferStageData::CDWHCITransferStageData (unsigned	 nChannel,
+ 	m_nSubState (0),
+ 	m_nTransactionStatus (0),
+ 	m_nErrorCount (0),
++#if RASPPI >= 5
++	m_pBounceBuffer (0),
++	m_pOrigBuffer (0),
++#endif
+ 	m_nStartTicksHZ (0),
+ 	m_pFrameScheduler (0)
+ {
+@@ -135,6 +144,27 @@ CDWHCITransferStageData::CDWHCITransferStageData (unsigned	 nChannel,
+ 	}
+ 
+ 	assert (m_pBufferPointer != 0);
++#if RASPPI >= 5
++	{
++		uintptr ulBuf = (uintptr) m_pBufferPointer;
++		size_t nSpan = m_nTransferSize > 0 ? m_nTransferSize : sizeof m_TempBuffer;
++		if (   ulBuf + nSpan > 0xFFFFFFFFUL
++		    || (ulBuf & 3) != 0)
++		{
++			size_t nAlloc = (nSpan + DATA_CACHE_LINE_LENGTH_MAX - 1)
++					& ~(size_t) (DATA_CACHE_LINE_LENGTH_MAX - 1);
++			m_pBounceBuffer = new (HEAP_LOW) u8[nAlloc];
++			assert (m_pBounceBuffer != 0);
++			assert ((uintptr) m_pBounceBuffer + nAlloc <= 0xFFFFFFFFUL);
++			m_pOrigBuffer = m_pBufferPointer;
++			if (!m_bIn && m_nTransferSize > 0)
++			{
++				memcpy (m_pBounceBuffer, m_pOrigBuffer, m_nTransferSize);
++			}
++			m_pBufferPointer = m_pBounceBuffer;
++		}
++	}
++#endif
+ 	assert (((uintptr) m_pBufferPointer & 3) == 0);
+ 
+ 	if (m_bSplitTransaction)
+@@ -176,6 +206,24 @@ CDWHCITransferStageData::CDWHCITransferStageData (unsigned	 nChannel,
+ 
+ CDWHCITransferStageData::~CDWHCITransferStageData (void)
+ {
++#if RASPPI >= 5
++	if (m_pBounceBuffer != 0)
++	{
++		if (   m_bIn
++		    && m_pOrigBuffer != 0
++		    && m_nTotalBytesTransfered > 0)
++		{
++			u32 nCopy = m_nTotalBytesTransfered <= m_nTransferSize
++				    ? m_nTotalBytesTransfered : m_nTransferSize;
++			memcpy (m_pOrigBuffer, m_pBounceBuffer, nCopy);
++		}
++
++		delete [] m_pBounceBuffer;
++		m_pBounceBuffer = 0;
++		m_pOrigBuffer = 0;
++	}
++#endif
++
+ 	delete m_pFrameScheduler;
+ 	m_pFrameScheduler = 0;
+ 
+diff --git a/lib/usb/usbdevice.cpp b/lib/usb/usbdevice.cpp
+index dbc710c..0070785 100644
+--- a/lib/usb/usbdevice.cpp
++++ b/lib/usb/usbdevice.cpp
+@@ -34,7 +34,7 @@
+ 
+ static const char FromDevice[] = "usbdev";
+ 
+-#if RASPPI <= 3
++#if RASPPI <= 3 || RASPPI >= 5
+ CNumberPool CUSBDevice::s_DeviceAddressPool (USB_FIRST_DEDICATED_ADDRESS, USB_MAX_ADDRESS);
+ #endif
+ 
+@@ -148,6 +148,12 @@ CUSBDevice::~CUSBDevice (void)
+ 	{
+ 		s_DeviceAddressPool.FreeNumber (m_ucAddress);
+ 	}
++#elif RASPPI >= 5
++	if (   m_pHost->IsDWHCI ()
++	    && m_ucAddress != USB_DEFAULT_ADDRESS)
++	{
++		s_DeviceAddressPool.FreeNumber (m_ucAddress);
++	}
+ #endif
+ 
+ 	delete m_pConfigParser;
+@@ -236,7 +242,11 @@ boolean CUSBDevice::Initialize (void)
+ 	//debug_hexdump (m_pDeviceDesc, sizeof *m_pDeviceDesc, FromDevice);
+ #endif
+ 
+-#if RASPPI <= 3
++#if RASPPI <= 3 || RASPPI >= 5
++#if RASPPI >= 5
++	if (m_pHost->IsDWHCI ())
++	{
++#endif
+ 	unsigned nAddress = s_DeviceAddressPool.AllocateNumber (FALSE);
+ 	if (nAddress == CNumberPool::Invalid)
+ 	{
+@@ -255,6 +265,9 @@ boolean CUSBDevice::Initialize (void)
+ 	}
+ 	
+ 	SetAddress ((u8) nAddress);
++#if RASPPI >= 5
++	}
++#endif
+ #endif
+ 
+ 	assert (m_pConfigDesc == 0);
+@@ -630,6 +643,15 @@ void CUSBDevice::SetAddress (u8 ucAddress)
+ {
+ #if RASPPI <= 3
+ 	assert (ucAddress <= USB_MAX_ADDRESS);
++#elif RASPPI >= 5
++	if (m_pHost->IsDWHCI ())
++	{
++		assert (ucAddress <= USB_MAX_ADDRESS);
++	}
++	else
++	{
++		assert (XHCI_IS_SLOTID (ucAddress));
++	}
+ #else
+ 	assert (XHCI_IS_SLOTID (ucAddress));
+ #endif
+diff --git a/lib/usb/usbdevicefactory.cpp b/lib/usb/usbdevicefactory.cpp
+index d2dba72..cf95ead 100644
+--- a/lib/usb/usbdevicefactory.cpp
++++ b/lib/usb/usbdevicefactory.cpp
+@@ -218,13 +218,15 @@ CUSBFunction *CUSBDeviceFactory::GetDevice (CUSBFunction *pParent, CString *pNam
+ #endif
+ #ifndef EXCLUDE_USB_AUDIO
+ #if RASPPI >= 4
+-	else if (   pName->Compare ("int1-1-0") == 0
+-		 || pName->Compare ("int1-1-20") == 0)
++	else if (   !pParent->GetHost ()->IsDWHCI ()
++		 && (   pName->Compare ("int1-1-0") == 0
++		     || pName->Compare ("int1-1-20") == 0))
+ 	{
+ 		pResult = new CUSBAudioControlDevice (pParent);
+ 	}
+-	else if (   pName->Compare ("int1-2-0") == 0
+-		 || pName->Compare ("int1-2-20") == 0)
++	else if (   !pParent->GetHost ()->IsDWHCI ()
++		 && (   pName->Compare ("int1-2-0") == 0
++		     || pName->Compare ("int1-2-20") == 0))
+ 	{
+ 		pResult = new CUSBAudioStreamingDevice (pParent);
+ 	}
+diff --git a/lib/usb/usbendpoint.cpp b/lib/usb/usbendpoint.cpp
+index 1418d23..560e081 100644
+--- a/lib/usb/usbendpoint.cpp
++++ b/lib/usb/usbendpoint.cpp
+@@ -18,6 +18,7 @@
+ // along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ //
+ #include <circle/usb/usbendpoint.h>
++#include <circle/usb/usbhostcontroller.h>
+ #include <circle/sysconfig.h>
+ #include <circle/logger.h>
+ #include <assert.h>
+@@ -28,7 +29,7 @@ CUSBEndpoint::CUSBEndpoint (CUSBDevice *pDevice)
+ 	m_Type (EndpointTypeControl),
+ 	m_bDirectionIn (FALSE),
+ 	m_nMaxPacketSize (USB_DEFAULT_MAX_PACKET_SIZE)
+-#if RASPPI <= 3
++#if RASPPI <= 3 || RASPPI >= 5
+ 	, m_nInterval (1),
+ 	m_NextPID (USBPIDSetup)
+ #endif
+@@ -36,14 +37,26 @@ CUSBEndpoint::CUSBEndpoint (CUSBDevice *pDevice)
+ 	assert (m_pDevice != 0);
+ 
+ #if RASPPI >= 4
++#if RASPPI >= 5
++	if (!m_pDevice->GetHost ()->IsDWHCI ())
++	{
++		m_pXHCIEndpoint = new CXHCIEndpoint ((CXHCIUSBDevice *) m_pDevice,
++						     (CXHCIDevice *) m_pDevice->GetHost ());
++	}
++	else
++	{
++		m_pXHCIEndpoint = 0;
++	}
++#else
+ 	m_pXHCIEndpoint = new CXHCIEndpoint ((CXHCIUSBDevice *) m_pDevice,
+ 					     (CXHCIDevice *) m_pDevice->GetHost ());
+ #endif
++#endif
+ }
+ 
+ CUSBEndpoint::CUSBEndpoint (CUSBDevice *pDevice, const TUSBEndpointDescriptor *pDesc)
+ :	m_pDevice (pDevice)
+-#if RASPPI <= 3
++#if RASPPI <= 3 || RASPPI >= 5
+ 	, m_nInterval (1),
+ 	m_NextPID (USBPIDData0)
+ #endif
+@@ -77,7 +90,7 @@ CUSBEndpoint::CUSBEndpoint (CUSBDevice *pDevice, const TUSBEndpointDescriptor *p
+ 	m_bDirectionIn   = pDesc->bEndpointAddress & 0x80 ? TRUE : FALSE;
+ 	m_nMaxPacketSize = pDesc->wMaxPacketSize & 0x7FF;
+ 
+-#if RASPPI <= 3
++#if RASPPI <= 3 || RASPPI >= 5
+ 	if (   m_Type == EndpointTypeInterrupt
+ 	    || m_Type == EndpointTypeIsochronous)
+ 	{
+@@ -133,7 +146,7 @@ CUSBEndpoint::CUSBEndpoint (CUSBDevice *pDevice, const TUSBEndpointDescriptor *p
+ 			m_nMaxPacketSize = 8;
+ 		}
+ 
+-#if RASPPI <= 3
++#if RASPPI <= 3 || RASPPI >= 5
+ #ifdef USE_USB_SOF_INTR
+ 		m_nInterval = 1;
+ #else
+@@ -143,9 +156,21 @@ CUSBEndpoint::CUSBEndpoint (CUSBDevice *pDevice, const TUSBEndpointDescriptor *p
+ 	}
+ 
+ #if RASPPI >= 4
++#if RASPPI >= 5
++	if (!m_pDevice->GetHost ()->IsDWHCI ())
++	{
++		m_pXHCIEndpoint = new CXHCIEndpoint ((CXHCIUSBDevice *) m_pDevice, pDesc,
++						     (CXHCIDevice *) m_pDevice->GetHost ());
++	}
++	else
++	{
++		m_pXHCIEndpoint = 0;
++	}
++#else
+ 	m_pXHCIEndpoint = new CXHCIEndpoint ((CXHCIUSBDevice *) m_pDevice, pDesc,
+ 					     (CXHCIDevice *) m_pDevice->GetHost ());
+ #endif
++#endif
+ }
+ 
+ CUSBEndpoint::~CUSBEndpoint (void)
+@@ -184,11 +209,12 @@ boolean CUSBEndpoint::SetMaxPacketSize (u32 nMaxPacketSize)
+ 	m_nMaxPacketSize = nMaxPacketSize;
+ 
+ #if RASPPI >= 4
+-	assert (m_pXHCIEndpoint != 0);
+-	return m_pXHCIEndpoint->SetMaxPacketSize (nMaxPacketSize);
+-#else
+-	return TRUE;
++	if (m_pXHCIEndpoint != 0)
++	{
++		return m_pXHCIEndpoint->SetMaxPacketSize (nMaxPacketSize);
++	}
+ #endif
++	return TRUE;
+ }
+ 
+ u32 CUSBEndpoint::GetMaxPacketSize (void) const
+@@ -196,7 +222,7 @@ u32 CUSBEndpoint::GetMaxPacketSize (void) const
+ 	return m_nMaxPacketSize;
+ }
+ 
+-#if RASPPI <= 3
++#if RASPPI <= 3 || RASPPI >= 5
+ 
+ unsigned CUSBEndpoint::GetInterval (void) const
+ {
+@@ -274,6 +300,14 @@ void CUSBEndpoint::ResetPID (void)
+ 	assert (   m_Type == EndpointTypeControl
+ 		|| m_Type == EndpointTypeBulk);
+ 
++#if RASPPI >= 5
++	if (m_pDevice->GetHost ()->IsDWHCI ())
++	{
++		m_NextPID = m_Type == EndpointTypeControl ? USBPIDSetup : USBPIDData0;
++		return;
++	}
++#endif
++
+ 	// Recover from a Stall/error: the xHC halts the endpoint at the hardware level
+ 	// (even EP0), and every later transfer on it silently times out until this runs.
+ 	assert (m_pXHCIEndpoint != 0);
+diff --git a/lib/usb/usbfloppydevice.cpp b/lib/usb/usbfloppydevice.cpp
+index eb3158c..cecec7f 100644
+--- a/lib/usb/usbfloppydevice.cpp
++++ b/lib/usb/usbfloppydevice.cpp
+@@ -469,7 +469,8 @@ int CUSBFloppyDiskDevice::WaitUnitReady (void)
+ 		}
+ 
+ #if RASPPI >= 4
+-		if (!GetEndpoint0 ()->GetXHCIEndpoint ()->ResetFromHalted ())
++		if (   !GetHost ()->IsDWHCI ()
++		    && !GetEndpoint0 ()->GetXHCIEndpoint ()->ResetFromHalted ())
+ 		{
+ 			LOGERR ("Endpoint reset failed");
+ 
+diff --git a/lib/usb/usbstandardhub.cpp b/lib/usb/usbstandardhub.cpp
+index 8960b1c..88cb089 100644
+--- a/lib/usb/usbstandardhub.cpp
++++ b/lib/usb/usbstandardhub.cpp
+@@ -129,16 +129,19 @@ boolean CUSBStandardHub::Initialize (void)
+ 	}
+ 
+ #if RASPPI >= 4
+-	m_pHubInfo = new TUSBHubInfo;
+-	assert (m_pHubInfo != 0);
++	if (!GetHost ()->IsDWHCI ())
++	{
++		m_pHubInfo = new TUSBHubInfo;
++		assert (m_pHubInfo != 0);
+ 
+-	m_pHubInfo->NumberOfPorts = m_nPorts;
+-	m_pHubInfo->HasMultipleTTs = GetInterfaceProtocol () == 2;
+-	m_pHubInfo->TTThinkTime = HUB_TT_THINK_TIME (m_pHubDesc->wHubCharacteristics);
++		m_pHubInfo->NumberOfPorts = m_nPorts;
++		m_pHubInfo->HasMultipleTTs = GetInterfaceProtocol () == 2;
++		m_pHubInfo->TTThinkTime = HUB_TT_THINK_TIME (m_pHubDesc->wHubCharacteristics);
+ 
+-	if (!GetDevice ()->EnableHubFunction ())
+-	{
+-		return FALSE;
++		if (!GetDevice ()->EnableHubFunction ())
++		{
++			return FALSE;
++		}
+ 	}
+ #endif
+ 
+@@ -374,6 +377,15 @@ boolean CUSBStandardHub::EnumeratePorts (void)
+ 		assert (m_pDevice[nPort] == 0);
+ #if RASPPI <= 3
+ 		m_pDevice[nPort] = new CUSBDevice (pHost, Speed, this, nPort);
++#elif RASPPI >= 5
++		if (pHost->IsDWHCI ())
++		{
++			m_pDevice[nPort] = new CUSBDevice (pHost, Speed, this, nPort);
++		}
++		else
++		{
++			m_pDevice[nPort] = new CXHCIUSBDevice ((CXHCIDevice *) pHost, Speed, this, nPort);
++		}
+ #else
+ 		m_pDevice[nPort] = new CXHCIUSBDevice ((CXHCIDevice *) pHost, Speed, this, nPort);
+ #endif
+diff --git a/lib/usb/usbstring.cpp b/lib/usb/usbstring.cpp
+index ae567ad..0fb8007 100644
+--- a/lib/usb/usbstring.cpp
++++ b/lib/usb/usbstring.cpp
+@@ -71,8 +71,12 @@ boolean CUSBString::GetFromDescriptor (u8 ucID, u16 usLanguageID)
+ {
+ 	assert (ucID > 0);
+ 
++	assert (m_pDevice != 0);
+ 	delete [] m_pUSBString;
+-#if RASPPI >= 4
++#if RASPPI >= 5
++	const boolean bIsDWHCI = m_pDevice->GetHost ()->IsDWHCI ();
++	const unsigned nRequestLength = bIsDWHCI ? USBSTR_MIN_LENGTH : USBSTR_MAX_LENGTH;
++#elif RASPPI == 4
+ 	const unsigned nRequestLength = USBSTR_MAX_LENGTH;
+ #else
+ 	const unsigned nRequestLength = USBSTR_MIN_LENGTH;
+@@ -80,7 +84,6 @@ boolean CUSBString::GetFromDescriptor (u8 ucID, u16 usLanguageID)
+ 	m_pUSBString = (TUSBStringDescriptor *) new u8[nRequestLength];
+ 	assert (m_pUSBString != 0);
+ 
+-	assert (m_pDevice != 0);
+ 	int nResult = m_pDevice->GetHost ()->GetDescriptor (m_pDevice->GetEndpoint0 (),
+ 							       DESCRIPTOR_STRING, ucID,
+ 							       m_pUSBString, nRequestLength,
+@@ -91,7 +94,12 @@ boolean CUSBString::GetFromDescriptor (u8 ucID, u16 usLanguageID)
+ 	}
+ 
+ 	u8 ucLength = m_pUSBString->bLength;
+-#if RASPPI >= 4
++#if RASPPI >= 5
++	if (!bIsDWHCI && (unsigned) nResult < ucLength)
++	{
++		return FALSE;
++	}
++#elif RASPPI == 4
+ 	if ((unsigned) nResult < ucLength)
+ 	{
+ 		return FALSE;
+@@ -162,7 +170,11 @@ const char *CUSBString::Get (void) const
+ 
+ u16 CUSBString::GetLanguageID (void)
+ {
+-#if RASPPI >= 4
++	assert (m_pDevice != 0);
++#if RASPPI >= 5
++	const boolean bIsDWHCI = m_pDevice->GetHost ()->IsDWHCI ();
++	const unsigned nRequestLength = bIsDWHCI ? USBSTR_MIN_LENGTH : USBSTR_MAX_LENGTH;
++#elif RASPPI == 4
+ 	const unsigned nRequestLength = USBSTR_MAX_LENGTH;
+ #else
+ 	const unsigned nRequestLength = USBSTR_MIN_LENGTH;
+@@ -170,7 +182,6 @@ u16 CUSBString::GetLanguageID (void)
+ 	TUSBStringDescriptor *pLanguageIDs = (TUSBStringDescriptor *) new u8[nRequestLength];
+ 	assert (pLanguageIDs != 0);
+ 
+-	assert (m_pDevice != 0);
+ 	int nResult = m_pDevice->GetHost ()->GetDescriptor (m_pDevice->GetEndpoint0 (),
+ 							       DESCRIPTOR_STRING, 0,
+ 							       pLanguageIDs, nRequestLength);
+@@ -182,7 +193,14 @@ u16 CUSBString::GetLanguageID (void)
+ 	}
+ 
+ 	u8 ucLength = pLanguageIDs->bLength;
+-#if RASPPI >= 4
++#if RASPPI >= 5
++	if (!bIsDWHCI && (unsigned) nResult < ucLength)
++	{
++		delete [] pLanguageIDs;
++
++		return USBSTR_DEFAULT_LANGID;
++	}
++#elif RASPPI == 4
+ 	if ((unsigned) nResult < ucLength)
+ 	{
+ 		delete [] pLanguageIDs;
